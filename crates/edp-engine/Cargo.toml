@@ -1,0 +1,22 @@
+[package]
+name = "edp-engine"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+edp-core = { path = "../edp-core" }
+wgpu = { workspace = true }
+bytemuck = { workspace = true }
+half = { workspace = true }
+futures-channel = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+pollster = { workspace = true }
+png = { workspace = true }
+edp-analyze = { path = "../edp-analyze" }
+edp-export = { path = "../edp-export" }
+edp-theme = { path = "../edp-theme" }
+edp-mask = { path = "../edp-mask" }

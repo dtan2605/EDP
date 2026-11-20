@@ -1,0 +1,228 @@
+# Diagrams — EDP (công cụ auto-edit ảnh RAW)
+
+| Field | Value |
+|---|---|
+| Project | EDP — công cụ auto-edit ảnh RAW theo chủ đề tone màu |
+| Document type | Diagrams |
+| Document version | 0.9 |
+| Status | APPROVED |
+| Current phase | Phase 5 — Đã phê duyệt |
+| Last gate passed | G5 |
+| Related documents | docs/brd/brd.md, docs/srs/srs.md |
+| Domain | Not confirmed |
+| Language | vi |
+| Skill version | srs-analysis 2.1.0 |
+
+### Revision History
+
+| Version | Date | Author (role) | Changes |
+|---|---|---|---|
+| 0.1 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Khởi tạo sơ đồ ngữ cảnh |
+| 0.2 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Đồng bộ phiên bản; cập nhật nhãn câu hỏi trong sơ đồ ngữ cảnh |
+| 0.3 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Qua G0; bỏ dịch vụ hiểu lệnh ngoài (DEC-016) |
+| 0.4 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Đồng bộ phiên bản với BRD và SRS |
+| 0.5 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Qua G1; thêm DIA-002 đến DIA-006: use case, quy trình, trạng thái ảnh, trạng thái job, mô hình dữ liệu |
+| 0.6 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Qua G2 (DEC-025); DIA-001 đến DIA-006 chuyển Confirmed |
+| 0.7 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Đồng bộ phiên bản với BRD và SRS |
+| 0.8 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | DIA-002: thêm UC-013 cấu hình ổ lưu trữ và sao lưu |
+| 0.9 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Đồng bộ phiên bản với BRD và SRS |
+| 0.9 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-031): Status APPROVED; DIA chuyển Approved |
+
+## 1. Diagrams — Sơ đồ
+
+Các sơ đồ dưới đây là mô hình Phase 2 để chủ dự án xác nhận ở G2. Chúng dựa trên các quyết định đã ghi (DEC-001 đến DEC-024) và các use case, quy tắc nghiệp vụ ở SRS. Các sơ đồ đã được chủ dự án xác nhận ở G2 (DEC-025) và phê duyệt ở G5 (DEC-031).
+
+### DIA-001 — Context diagram
+- **Type:** Context
+- **Source:** SRC-001, SRC-003
+- **Status:** Approved
+
+```mermaid
+flowchart LR
+  U["Người dùng cuối (nhiếp ảnh gia, studio)"]
+  T["Người thiết kế Theme (DEC-012)"]
+  A["Quản trị hệ thống (ASM-008)"]
+  SYS["EDP - công cụ auto-edit ảnh RAW"]
+  PS["Affinity / Photoshop (phần mềm đích, DEC-008)"]
+  M["Model AI tách vùng (nguồn chưa chọn, RISK-006)"]
+
+  U -->|"tải RAW, chọn chủ đề, chỉnh, xuất"| SYS
+  SYS -->|"ảnh đã chỉnh, tệp xuất"| U
+  T -->|"cung cấp chủ đề tone màu"| SYS
+  A -->|"vận hành, sao lưu, cập nhật, tạo tài khoản"| SYS
+  SYS -.->|"tệp JPEG, PNG, WebP, TIFF, DNG, XMP, cube"| PS
+  M -.->|"model tách vùng da, nền"| SYS
+```
+
+### DIA-002 — Use case diagram
+- **Type:** Use case
+- **Source:** SRC-001, SRC-005, SRC-006, SRC-007, SRC-010, UC-001, UC-012, UC-013
+- **Status:** Approved
+
+```mermaid
+flowchart LR
+  U["Người dùng cuối"]
+  AD["Quản trị hệ thống"]
+  subgraph SYS["EDP"]
+    UC1["UC-001 Đăng nhập"]
+    UC2["UC-002 Tải ảnh RAW"]
+    UC3["UC-003 Auto edit theo chủ đề (hàng loạt)"]
+    UC4["UC-004 Xem danh sách ảnh đã chỉnh"]
+    UC5["UC-005 Tinh chỉnh bằng thanh kéo"]
+    UC6["UC-006 Chỉnh vùng (da, nền, chủ thể)"]
+    UC7["UC-007 Chỉnh bằng lệnh câu chữ"]
+    UC8["UC-008 Lưu Theme cá nhân"]
+    UC9["UC-009 Xuất ảnh"]
+    UC10["UC-010 Xóa ảnh"]
+    UC11["UC-011 Quản lý tài khoản"]
+    UC12["UC-012 Quản lý chủ đề có sẵn"]
+    UC13["UC-013 Cấu hình ổ lưu trữ và sao lưu"]
+  end
+  U --> UC1
+  U --> UC2
+  U --> UC3
+  U --> UC4
+  U --> UC5
+  U --> UC6
+  U --> UC7
+  U --> UC8
+  U --> UC9
+  U --> UC10
+  AD --> UC1
+  AD --> UC11
+  AD --> UC12
+  AD --> UC13
+  UC4 -.->|"include"| UC5
+  UC5 -.->|"extend"| UC6
+  UC6 -.->|"extend"| UC7
+```
+
+### DIA-003 — Workflow diagram (luồng chính, có xử lý hàng loạt)
+- **Type:** Process
+- **Source:** SRC-001, SRC-002, SRC-005, UC-002, UC-003, UC-004, UC-009
+- **Status:** Approved
+
+```mermaid
+flowchart TD
+  S(["Bắt đầu"]) --> L["Đăng nhập (UC-001)"]
+  L --> UP["Tải một hoặc nhiều ảnh RAW (UC-002)"]
+  UP --> IN{"Đọc RAW thành công?"}
+  IN -->|"Không"| ER["Hiện lỗi cho ảnh đó, các ảnh khác vẫn xử lý"]
+  IN -->|"Có"| TH["Chọn chủ đề (có sẵn hoặc cá nhân)"]
+  ER --> TH
+  TH --> AE["Auto edit từng ảnh (UC-003)"]
+  AE --> RV["Danh sách ảnh đã chỉnh (UC-004)"]
+  RV --> CH{"Cần tinh chỉnh ảnh nào đó?"}
+  CH -->|"Có"| RF["Tinh chỉnh: thanh kéo (UC-005), vùng (UC-006), lệnh câu chữ (UC-007)"]
+  RF --> SV{"Lưu thành Theme cá nhân?"}
+  SV -->|"Có"| TS["Lưu Theme (UC-008)"]
+  SV -->|"Không"| RV2["Quay lại danh sách"]
+  TS --> RV2
+  RV2 --> CH
+  CH -->|"Không còn"| EX["Xuất ảnh đã chọn hoặc cả lô (UC-009)"]
+  EX --> E(["Kết thúc"])
+```
+
+### DIA-004 — State transition diagram (vòng đời ảnh)
+- **Type:** State
+- **Source:** SRC-002, SRC-007, UC-002, UC-010
+- **Status:** Approved
+
+```mermaid
+stateDiagram-v2
+  [*] --> Queued: tải lên (UC-002)
+  Queued --> Processing: worker nhận
+  Processing --> Ready: đọc RAW thành công
+  Processing --> Failed: lỗi đọc hoặc vượt giới hạn
+  Failed --> Queued: thử lại
+  Ready --> Ready: lưu revision mới của Recipe
+  Ready --> Deleted: người dùng xóa (UC-010)
+  Failed --> Deleted: người dùng xóa (UC-010)
+  Deleted --> [*]
+```
+
+### DIA-005 — State transition diagram (vòng đời job và tệp xuất)
+- **Type:** State
+- **Source:** SRC-003, SRC-007, UC-003, UC-009
+- **Status:** Approved
+
+```mermaid
+stateDiagram-v2
+  [*] --> JobQueued: tạo job (auto edit, mask, xuất)
+  JobQueued --> JobRunning: worker nhận
+  JobRunning --> JobDone: hoàn tất
+  JobRunning --> JobFailed: lỗi
+  JobFailed --> JobQueued: thử lại
+  JobDone --> ExportAvailable: chỉ với job xuất (UC-009)
+  ExportAvailable --> ExportExpired: quá hạn lưu tệp xuất (ASM-009)
+  ExportAvailable --> ExportRemoved: ảnh gốc bị xóa (UC-010)
+  ExportExpired --> [*]
+  ExportRemoved --> [*]
+  JobDone --> [*]: job không phải xuất
+  JobFailed --> [*]: bỏ cuộc sau số lần thử tối đa
+```
+
+### DIA-006 — Entity relationship diagram
+- **Type:** Data model
+- **Source:** SRC-003, SRC-007, BR-001, BR-007
+- **Status:** Approved
+
+```mermaid
+erDiagram
+  USER ||--o{ IMAGE : "sở hữu"
+  USER ||--o{ THEME : "tạo Theme cá nhân"
+  USER ||--o{ BATCH : "tạo"
+  IMAGE ||--o{ RECIPE_REVISION : "có lịch sử"
+  IMAGE ||--o{ MASK : "có"
+  IMAGE ||--o{ EXPORT : "có"
+  IMAGE ||--o{ JOB : "kích hoạt"
+  BATCH ||--o{ BATCH_ITEM : "gồm"
+  IMAGE ||--o{ BATCH_ITEM : "thuộc"
+  THEME ||--o{ RECIPE_REVISION : "sinh ra"
+  JOB ||--o| EXPORT : "tạo ra"
+  USER {
+    string id
+    string email
+    boolean is_admin
+  }
+  IMAGE {
+    string id
+    string status
+    string make
+    string model
+  }
+  RECIPE_REVISION {
+    string image_id
+    int revision
+    json recipe
+  }
+  THEME {
+    string id
+    string owner_id
+    boolean is_builtin
+    json definition
+  }
+  MASK {
+    string id
+    string type
+  }
+  BATCH {
+    string id
+    string theme_id
+  }
+  BATCH_ITEM {
+    string batch_id
+    string image_id
+  }
+  JOB {
+    string id
+    string kind
+    string status
+  }
+  EXPORT {
+    string id
+    string format
+    string mode
+    datetime expires_at
+  }
+```

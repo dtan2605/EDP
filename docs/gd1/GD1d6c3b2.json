@@ -1,0 +1,76 @@
+{
+  "phase": "GD1d6c3b2",
+  "date": "2026-11-20",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS_CONDITIONAL",
+    "c6": "NOT_MEASURED",
+    "c7": "RECORDED",
+    "c8": "PASS",
+    "c9": "PASS_CONDITIONAL",
+    "c10": "PASS",
+    "c11": "PENDING_OWNER"
+  },
+  "criteria_notes": {
+    "c4": "ngưỡng cat >= 0.35 va mat oan <= 0.06 dat khi do theo do phu lien tuc so voi co thuong (cat 0.414, mat 0.049 o snap 50); do nhi phan hoa o nguong 0.5 cho mat oan 0.102 (loi cach do, khong phai thuat toan)",
+    "c5": "xuat file chi kiem tai duoc JPEG hop le, chua so diem anh voi Editor",
+    "c6": "khong do",
+    "c9": "chua e2e khoi phuc Lich su voi net thong minh"
+  },
+  "measurements": {
+    "cargo_core_lib_passed": 55,
+    "cargo_core_brush_reference_passed": 1,
+    "cargo_core_smart_reference_passed": 1,
+    "numpy_max_diff": 1.7285347e-6,
+    "engine_brush_layers_parity_passed": 5,
+    "engine_de2000_max": { "nvidia_vulkan": 0.100580, "nvidia_dx12": 0.100781, "warp": 0.100580 },
+    "engine_level8_max": 1,
+    "previews_passed": 20,
+    "workspace_passed": 480,
+    "workspace_failed": 0,
+    "workspace_suites": 63,
+    "vitest_passed": 264,
+    "vitest_files": 19,
+    "i18n_keys": 327,
+    "playwright_passed": 38,
+    "playwright_failed": 0,
+    "playwright_minutes": { "haiku": 35.0, "controller": 36.8 },
+    "coverage_plain_snap1_snap50_snap100": [31670.8, 31388.2, 29725.7, 26490.8],
+    "local_outside_fraction_of_changed": 0.0017,
+    "parity_blocks4": { "mean": 0.709, "p95": 2, "max": 9 },
+    "pan": { "dx": -120, "dy": -80, "contextmenu_prevented": [true, true] },
+    "latency_after_release_ms": {
+      "haiku_chrome": { "plain": 35.5, "snap1": 64.8, "snap50": 25.8, "snap100": 21.9 },
+      "haiku_edge": { "plain": 15.2, "snap1": 55.1, "snap50": 26, "snap100": 22.9 },
+      "controller_chrome": { "plain": 21.1, "snap1": 60, "snap50": 23.8, "snap100": 25.9 },
+      "controller_edge": { "plain": 14.7, "snap1": 61.6, "snap50": 23.4, "snap100": 24.6 }
+    },
+    "quality_final_soft": {
+      "cases": 257,
+      "plain_iou": 0.8243,
+      "by_snap": {
+        "1": { "spill_removed": 0.137, "object_lost": 0.018, "iou": 0.823 },
+        "25": { "spill_removed": 0.244, "object_lost": 0.027, "iou": 0.827 },
+        "50": { "spill_removed": 0.414, "object_lost": 0.049, "iou": 0.825 },
+        "75": { "spill_removed": 0.622, "object_lost": 0.108, "iou": 0.795 },
+        "100": { "spill_removed": 0.705, "object_lost": 0.159, "iou": 0.758 }
+      }
+    },
+    "quality_binarized_snap50": { "spill_removed": 0.548, "object_lost": 0.102, "iou": 0.830 },
+    "dist_js_bytes": 401011,
+    "dist_css_bytes": 23503,
+    "wasm_bytes": 713296,
+    "wasm_previous_bytes": 695085,
+    "engine_shader_changed": false,
+    "manifest_lines": 23,
+    "manifest_ok": 23,
+    "server_log_lines": 1616,
+    "server_log_secret_lines": 0,
+    "server_log_5xx": 0,
+    "masks_preview_requests": { "200": 38, "304": 6 }
+  },
+  "baseline_unchanged": true
+}

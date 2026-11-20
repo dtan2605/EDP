@@ -1,0 +1,63 @@
+{
+  "spike": "S-6",
+  "phase": "GD0-extra (chạy MediaPipe selfie_multiclass từ Rust)",
+  "date": "2026-11-13",
+  "status_overall": "PARTIAL",
+  "criteria": {
+    "S6-0": {"description": "Chuyển ONNX thành công và onnxruntime khớp LiteRT (chênh tối đa <= 1e-3)", "result": "PASS"},
+    "S6-1": {"description": "Rust (tract-onnx) nạp và chạy 100 ảnh không lỗi", "result": "PASS"},
+    "S6-2": {"description": "Rust so LiteRT: chênh tối đa <= 1e-3 và >= 99,9% pixel cùng argmax ở mọi ảnh", "result": "PASS"},
+    "S6-3": {"description": "Skin mIoU Rust trong +-0,01 so với LiteRT", "result": "PASS"},
+    "PATH-1": {"description": "tract-tflite nạp trực tiếp selfie_multiclass_256x256.tflite", "result": "BLOCKED", "error": "Unsupported: OperatorCode deprecated_builtin_code 67 TRANSPOSE_CONV"}
+  },
+  "normalization": {
+    "chosen": "B: x/127.5 - 1 (dải [-1,1])",
+    "reason": "skin mIoU LiteRT gần 0,8181 (S-4) hơn",
+    "candidates": {
+      "A_x_div_255": {"skin_miou_litert": 0.800150, "diff_vs_0_8181": 0.01795},
+      "B_x_div_127_5_minus_1": {"skin_miou_litert": 0.817070, "diff_vs_0_8181": 0.00104}
+    },
+    "resize": "PIL BILINEAR 512 -> 256 trên RGB uint8"
+  },
+  "numbers": {
+    "onnx_vs_litert_max_abs": 8.958578e-05,
+    "onnx_argmax_same_min": 0.9999847,
+    "rust_vs_litert_max_abs": 8.460879e-05,
+    "rust_vs_litert_max_abs_mean_per_image": 3.834774e-05,
+    "rust_argmax_same_min": 0.9999847,
+    "rust_argmax_same_mean": 0.9999997,
+    "skin_miou_rust": 0.8170695,
+    "skin_miou_litert": 0.8170697,
+    "skin_miou_diff": -1.2e-07,
+    "skin_miou_s4_reference": 0.8181,
+    "skin_fraction_pred_mean_rust": 0.135411,
+    "skin_fraction_gt_mean": 0.117481,
+    "skin_fraction_corr_rust": 0.7020934,
+    "skin_fraction_mae_rust": 0.0189706,
+    "rust_latency_ms_median_cpu": 264.740,
+    "rust_load_optimize_runnable_ms": 212.910,
+    "binary_s6_run_onnx_release_bytes": 40170613,
+    "onnx_file_bytes": 16454520
+  },
+  "conversion": {
+    "tflite2onnx": {"version": "0.4.1", "result": "FAIL", "error": "NotImplementedError: Unsupported TFLite OP: 74 SUM!"},
+    "tf2onnx": {"version": "1.17.0", "result": "PASS", "note": "cần tensorflow 2.22.0rc0 (bản ứng viên)", "opset": 15, "layout": "NHWC cả đầu vào và đầu ra"}
+  },
+  "licenses": {
+    "tract-tflite": "MIT OR Apache-2.0 (crates.io, cargo info 0.23.10)",
+    "tract-onnx": "MIT OR Apache-2.0 (Cargo.toml 0.23.10)",
+    "tflite2onnx": "Apache-2.0 (METADATA 0.4.1)",
+    "tf2onnx": "Apache-2.0 (METADATA 1.17.0)",
+    "tensorflow": "Apache 2.0 (METADATA 2.22.0rc0)",
+    "ai-edge-litert": "Apache Software License (classifier, LICENSE 2.3.0)",
+    "onnxruntime-directml": "MIT (METADATA 1.24.4)",
+    "model_selfie_multiclass_256x256": "Apache 2.0 theo model card (theo S-4-candidates-addendum); dữ liệu huấn luyện chưa kiểm"
+  },
+  "limits": [
+    "Ảnh tổng hợp FaceSynthetics, chưa phải RAW thật",
+    "Chỉ CPU; một máy; một bộ 100 ảnh",
+    "tensorflow và tf2onnx là bản ứng viên/chưa kiểm lại phiên bản ổn định",
+    "Chuẩn hóa chọn trên chính tập đánh giá",
+    "Ngưỡng là đề xuất của controller, chưa được chủ dự án duyệt"
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "phase": "GD1b3a",
+  "date": "2026-11-09",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace -j 2 -- --test-threads=1 (Task 7 Bước 1, profile debug): core 17, lib 95, b1 4, b2 5, b3 4, golden 2, gpu 3, wasm 0; không lỗi. Build wasm32 release: Task 5 Bước 2a. Kích thước: Task 7 Bước 2.",
+    "c2": "Kiểm 0: Task 3 Bước 5, 324/324 giống từng byte. Task 4 Bước 3: 378 golden, 324 giống, 54 mới.",
+    "c3": "CPU: reference::detail::tests 6, reference::tests 13 (cargo test --list, Task 7). GPU: b3_parity 4 (Task 3 Bước 4, Task 7 Bước 1), gồm tile giống từng bit trên 3 backend native. Brief ghi 7 và 5, không khớp đầu ra đo (xem findings).",
+    "c4": "Native: b1_parity 63 ca mỗi backend, ΔE2000 tối đa 0.105503, lệch 1 (Task 4 Bước 4); b3_parity 10 ca mỗi backend, ΔE2000 tối đa 0.111346, lệch 1 (Task 3 Bước 4). Trình duyệt: compare_browser 388 ca mỗi trình duyệt, 0 lỗi, ΔE2000 tối đa 0.111346, lệch 1 (Task 5 Bước 3).",
+    "c5": "Chủ dự án chốt ổn gói ảnh trên DSC_0995.NEF (+2 EV) 2026-11-10 và duyệt quá ổn trên KIM09957 BANG LANG TIM.arw (+0.5 EV, gói b3a-kim-pack). Điều kiện: hai ảnh; tham số giữ giá trị đề xuất.",
+    "c6": "Tài liệu này và GD1b3a.json; json.load kiểm ở Task 7 Bước 4."
+  },
+  "numbers": {
+    "tests": {
+      "core": 17,
+      "engine_lib": 95,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "golden": 2,
+      "gpu_parity": 3,
+      "edp_wasm": 0,
+      "source": "cargo test --workspace -j 2 -- --test-threads=1, Task 7 Bước 1 (profile debug)"
+    },
+    "detail_unit_tests": {
+      "reference_detail": 6,
+      "reference_tests": 13,
+      "source": "cargo test -p edp-engine --lib -- --list, Task 7"
+    },
+    "max_de2000": {
+      "nvidia_vulkan_b1": 0.105503,
+      "nvidia_dx12_b1": 0.105503,
+      "warp_b1": 0.105503,
+      "nvidia_vulkan_b3": 0.111346,
+      "nvidia_dx12_b3": 0.111346,
+      "warp_b3": 0.111346,
+      "chrome": 0.111346,
+      "msedge": 0.111346,
+      "chrome_vs_golden": 0.123537,
+      "msedge_vs_golden": 0.123537,
+      "golden_1134_native": 0.147242,
+      "backends_vs_vulkan_golden": 0.147267,
+      "source": "b1_parity: Task 4 Bước 4; b3_parity: Task 3 Bước 4; compare_browser: Task 5 Bước 3; golden: Task 4 Bước 3"
+    },
+    "max_level8": {
+      "nvidia_vulkan_b1": 1,
+      "nvidia_dx12_b1": 1,
+      "warp_b1": 1,
+      "nvidia_vulkan_b3": 1,
+      "nvidia_dx12_b3": 1,
+      "warp_b3": 1,
+      "chrome": 1,
+      "msedge": 1,
+      "chrome_vs_golden": 1,
+      "msedge_vs_golden": 1,
+      "golden_1134_native": 1,
+      "backends_vs_vulkan_golden": 1
+    },
+    "case_counts": {
+      "b1_per_native_backend": 63,
+      "b3_per_native_backend": 10,
+      "browser_each": 388,
+      "golden_native_comparisons": 1134
+    },
+    "golden_files": {
+      "task3": 324,
+      "task4": 378,
+      "new_cases": 54
+    },
+    "tile_bit_identical": true,
+    "tile_backends": [
+      "nvidia_vulkan",
+      "nvidia_dx12",
+      "warp"
+    ],
+    "tile_browser_checked": false,
+    "bench": {
+      "source": "bench_detail -- 3, Task 6 Bước 3; trung vị 3 lần; ảnh 6000x4000; intermediate_mb là ước lượng theo công thức",
+      "rows": [
+        {
+          "backend": "nvidia_vulkan",
+          "recipe": "neutral",
+          "halo_px": 0,
+          "whole_ms": 15.0,
+          "whole_mb": 91.6,
+          "tile2048_ms": 5.5,
+          "tile2048_mb": 16.0
+        },
+        {
+          "backend": "nvidia_vulkan",
+          "recipe": "clarity_p100",
+          "halo_px": 90,
+          "whole_ms": 145.3,
+          "whole_mb": 640.9,
+          "tile2048_ms": 105.0,
+          "tile2048_mb": 132.6
+        },
+        {
+          "backend": "nvidia_vulkan",
+          "recipe": "sharpen_a100_r1",
+          "halo_px": 3,
+          "whole_ms": 45.1,
+          "whole_mb": 640.9,
+          "tile2048_ms": 16.6,
+          "tile2048_mb": 112.7
+        },
+        {
+          "backend": "nvidia_vulkan",
+          "recipe": "sharpen_a150_r3",
+          "halo_px": 9,
+          "whole_ms": 50.5,
+          "whole_mb": 640.9,
+          "tile2048_ms": 21.9,
+          "tile2048_mb": 114.0
+        },
+        {
+          "backend": "nvidia_vulkan",
+          "recipe": "clarity_sharpen",
+          "halo_px": 95,
+          "whole_ms": 175.8,
+          "whole_mb": 1190.2,
+          "tile2048_ms": 183.3,
+          "tile2048_mb": 248.4
+        },
+        {
+          "backend": "nvidia_dx12",
+          "recipe": "neutral",
+          "halo_px": 0,
+          "whole_ms": 14.1,
+          "whole_mb": 91.6,
+          "tile2048_ms": 5.1,
+          "tile2048_mb": 16.0
+        },
+        {
+          "backend": "nvidia_dx12",
+          "recipe": "clarity_p100",
+          "halo_px": 90,
+          "whole_ms": 512.0,
+          "whole_mb": 640.9,
+          "tile2048_ms": 114.7,
+          "tile2048_mb": 132.6
+        },
+        {
+          "backend": "nvidia_dx12",
+          "recipe": "sharpen_a100_r1",
+          "halo_px": 3,
+          "whole_ms": 455.7,
+          "whole_mb": 640.9,
+          "tile2048_ms": 21.8,
+          "tile2048_mb": 112.7
+        },
+        {
+          "backend": "nvidia_dx12",
+          "recipe": "sharpen_a150_r3",
+          "halo_px": 9,
+          "whole_ms": 453.0,
+          "whole_mb": 640.9,
+          "tile2048_ms": 26.6,
+          "tile2048_mb": 114.0
+        },
+        {
+          "backend": "nvidia_dx12",
+          "recipe": "clarity_sharpen",
+          "halo_px": 95,
+          "whole_ms": 938.9,
+          "whole_mb": 1190.2,
+          "tile2048_ms": 195.0,
+          "tile2048_mb": 248.4
+        }
+      ],
+      "threshold": null
+    },
+    "wasm_bytes": {
+      "release_raw": 1766286,
+      "pkg_bg": 553801,
+      "prev_gd1b2_raw": 1739647,
+      "prev_gd1b2_pkg_bg": 528278,
+      "source": "ls -l, Task 7 Bước 2"
+    }
+  },
+  "findings": [
+    "hue_deg_of(0, 0) (lỗi tiềm ẩn của b2): ΔE2000 87.97 và 249 bậc 8-bit trên D3D12 đo bởi controller ở workspace thử trước khi lập plan; không chạy lại trong thực thi; dòng bảo vệ ở shader.rs dòng 253-257.",
+    "Tiêu chí 3 của brief ghi detail 7 và reference tests 5; đầu ra cargo test --list ghi detail 6 và reference::tests 13. Báo theo số đo.",
+    "Task 7 Bước 1 chạy profile debug (lệnh không có --release); số lượng test khớp kỳ vọng. ΔE2000 và lệch lấy từ Task 3 đến 5 (release).",
+    "Đường cả ảnh DX12 chậm hơn Vulkan với clarity và sharpen (clarity_p100 512.0 ms so với 145.3 ms); đường tile gần nhau. Chỉ ghi số.",
+    "Bộ nhớ trung gian trong bench là ước lượng theo công thức, không phải VRAM đo.",
+    "wasm: trường adapter có tên adapter rỗng (Task 5); thông tin NVIDIA Ampere từ adapter_webgpu_info.",
+    "Không gặp os error 1455 hay STATUS_STACK_BUFFER_OVERRUN ở Task 1 đến 7; không lệnh nào chạy lại.",
+    "Tile có halo chỉ kiểm trên 3 backend native; chưa kiểm trên trình duyệt.",
+    "Gói ảnh tổng hợp target/review/b3a-synthetic (6 PNG và README) do detail_image sinh ra; không phải ảnh người."
+  ],
+  "pending_owner": [],
+  "owner_choice": null,
+  "status": "CLOSED",
+  "status_note": "6/6 PASS (tiêu chí 5 có điều kiện); GĐ1b3a đóng 2026-11-10."
+}

@@ -1,0 +1,11 @@
+numpy==2.5.2
+rawpy==0.28.0
+tifffile==2026.10.15
+scikit-image==0.26.0
+wgpu==0.33.0
+onnxruntime-directml==1.24.4
+playwright==1.64.1
+pytest==9.1.1
+pillow==12.3.0
+ai-edge-litert==2.3.0
+mediapipe==1.2.2

@@ -1,0 +1,21 @@
+[package]
+name = "edp-auto"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+edp-core = { path = "../edp-core" }
+edp-raw = { path = "../edp-raw" }
+edp-analyze = { path = "../edp-analyze" }
+edp-theme = { path = "../edp-theme" }
+edp-mask = { path = "../edp-mask" }
+edp-engine = { path = "../edp-engine" }
+edp-export = { path = "../edp-export" }
+serde_json = { workspace = true }
+pollster = { workspace = true }
+
+[[bin]]
+name = "edp-auto"
+path = "src/main.rs"

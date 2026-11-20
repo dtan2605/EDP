@@ -1,0 +1,123 @@
+{
+  "phase": "GD1c",
+  "date": "2026-11-12",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c3_note": "Điều kiện khai báo: NEF, ARW, CR2 giống băm rawpy từng bit; CR3 lệch 6 pixel trên 26183520 (chênh tối đa 209 trên 65535), chủ dự án chấp nhận 2026-11-12; test CR3 dùng băm hồi quy của edp-raw (LibRaw 0.22.3)",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "ghi nhận (không PASS/FAIL)",
+    "c8": "PASS"
+  },
+  "numbers": {
+    "tests": {
+      "edp_core": 17,
+      "edp_engine_lib": 106,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "edp_raw_lib": 0,
+      "edp_raw_cli": 0,
+      "edp_raw_decode": 3,
+      "edp_raw_errors": 3,
+      "edp_raw_isolated": 4,
+      "edp_wasm": 0
+    },
+    "libraw_version": "0.22.3-Release",
+    "libraw_package": "mingw-w64-x86_64-libraw 0.22.3-1",
+    "libraw_license": "LGPL-2.1 OR CDDL-1.0",
+    "wasm_release_bytes": 1775490,
+    "files": [
+      {
+        "ext": "nef",
+        "make": "Nikon",
+        "model": "Z 30",
+        "width": 5600,
+        "height": 3728,
+        "mp": 20.88,
+        "seconds_run1": 1.233,
+        "seconds_run2": 1.226,
+        "seconds_per_mp_run1": 0.0591,
+        "seconds_per_mp_run2": 0.0587,
+        "saturated_fraction": 0.00202,
+        "decoder": "nikon_load_raw()",
+        "isolated_seconds_run1": 1.710,
+        "isolated_seconds_run2": 1.718,
+        "isolated_peak_mib": 562
+      },
+      {
+        "ext": "arw",
+        "make": "Sony",
+        "model": "ILCE-7M4",
+        "width": 4688,
+        "height": 7028,
+        "mp": 32.95,
+        "seconds_run1": 1.445,
+        "seconds_run2": 1.483,
+        "seconds_per_mp_run1": 0.0439,
+        "seconds_per_mp_run2": 0.0450,
+        "saturated_fraction": 0.00123,
+        "decoder": "unpacked_load_raw()",
+        "isolated_seconds_run1": 2.214,
+        "isolated_seconds_run2": 2.207,
+        "isolated_peak_mib": 885
+      },
+      {
+        "ext": "cr2",
+        "make": "Canon",
+        "model": "EOS 5D Mark II",
+        "width": 5634,
+        "height": 3752,
+        "mp": 21.14,
+        "seconds_run1": 1.239,
+        "seconds_run2": 1.297,
+        "seconds_per_mp_run1": 0.0586,
+        "seconds_per_mp_run2": 0.0613,
+        "saturated_fraction": 0.0,
+        "decoder": "lossless_jpeg_load_raw()",
+        "isolated_seconds_run1": 1.752,
+        "isolated_seconds_run2": 1.750,
+        "isolated_peak_mib": 571
+      },
+      {
+        "ext": "cr3",
+        "make": "Canon",
+        "model": "EOS RP",
+        "width": 4180,
+        "height": 6264,
+        "mp": 26.18,
+        "seconds_run1": 1.148,
+        "seconds_run2": 1.165,
+        "seconds_per_mp_run1": 0.0439,
+        "seconds_per_mp_run2": 0.0445,
+        "saturated_fraction": 0.00027,
+        "decoder": "crxLoadRaw()",
+        "isolated_seconds_run1": 1.811,
+        "isolated_seconds_run2": 1.906,
+        "isolated_peak_mib": 706
+      }
+    ],
+    "s1_reference_median_seconds_per_mp_rawpy": 0.064,
+    "s1_comparable": false,
+    "cr3_diff": {
+      "pixels": 6,
+      "total": 26183520,
+      "max_level16": 209,
+      "bbox": {"x": [1596, 1704], "y": [4621, 4952]}
+    }
+  },
+  "findings": [
+    "CR3 lệch 6 pixel so với rawpy (LibRaw 0.22.3 so 0.22.2); nguyên nhân chưa rõ",
+    "Cờ LIBRAW_CAPS_UNICODEPATHS không bật nhưng libraw_open_wfile mở được tên Unicode",
+    "LibRaw trả -100013 (MEMPOOL_OVERFLOW) dưới giới hạn bộ nhớ; ánh xạ sang RAW_DECODE_LIMIT",
+    "Bộ nhớ cam kết đỉnh của tiến trình con: NEF 562 MiB, ARW 885 MiB, CR2 571 MiB, CR3 706 MiB (để chủ dự án chốt NFR-010)"
+  ],
+  "pending_owner": []
+}

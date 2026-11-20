@@ -1,0 +1,229 @@
+{
+  "phase": "GD1d1",
+  "date": "2026-11-12",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (ba biến môi trường): EXIT=0, 214 test (Task 3; 215 sau khi thêm 1 test ICC của controller); cargo build wasm32 Finished; cargo tree edp-wasm không có edp-export; edp_wasm.wasm 1775490 byte",
+    "c2": "Task 3: 32 passed; sau sửa ICC của controller: edp_export 33 passed; 0 failed",
+    "c3": "verify_export.py synthetic và affinity: 0 kiểm tra hỏng (chạy lại sau sửa ICC cũng 0 hỏng). Phát hiện của Task 3 về đầu ra không tất định đã xử lý: moxcms ghi ngày giờ hiện tại vào tiêu đề ICC; đặt ngày cố định; SHA-256 của 9 tệp giống nhau giữa hai lần chạy.",
+    "c4": "test check_size_limits_and_codes đạt (trong số test của edp_export)",
+    "c5": "export_demo: 5 khối, đủ 5 tệp mỗi ảnh, EV khớp; check_demo.py: 0 kiểm tra hỏng",
+    "c6": "PASS (có điều kiện khai báo): chủ dự án chạy Affinity 3.3.3 ngày 2026-11-12 trên target/review/d1/affinity, xuất lại thành spikes/out/d1/affinity_export (đủ 10 tệp). TIFF không nén, LZW, Deflate, BigTIFF và PNG-16 giống nguồn từng pixel (ΔE2000 0,0000); PNG-8 max 2,1250 (lượng tử 8-bit); JPEG 4:4:4 max 9,9273 và WebP max 24,8168 là sai số nén; JPEG 4:2:0 lệch bản giải mã Pillow (max 26,7465). Không phân biệt được Affinity hiểu ICC v4 với bỏ qua ICC (nguồn sRGB). Điều kiện: biên bản chỉ ghi 'đã chạy xong', không có tên menu thực tế hay cảnh báo hồ sơ màu",
+    "c7": "PASS: docs/specs/export-spec.md (đoạn Cập nhật 2026-11-12 trước mục 8) và docs/architecture/architecture.md (dòng edp-export) đã cập nhật"
+  },
+  "numbers": {
+    "tests_by_binary": {
+      "edp_analyze_lib": 12,
+      "real_samples": 1,
+      "edp_core_lib": 17,
+      "edp_engine_lib": 108,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_export_lib": 33,
+      "edp_raw_lib": 4,
+      "edp_raw_cli": 0,
+      "decode": 3,
+      "errors": 3,
+      "highlight": 3,
+      "isolated": 6,
+      "edp_wasm": 0,
+      "total": 215
+    },
+    "wasm_bytes": 1775490,
+    "file_sizes_synthetic_bytes": {
+      "tiff_none": 246955,
+      "tiff_lzw": 10208,
+      "tiff_deflate": 4119,
+      "tiff_big": 247188,
+      "tiff_nogps": 246795,
+      "png8": 35976,
+      "png16": 2965,
+      "jpeg444": 14619,
+      "jpeg420": 9741,
+      "webp": 4756
+    },
+    "file_sizes_affinity_bytes": {
+      "tiff_none": 1441211,
+      "tiff_lzw": 8667,
+      "tiff_deflate": 7849,
+      "tiff_big": 1441460,
+      "tiff_nogps": 1441051,
+      "png8": 154905,
+      "png16": 3006,
+      "jpeg444": 25447,
+      "jpeg420": 18572,
+      "webp": 2628
+    },
+    "delta_e2000_psnr_synthetic": {
+      "jpeg444": {
+        "mean": 0.471,
+        "p99": 2.808,
+        "max": 10.451,
+        "psnr_db": 43.49
+      },
+      "jpeg420": {
+        "mean": 1.499,
+        "p99": 19.87,
+        "max": 54.416,
+        "psnr_db": 28.36
+      },
+      "webp": {
+        "mean": 1.431,
+        "p99": 23.756,
+        "max": 45.306,
+        "psnr_db": 28.27
+      }
+    },
+    "delta_e2000_psnr_affinity_chart": {
+      "jpeg444": {
+        "mean": 0.176,
+        "p99": 0.871,
+        "max": 9.927,
+        "psnr_db": 52.54
+      },
+      "jpeg420": {
+        "mean": 0.433,
+        "p99": 9.387,
+        "max": 25.197,
+        "psnr_db": 34.69
+      },
+      "webp": {
+        "mean": 0.421,
+        "p99": 9.433,
+        "max": 24.817,
+        "psnr_db": 34.74
+      }
+    },
+    "export_demo_seconds": {
+      "nef": {
+        "analyze": 0.11,
+        "resize": 0.33,
+        "render": 0.07,
+        "tif": 0.06,
+        "png8": 0.45,
+        "png16": 0.99,
+        "jpg": 0.28,
+        "webp": 0.53
+      },
+      "arw": {
+        "analyze": 0.17,
+        "resize": 0.41,
+        "render": 0.09,
+        "tif": 0.06,
+        "png8": 1.11,
+        "png16": 2.17,
+        "jpg": 0.24,
+        "webp": 0.39
+      },
+      "cr2": {
+        "analyze": 0.11,
+        "resize": 0.32,
+        "render": 0.11,
+        "tif": 0.06,
+        "png8": 1.15,
+        "png16": 3.13,
+        "jpg": 0.28,
+        "webp": 0.38
+      },
+      "cr3": {
+        "analyze": 0.14,
+        "resize": 0.32,
+        "render": 0.07,
+        "tif": 0.06,
+        "png8": 1.25,
+        "png16": 2.62,
+        "jpg": 0.25,
+        "webp": 0.4
+      },
+      "r6": {
+        "analyze": 0.12,
+        "resize": 0.34,
+        "render": 0.13,
+        "tif": 0.06,
+        "png8": 1.05,
+        "png16": 2.2,
+        "jpg": 0.25,
+        "webp": 0.4
+      }
+    },
+    "export_demo_output": {
+      "nef": {
+        "width": 2048,
+        "height": 1363,
+        "ev": 2.1671,
+        "tif": 16749713,
+        "png8": 6001062,
+        "png16": 13871216,
+        "jpg": 1857731,
+        "webp": 969902
+      },
+      "arw": {
+        "width": 1366,
+        "height": 2048,
+        "ev": 0.9125,
+        "tif": 16786580,
+        "png8": 3719643,
+        "png16": 10891221,
+        "jpg": 609405,
+        "webp": 234114
+      },
+      "cr2": {
+        "width": 2048,
+        "height": 1364,
+        "ev": 0.2687,
+        "tif": 16762011,
+        "png8": 3035619,
+        "png16": 9150175,
+        "jpg": 360993,
+        "webp": 74082
+      },
+      "cr3": {
+        "width": 1367,
+        "height": 2048,
+        "ev": 0.3462,
+        "tif": 16798867,
+        "png8": 3786579,
+        "png16": 10503969,
+        "jpg": 549362,
+        "webp": 164228
+      },
+      "r6": {
+        "width": 2048,
+        "height": 1368,
+        "ev": -0.8202,
+        "tif": 16811155,
+        "png8": 3603020,
+        "png16": 9695780,
+        "jpg": 608380,
+        "webp": 254604
+      }
+    }
+  },
+  "findings": [
+    "Mọi tệp 16-bit giống từng bit qua tifffile, OpenCV libtiff và OpenCV libpng (bộ tổng hợp và bảng màu S-3).",
+    "Pillow đọc TIFF 16-bit RGB về 8-bit; tifffile không giải LZW; script chọn công cụ theo khả năng.",
+    "JSON edp-raw-cli có gps giả toàn số 0 cho tệp không có GPS; edp-export không ghi GPS giả; nguyên nhân phía edp-raw chưa tra.",
+    "Lo ngại: png8 của bộ tổng hợp 35979 byte (kỳ vọng 35978); hai lần chạy cùng mã cho nội dung khác vài byte gần đầu tệp (ICC); chưa tra nguyên nhân, cần controller quyết định."
+  ],
+  "pending_owner": [],
+  "icc_fix": {
+    "cause": "moxcms ghi ngày giờ hiện tại vào tiêu đề ICC (byte 24 đến 35)",
+    "fix": "ngày cố định 2026-11-12 00:00:00 trong crates/edp-export/src/icc.rs",
+    "profile_id_zero": true,
+    "nine_files_identical_across_two_runs": true
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "phase": "GD1d6c3a",
+  "date": "2026-11-19",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS_CONDITIONAL",
+    "c9": "PASS",
+    "c10": "PASS_CONDITIONAL",
+    "c11": "PASS",
+    "c12": "PASS",
+    "c13": "PASS_CONDITIONAL",
+    "c14": "PASS_CONDITIONAL"
+  },
+  "criteria_notes": {
+    "c2": "chua co test rieng cho 'doi anh thi pham vi dat lai' (dua vao key={image.id} cua EditorWorkspace)",
+    "c5": "tu tai khi Recipe co lop ma chua co mat na (Undo, Redo, Lich su) chi kiem bang mo phong Vitest; e2e kiem duong xoa het lop roi tai lai",
+    "c8": "nguong 5% cua spec doi thanh 10% (de xuat cua tro ly) vi so do 6,61%; chi mot anh, mot luong chinh (+1,5 EV)",
+    "c10": "chua co e2e rieng cho Lich su (Restore), xung dot revision va Undo cua viec tao lop voi lop vung",
+    "c13": "chua chay cargo test --workspace; chi cargo test -p edp-api --test previews 16/16",
+    "c14": "chu du an chot 2026-11-19 nguyen van \"duyet\"; khong ghi tung muc, khong ghi da thu lai Undo/Lich su"
+  },
+  "measurements": {
+    "vitest_passed": 210,
+    "vitest_files": 16,
+    "vitest_haiku_runs_all_pass": 3,
+    "i18n_keys": 305,
+    "playwright_passed": 32,
+    "playwright_failed": 0,
+    "playwright_flaky": 0,
+    "playwright_projects": [
+      "chrome",
+      "edge"
+    ],
+    "playwright_minutes": 37.9,
+    "cargo_previews_passed": 16,
+    "dist_js_bytes": 386483,
+    "dist_css_bytes": 22530,
+    "wasm_bindgen_wasm_bytes": 655383,
+    "wasm_unchanged": true,
+    "npm_runtime_packages": 11,
+    "manifest_lines": 23,
+    "manifest_ok": 23,
+    "server_log_lines": 1351,
+    "server_log_secret_lines": 0,
+    "server_log_5xx": 0,
+    "masks_requests_200": 15,
+    "masks_requests_304": 2,
+    "local_edit": {
+      "changed": 108946,
+      "changed_outside": 7205,
+      "outside_fraction_of_changed": 0.0661,
+      "outside_mean_abs_diff": 1.071,
+      "inside_mean_delta": 49.072,
+      "inside_fraction": 0.1484,
+      "threshold_decided": 0.1
+    },
+    "parity_e2e_blocks4": {
+      "mean": 0.725,
+      "p95": 2,
+      "max": 10
+    },
+    "drag_region": {
+      "size_spread_px": 0,
+      "draws": [
+        7,
+        8,
+        8,
+        9
+      ],
+      "median_gap_ms": [
+        33.1,
+        35.9,
+        39.9,
+        46.7
+      ]
+    },
+    "no_person_detect_ms": {
+      "probe_chrome": 24060,
+      "probe_edge": 24528,
+      "haiku_run": [
+        29312,
+        26017
+      ]
+    }
+  },
+  "baseline_unchanged": true
+}

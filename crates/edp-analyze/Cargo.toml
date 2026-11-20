@@ -1,0 +1,13 @@
+[package]
+name = "edp-analyze"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+edp-core = { path = "../edp-core" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+edp-engine = { path = "../edp-engine" }

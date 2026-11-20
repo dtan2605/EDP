@@ -1,0 +1,259 @@
+{
+  "phase": "GD1a",
+  "date": "2026-11-08",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS"
+  },
+  "numbers": {
+    "tests": {
+      "core": 11,
+      "engine_lib": 37,
+      "golden": 2,
+      "gpu_parity": 3
+    },
+    "max_de2000": {
+      "nvidia_vulkan": 0.099952,
+      "nvidia_dx12": 0.099952,
+      "warp": 0.099952,
+      "chrome": 0.099952,
+      "msedge": 0.099952,
+      "gpu_parity_f32_input_informational": {
+        "nvidia_vulkan": 0.70384,
+        "nvidia_dx12": 0.70384,
+        "warp": 0.70384
+      },
+      "golden_180_native": 0.091163,
+      "backends_vs_vulkan_native": 0.091349,
+      "chrome_vs_golden": 0.091163,
+      "msedge_vs_golden": 0.091163
+    },
+    "max_level8": {
+      "nvidia_vulkan": 1,
+      "nvidia_dx12": 1,
+      "warp": 1,
+      "chrome": 1,
+      "msedge": 1,
+      "gpu_parity_f32_input_informational": {
+        "nvidia_vulkan": 8,
+        "nvidia_dx12": 8,
+        "warp": 8
+      },
+      "golden_180_native": 1,
+      "backends_vs_vulkan_native": 1,
+      "chrome_vs_golden": 1,
+      "msedge_vs_golden": 1
+    },
+    "max_level8_note": "Tham chiếu CPU nhận ảnh vào đã qua f16 cho các khóa nvidia_vulkan, nvidia_dx12, warp, chrome, msedge. Khóa gpu_parity_f32_input_informational: tham chiếu giữ ảnh vào f32, chỉ ghi nhận.",
+    "f32_input_worst_case": "nvidia_vulkan / exp_plus5 / noise_hdr",
+    "storage_write_verified_on": [
+      "nvidia_vulkan",
+      "nvidia_dx12",
+      "warp",
+      "chrome",
+      "msedge"
+    ],
+    "storage_write_flag_only": [
+      "amd_vulkan",
+      "amd_dx12",
+      "nvidia_gl"
+    ],
+    "tile_bit_identical": true,
+    "tile_sizes": [
+      "16x16",
+      "37x23",
+      "100x7"
+    ],
+    "tile_test_image": "noise 100x60 (seed 21), 12 Recipe",
+    "wasm_bytes": 1673118,
+    "bench_run5": [
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "neutral",
+        "upload_ms": 298.11,
+        "compute_ms": 10.69,
+        "readback_ms": 303.81,
+        "total_ms": 612.6
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "all_ops",
+        "upload_ms": 287.33,
+        "compute_ms": 17.25,
+        "readback_ms": 302.12,
+        "total_ms": 606.7
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "neutral",
+        "upload_ms": 21.0,
+        "compute_ms": 0.57,
+        "readback_ms": 20.56,
+        "total_ms": 42.13
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "all_ops",
+        "upload_ms": 20.46,
+        "compute_ms": 0.99,
+        "readback_ms": 20.89,
+        "total_ms": 42.35
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "neutral",
+        "upload_ms": 282.09,
+        "compute_ms": 82.23,
+        "readback_ms": 333.68,
+        "total_ms": 698.0
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "all_ops",
+        "upload_ms": 273.52,
+        "compute_ms": 15.54,
+        "readback_ms": 291.58,
+        "total_ms": 580.64
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "neutral",
+        "upload_ms": 22.14,
+        "compute_ms": 0.96,
+        "readback_ms": 21.03,
+        "total_ms": 44.12
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "all_ops",
+        "upload_ms": 22.16,
+        "compute_ms": 1.5,
+        "readback_ms": 21.35,
+        "total_ms": 45.0
+      }
+    ],
+    "bench_run5_note": "Task 8, bench -- 5; nhãn ảnh lớn đã sửa thành 24MP (6000x4000 = 24,0 MP); số D3D12 neutral 82.23 ms dao động, không dùng",
+    "bench": [
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "neutral",
+        "upload_ms": 313.0,
+        "compute_ms": 11.55,
+        "readback_ms": 338.05,
+        "total_ms": 662.6
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "all_ops",
+        "upload_ms": 316.6,
+        "compute_ms": 15.79,
+        "readback_ms": 343.48,
+        "total_ms": 675.87
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "neutral",
+        "upload_ms": 22.39,
+        "compute_ms": 0.6,
+        "readback_ms": 25.37,
+        "total_ms": 48.36
+      },
+      {
+        "backend": "nvidia_vulkan",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "all_ops",
+        "upload_ms": 22.82,
+        "compute_ms": 1.3,
+        "readback_ms": 24.78,
+        "total_ms": 48.89
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "neutral",
+        "upload_ms": 306.86,
+        "compute_ms": 14.47,
+        "readback_ms": 339.5,
+        "total_ms": 660.82
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "24MP (6000x4000)",
+        "recipe": "all_ops",
+        "upload_ms": 300.25,
+        "compute_ms": 18.01,
+        "readback_ms": 332.75,
+        "total_ms": 651.02
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "neutral",
+        "upload_ms": 23.63,
+        "compute_ms": 1.19,
+        "readback_ms": 23.45,
+        "total_ms": 48.28
+      },
+      {
+        "backend": "nvidia_dx12",
+        "adapter": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "image": "2MP proxy (1600x1250)",
+        "recipe": "all_ops",
+        "upload_ms": 22.95,
+        "compute_ms": 1.7,
+        "readback_ms": 22.43,
+        "total_ms": 47.07
+      }
+    ],
+    "bench_note": "controller chạy lại sau review cuối: cargo run --release -q -p edp-engine --example bench -- 11; trung vị 11 lần đo",
+    "golden_bytes": {
+      "edpg_60_files": 539928,
+      "manifest_json": 1960,
+      "total": 541888
+    }
+  },
+  "findings": [
+    "Ảnh vào f16: khi tham chiếu CPU nhận ảnh vào đã qua f16, mọi backend native và cả Chrome, Edge đều ΔE2000 tối đa 0.099952, lệch 1 bậc. Khi tham chiếu giữ ảnh vào f32 (chỉ ghi nhận): ΔE2000 0.703840, lệch 8 bậc trên cả 3 backend native; ca đầu tiên đạt 8 bậc là nvidia_vulkan / exp_plus5 / noise_hdr. Nguyên nhân chưa tách riêng.",
+    "Cờ STORAGE_BINDING cho rgba16float: gpu_info báo true trên cả 6 adapter (cờ khả năng của wgpu, chưa phải ghi thử). Ghi thật (render ghi storage texture rgba16float và test đạt) chỉ đã chạy trên NVIDIA Vulkan, NVIDIA D3D12, WARP (test native) và Chrome 156, Edge 157 (WebGPU). AMD Vulkan, AMD Dx12, NVIDIA GL chưa chạy render thật. Cờ rgba32float cũng true trên cả 6, cùng điều kiện. Không cần đường lùi rgba32float chỉ áp dụng cho 5 backend đã chạy thật.",
+    "WebGPU không đưa tên adapter (chuỗi rỗng); navigator.gpu báo vendor nvidia, architecture ampere trên Chrome 156 và Edge 157.",
+    "Bench 24MP (6000x4000; nhãn cũ ghi nhầm 26MP): 5 lần đo cho neutral D3D12 82.23 ms; 11 lần đo cho 14.47 ms (Vulkan 11.55 ms); số D3D12 dao động, chưa điều tra.",
+    "Golden: 60 tệp .edpg 539928 byte (cộng manifest.json 1960 byte là 541888 byte); controller so từng byte với lần sinh độc lập trước đó: giống hệt.",
+    "Golden sinh từ GPU NVIDIA Vulkan, không phải từ tham chiếu CPU (lệch spec mục 5, đã khai báo); tham chiếu CPU dùng chung prepare và bảng đường cong với đường GPU; ảnh ra f16 là sàn độ chính xác (xem GD1a-results.md mục khai báo)."
+  ],
+  "criteria_notes": {
+    "c3": "PASS có điều kiện: tham chiếu CPU nhận ảnh vào đã qua f16; với tham chiếu giữ ảnh vào f32 lệch 8 bậc (ΔE2000 0.703840), ca nvidia_vulkan / exp_plus5 / noise_hdr",
+    "c4": "tile chỉ trên một ảnh nhiễu 100x60 (giá trị 0 đến 1,5), chỉ native; chưa có bằng chứng cho tile có halo"
+  },
+  "owner_decisions": [
+    "2026-11-08: chủ dự án chấp nhận golden sinh từ NVIDIA Vulkan (không sinh lại từ tham chiếu CPU)"
+  ]
+}

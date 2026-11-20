@@ -1,0 +1,110 @@
+{
+  "phase": "GD1d6c2a",
+  "date": "2026-11-19",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS",
+    "c9": "PASS",
+    "c10": "PASS",
+    "c11": "PASS_CONDITIONAL",
+    "c12": "PASS",
+    "c13": "PASS",
+    "c14": "PASS",
+    "c15": "PASS_CONDITIONAL",
+    "c16": "PASS"
+  },
+  "criteria_notes": {
+    "c7": "Undo/Redo cho truong moi chi kiem bang Vitest, chua e2e",
+    "c8": "e2e Chrome va Edge giong het: gop khoi 4x4 mean 0,708 p95 2 max 8 (co orange.sat 60, clarity 40, khu nhieu 30, ban kinh 1,5); d6c1 voi Recipe chu de: 0,704, 2, 9",
+    "c9": "sizeSpreadPx 0 moi thanh; Chrome HSL 13 lan/0,50 s, clarity 10/0,40 s, khu nhieu 18/1,08 s (56,8 ms moi khung); Edge 11/0,63 s, 8/0,47 s, 15/1,16 s (76 ms moi khung)",
+    "c11": "axe 0 serious/critical voi HSL va Detail mo; ban phim Enter tren tieu de nhom va mui ten chuyen dai; chua thu trinh doc man hinh that, o mau HSL 30 px chua kiem cam ung",
+    "c13": "2 yeu cau /masks tra 304 (ETag), khong co ma loi; chap nhan 200 hoac 304",
+    "c15": "chu du an chot 2026-11-19 nguyen van \"duyet\"; khong ghi tung muc, khong xac nhan da thu lai loi Undo/Lich su tren ban sua",
+    "c16": "Before khong che anh khi chinh (userDispatch), nhan, tha phim khi blur, canh bao render treo > 8 s; 6 test Vitest (hong khi tam bo ma) va buoc e2e; nguyen nhan loi chu du an bao chua chung minh"
+  },
+  "measurements": {
+    "vitest_passed": 170,
+    "vitest_files": 14,
+    "vitest_consecutive_full_runs_all_pass_probe": 8,
+    "vitest_haiku_runs_all_pass": 3,
+    "i18n_keys": 290,
+    "playwright_passed": 28,
+    "playwright_failed": 0,
+    "playwright_projects": [
+      "chrome",
+      "edge"
+    ],
+    "playwright_minutes": 18.4,
+    "dist_js_bytes": 378334,
+    "dist_css_bytes": 21551,
+    "wasm_bindgen_wasm_bytes": 655383,
+    "wasm_unchanged": true,
+    "rust_changed": false,
+    "npm_runtime_packages": 11,
+    "server_log_lines": 921,
+    "server_log_secret_lines": 0,
+    "parity_e2e_blocks4": {
+      "mean": 0.708,
+      "p95": 2,
+      "max": 8
+    },
+    "parity_e2e_pixel": {
+      "mean": 4.279,
+      "p95": 14,
+      "max": 67
+    },
+    "drag": {
+      "chrome": {
+        "hsl": {
+          "size_spread_px": 0,
+          "draws": 13,
+          "seconds": 0.5,
+          "median_gap_ms": 30.8
+        },
+        "clarity": {
+          "size_spread_px": 0,
+          "draws": 10,
+          "seconds": 0.4,
+          "median_gap_ms": 38.9
+        },
+        "denoise": {
+          "size_spread_px": 0,
+          "draws": 18,
+          "seconds": 1.08,
+          "median_gap_ms": 56.8
+        }
+      },
+      "edge": {
+        "hsl": {
+          "size_spread_px": 0,
+          "draws": 11,
+          "seconds": 0.63,
+          "median_gap_ms": 42.9
+        },
+        "clarity": {
+          "size_spread_px": 0,
+          "draws": 8,
+          "seconds": 0.47,
+          "median_gap_ms": 58.7
+        },
+        "denoise": {
+          "size_spread_px": 0,
+          "draws": 15,
+          "seconds": 1.16,
+          "median_gap_ms": 76
+        }
+      }
+    },
+    "status_200": 70,
+    "status_304": 2,
+    "status_other": 0,
+    "manifest_lines": 13
+  },
+  "baseline_unchanged": true
+}

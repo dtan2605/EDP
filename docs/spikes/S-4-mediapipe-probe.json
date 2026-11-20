@@ -1,0 +1,48 @@
+{
+  "model_url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+  "file_size_bytes": 16371837,
+  "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+  "input": {
+    "name": "input_29",
+    "shape": [
+      1,
+      256,
+      256,
+      3
+    ],
+    "dtype": "float32",
+    "quantization": {
+      "scale": 0.0,
+      "zero_point": 0
+    }
+  },
+  "output": {
+    "name": "Identity",
+    "shape": [
+      1,
+      256,
+      256,
+      6
+    ],
+    "dtype": "float32",
+    "quantization": {
+      "scale": 0.0,
+      "zero_point": 0
+    },
+    "observed_shape": [
+      1,
+      256,
+      256,
+      6
+    ],
+    "observed_channels": 6
+  },
+  "metadata_found": true,
+  "metadata_text_or_unknown": {
+    "labels.txt": "background\nhair\nbody-skin\nface-skin\nclothes\nothers\n"
+  },
+  "runtime_package_and_version": "ai-edge-litert==2.3.0",
+  "cpu_latency_ms_median": 199.977,
+  "python": "3.14.7",
+  "date": "2026-11-08"
+}

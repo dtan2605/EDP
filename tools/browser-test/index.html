@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>EDP GĐ1a browser test</title></head>
+<body>
+<pre id="log">đang chạy...</pre>
+<script type="module">
+  window.__done = false;
+  window.__error = null;
+  window.__adapter = null;
+  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+  (async () => {
+    try {
+      const params = new URLSearchParams(location.search);
+      const browser = params.get('name');
+      if (!/^[a-z0-9_]+$/.test(browser || '')) throw new Error('thiếu hoặc sai tham số name');
+      const { default: init, adapter_info, render_rgb } = await import('./pkg/edp_wasm.js');
+      await init();
+      window.__adapter = await adapter_info();
+      // Trình duyệt không đưa tên adapter qua wgpu; đọc thẳng từ WebGPU để biết GPU nào được dùng.
+      const a = await navigator.gpu.requestAdapter();
+      const i = a && a.info ? a.info : {};
+      window.__adapter_js = JSON.stringify({ vendor: i.vendor, architecture: i.architecture, device: i.device, description: i.description });
+      const manifest = await (await fetch('inputs/manifest.json')).json();
+      const inputs = new Map();
+      const cubes = new Map();
+      let n = 0;
+      for (const c of manifest.cases) {
+        if (!inputs.has(c.input)) {
+          inputs.set(c.input, new Float32Array(await (await fetch('inputs/' + c.input)).arrayBuffer()));
+        }
+        let cube = '';
+        if (c.cube) {
+          if (!cubes.has(c.cube)) cubes.set(c.cube, await (await fetch('inputs/' + c.cube)).text());
+          cube = cubes.get(c.cube);
+        }
+        const out = await render_rgb(c.width, c.height, inputs.get(c.input), c.recipe, cube, c.scale);
+        const resp = await fetch('/result?name=' + browser + '&key=' + encodeURIComponent(c.key), { method: 'POST', body: new Uint8Array(out.buffer, out.byteOffset, out.byteLength) });
+        if (!resp.ok) throw new Error('POST thất bại cho ' + c.key + ': ' + resp.status);
+        n++;
+      }
+      log('xong ' + n + ' ca');
+      window.__done = true;
+    } catch (e) {
+      window.__error = String(e && e.stack ? e.stack : e);
+      log('LỖI: ' + window.__error);
+    }
+  })();
+</script>
+</body>
+</html>

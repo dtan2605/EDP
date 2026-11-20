@@ -1,0 +1,122 @@
+{
+  "rawpy": "0.28.0",
+  "libraw": "0.22.2",
+  "definition": "SHA-256 của f32 little-endian RGB xen kẽ: f32(v16)/65535.0 * gain, gain = max(R,G,B)/min(R,G,B) của camera_whitebalance (float32); rawpy highlight_mode=Reconstruct(n)",
+  "files": [
+    {
+      "key": "nef",
+      "width": 5600,
+      "height": 3728,
+      "modes": {
+        "3": {
+          "sha256": "7808d3fde0bc256598be3372158b4cf3012ca313fbf6fb3e3bdf7347105bf6e3",
+          "gain": 2.630859375
+        },
+        "5": {
+          "sha256": "04d77683f5b87cdc7e3f06dfa379d889f444986a6439a34b00bcaad103acab4a",
+          "gain": 2.630859375
+        },
+        "7": {
+          "sha256": "0910ab57e202c5b818f3be02a447f1bb06155cff4c7beaa0ee9770385212dbf9",
+          "gain": 2.630859375
+        },
+        "9": {
+          "sha256": "97b413189fc2f82466f20a1ec0a807cc718a9b404ef1db11b42359c00b3e8a20",
+          "gain": 2.630859375
+        }
+      }
+    },
+    {
+      "key": "arw",
+      "width": 4688,
+      "height": 7028,
+      "modes": {
+        "3": {
+          "sha256": "9875ba0a028d9562c5bf791ca6ea3ed107b9b16979ec78a61a3c44cd7c15709c",
+          "gain": 2.345703125
+        },
+        "5": {
+          "sha256": "4a64d53e8ff9170b0c9259434d5df73963a873547a3ad22cad4046272db7df75",
+          "gain": 2.345703125
+        },
+        "7": {
+          "sha256": "de21e800436c916e7f843edd81e6a78cdce7bb2333d4d3c083187087f925a170",
+          "gain": 2.345703125
+        },
+        "9": {
+          "sha256": "5b387cda353873166d3f7a6362de69529bef5e884ab70e1c004136f604244e9f",
+          "gain": 2.345703125
+        }
+      }
+    },
+    {
+      "key": "cr2",
+      "width": 5634,
+      "height": 3752,
+      "modes": {
+        "3": {
+          "sha256": "9bb711b5dd9ac74a9d35dbd0de511fd9363d42775c4eb3bf64653e1730d4416c",
+          "gain": 2.2353515625
+        },
+        "5": {
+          "sha256": "9bb711b5dd9ac74a9d35dbd0de511fd9363d42775c4eb3bf64653e1730d4416c",
+          "gain": 2.2353515625
+        },
+        "7": {
+          "sha256": "9bb711b5dd9ac74a9d35dbd0de511fd9363d42775c4eb3bf64653e1730d4416c",
+          "gain": 2.2353515625
+        },
+        "9": {
+          "sha256": "9bb711b5dd9ac74a9d35dbd0de511fd9363d42775c4eb3bf64653e1730d4416c",
+          "gain": 2.2353515625
+        }
+      }
+    },
+    {
+      "key": "cr3",
+      "width": 4180,
+      "height": 6264,
+      "modes": {
+        "3": {
+          "sha256": "9bf6d2a2c32f9d04e95e6c777704a2874d151b6f5730b5def7c7adb8fd84b8cf",
+          "gain": 2.0078125
+        },
+        "5": {
+          "sha256": "89fc478ce7bca5848076578c5e15a402df45f713efafa775c27de0da54f39903",
+          "gain": 2.0078125
+        },
+        "7": {
+          "sha256": "036c82cecbd27101401bf6acad92318f828da8d5f6069cbd9eb27c00c06005eb",
+          "gain": 2.0078125
+        },
+        "9": {
+          "sha256": "5025703eb10688479e0f67156cd95c58ec7fc6ff6c38243ddf267cc50d1abbd7",
+          "gain": 2.0078125
+        }
+      }
+    },
+    {
+      "key": "r6",
+      "width": 5496,
+      "height": 3670,
+      "modes": {
+        "3": {
+          "sha256": "530b2c3f256d4dc3c8f013393179a0740ef185f85727dfef49935015da37495e",
+          "gain": 1.7626953125
+        },
+        "5": {
+          "sha256": "bac363c7162986f6322c40436a1c6c0655631569ca5ea108c2c8f27578458607",
+          "gain": 1.7626953125
+        },
+        "7": {
+          "sha256": "2a7e0390c053725fed4d296021de8714fbea76fd04081f8677058f3f7d7babf8",
+          "gain": 1.7626953125
+        },
+        "9": {
+          "sha256": "11f81dfa06b2b41e3389abb3862f24b12df7d60d4bdf864c55ca72c5878b1d94",
+          "gain": 1.7626953125
+        }
+      }
+    }
+  ]
+}

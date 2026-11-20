@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edp.local/schemas/recipe-1.json",
+  "title": "Recipe",
+  "description": "Mo ta toan bo phep chinh cua mot anh. Nguon su that duy nhat. Xem docs/specs/recipe-theme.md.",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "theme": {
+      "type": "object",
+      "description": "Theme da dung de sinh Recipe nay (de truy vet, khong anh huong render).",
+      "required": ["id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposure": { "type": "number", "minimum": -5, "maximum": 5, "default": 0, "description": "Stop (EV)." },
+        "wb": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["as_shot", "auto", "manual"], "default": "as_shot" },
+            "kelvin": { "type": "number", "minimum": 2000, "maximum": 50000, "description": "Chi dung khi mode = manual." },
+            "tint": { "type": "number", "minimum": -150, "maximum": 150, "default": 0 }
+          }
+        }
+      }
+    },
+    "tone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contrast": { "$ref": "#/$defs/slider" },
+        "highlights": { "$ref": "#/$defs/slider" },
+        "shadows": { "$ref": "#/$defs/slider" },
+        "whites": { "$ref": "#/$defs/slider" },
+        "blacks": { "$ref": "#/$defs/slider" },
+        "curve": { "$ref": "#/$defs/curve" }
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vibrance": { "$ref": "#/$defs/slider" },
+        "saturation": { "$ref": "#/$defs/slider" },
+        "hsl": { "$ref": "#/$defs/hsl" },
+        "grade": { "$ref": "#/$defs/grade" }
+      }
+    },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sharpen": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": { "type": "number", "minimum": 0, "maximum": 150, "default": 0 },
+            "radius": { "type": "number", "minimum": 0.5, "maximum": 3, "default": 1.0, "description": "Pixel o do phan giai dau ra." },
+            "masking": { "type": "number", "minimum": 0, "maximum": 100, "default": 0, "description": "Chi lam net vung co canh." }
+          }
+        },
+        "clarity": { "$ref": "#/$defs/slider" },
+        "denoise": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "luma": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
+            "chroma": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 }
+          }
+        }
+      }
+    },
+    "lut": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 100, "default": 100 }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/layer" }
+    }
+  },
+  "$defs": {
+    "slider": { "type": "number", "minimum": -100, "maximum": 100, "default": 0 },
+    "curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "number", "minimum": 0, "maximum": 1 },
+              { "type": "number", "minimum": 0, "maximum": 1 }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Cac diem (x, y) tang dan theo x, noi suy monotone cubic."
+        }
+      }
+    },
+    "hslBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hue": { "$ref": "#/$defs/slider" },
+        "sat": { "$ref": "#/$defs/slider" },
+        "lum": { "$ref": "#/$defs/slider" }
+      }
+    },
+    "hsl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "red": { "$ref": "#/$defs/hslBand" },
+        "orange": { "$ref": "#/$defs/hslBand" },
+        "yellow": { "$ref": "#/$defs/hslBand" },
+        "green": { "$ref": "#/$defs/hslBand" },
+        "aqua": { "$ref": "#/$defs/hslBand" },
+        "blue": { "$ref": "#/$defs/hslBand" },
+        "purple": { "$ref": "#/$defs/hslBand" },
+        "magenta": { "$ref": "#/$defs/hslBand" }
+      }
+    },
+    "gradeWheel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hue": { "type": "number", "minimum": 0, "maximum": 360, "default": 0 },
+        "sat": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
+        "lum": { "$ref": "#/$defs/slider" }
+      }
+    },
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shadows": { "$ref": "#/$defs/gradeWheel" },
+        "midtones": { "$ref": "#/$defs/gradeWheel" },
+        "highlights": { "$ref": "#/$defs/gradeWheel" },
+        "blending": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+        "balance": { "$ref": "#/$defs/slider" }
+      }
+    },
+    "layerAdjust": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposure": { "type": "number", "minimum": -5, "maximum": 5, "default": 0 },
+        "contrast": { "$ref": "#/$defs/slider" },
+        "highlights": { "$ref": "#/$defs/slider" },
+        "shadows": { "$ref": "#/$defs/slider" },
+        "temp": { "$ref": "#/$defs/slider" },
+        "tint": { "$ref": "#/$defs/slider" },
+        "vibrance": { "$ref": "#/$defs/slider" },
+        "saturation": { "$ref": "#/$defs/slider" },
+        "hsl": { "$ref": "#/$defs/hsl" }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["id", "mask", "adjust"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "enabled": { "type": "boolean", "default": true },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 100, "default": 100 },
+        "mask": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["skin", "background", "subject", "brush"] },
+            "ref": { "type": "string", "description": "Khong dung tu GD1d6c3b (net co nam trong Recipe)." },
+            "feather": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
+            "expand": { "type": "number", "minimum": -50, "maximum": 50, "default": 0 },
+            "invert": { "type": "boolean", "default": false },
+            "strokes": {
+              "type": "array",
+              "maxItems": 200,
+              "description": "Net co theo thu tu (GD1d6c3b). Tong diem moi Recipe toi da 20000 (kiem trong ma, khong bieu dien duoc trong schema).",
+              "items": {
+                "type": "object",
+                "required": ["mode", "radius", "pts"],
+                "additionalProperties": false,
+                "properties": {
+                  "mode": { "enum": ["add", "erase"] },
+                  "radius": { "type": "integer", "minimum": 5, "maximum": 2500, "description": "Phan muoi nghin canh dai anh." },
+                  "hardness": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+                  "snap": { "type": "number", "minimum": 0, "maximum": 100, "default": 0, "description": "Co thong minh (GD1d6c3b2): 0 hoac vang = co thuong; 1..100 = do nhay khi cat net theo bien vat the (khong xuat khi 0)." },
+                  "pts": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2000,
+                    "items": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                    "description": "x0, y0, x1, y1, ... (phan muoi nghin moi chieu); do dai chan."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "adjust": { "$ref": "#/$defs/layerAdjust" }
+      }
+    }
+  }
+}

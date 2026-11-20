@@ -1,0 +1,18 @@
+{
+  "spike": "S-3b",
+  "date": "2026-11-15",
+  "verdict": "FAIL",
+  "software": "Affinity 3.3.3",
+  "numbers": {
+    "control_srgb16": {"max_de2000": 0.0010, "mean_de2000": 0.0004},
+    "ref_a_tone_curve_on": {"max_de2000": 16.9118, "mean_de2000": 11.6129},
+    "forwardmatrix_tone_curve_on": {"max_de2000": 16.9118, "mean_de2000": 11.6129},
+    "prophoto16_tone_curve_on": {"max_de2000": 16.8771, "mean_de2000": 11.4639},
+    "float32_srgb_tone_curve_on": {"max_de2000": 16.9064, "mean_de2000": 11.6103},
+    "float32_prophoto_tone_curve_on": {"max_de2000": 16.8689, "mean_de2000": 11.4573},
+    "prophoto16_tone_curve_off": {"max_de2000": 7.1438, "mean_de2000": 0.5219, "patches_ge_1": [8, 11]},
+    "float32_prophoto_tone_curve_off": {"max_de2000": 7.1444, "mean_de2000": 0.5223, "patches_ge_1": [8, 11]},
+    "s3_ref_a_tone_curve_off": {"max_de2000": 7.162, "mean_de2000": 0.585, "patches_ge_1": [8, 9, 10, 11]}
+  },
+  "note": "Khong bien the nao dat max < 1; Tone Curve mac dinh cua Affinity gay gan het do lech; o xanh duong (8) va vang (11) con lech khi tat Tone Curve; nguyen nhan phan nay chua xac dinh. Theo AC-FR-028-02 tuy chon Linear DNG khong xuat hien."
+}

@@ -1,0 +1,55 @@
+{
+  "phase": "GD1d5a",
+  "date": "2026-11-15",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS",
+    "c9": "PASS",
+    "c10": "PASS",
+    "c11": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "test login_ok_returns_me_and_all_failures_look_the_same: moi that bai cung AUTH_INVALID va cung thong diep.",
+    "c2": "test khoa 5 lan sai trong 15 phut (dong ho gia), cua so, reset khi dang nhap dung; HTTP that: 5 lan sai roi dung van 401.",
+    "c3": "test het han phien, dang xuat, doi mat khau, khoa, dat lai thu hoi dung phien.",
+    "c4": "test tao tai khoan, email trung 409, khong co duong tu dang ky, nguoi thuong 403, chua dang nhap 401.",
+    "c5": "test cong must_change_password.",
+    "c6": "test thieu X-EDP-Request bi 403 CSRF_HEADER_REQUIRED.",
+    "c7": "test nhat ky dung hanh dong, khong co bi mat, don qua han 90 ngay.",
+    "c8": "test phan hoi khong co bam mat khau; log may chu that 33 dong, 0 dong bi mat.",
+    "c9": "PASS co dieu kien khai bao: phan khong tuong tac: may chu that, e2e_auth.py 24/24, ma thoat CLI 64 va 2 dung. Phan tuong tac: chu du an chay create-admin that va bao xong (khong ghi nhan xet); co so du lieu thu co dung 1 tai khoan quan tri, 1 login_failed, khong co login thanh cong; chu du an xac nhan khong thu buoc 5 (dang nhap mat khau dung); hai loi nhap mat khau chua co xac nhan tren man hinh that.",
+    "c10": "cargo test --workspace: 377 test, 53 binary ok, 0 FAILED; edp_wasm.wasm 1827930 byte (khong doi); cargo tree edp-wasm khong co edp-api, sqlx, axum, tokio, hyper; giay phep: 176 goi, 0 goi ngoai nhom thoang.",
+    "c11": "openapi.yaml, data-model.md, deployment.md, architecture.md, security-privacy.md muc 3.1, GD1d5a-results.md."
+  },
+  "numbers": {
+    "edp_api_tests": 21,
+    "workspace_tests": 377,
+    "workspace_tests_gd1d2": 356,
+    "workspace_binaries": 53,
+    "wasm_bytes": 1827930,
+    "e2e_steps": 24,
+    "server_log_lines": 33,
+    "server_log_secret_lines": 0,
+    "license_packages": 176,
+    "license_exceptions": 0
+  },
+  "deviations": [
+    "1: khong HTTPS (chu du an chot HTTP + cau hinh), chi chay trong may",
+    "2: do dai mat khau toi thieu 10, tham so argon2 mac dinh, cua so last_seen_at 60 giay la de xuat tro ly",
+    "3: khoa dang nhap theo tai khoan, khong theo IP",
+    "4: chi chay tren localhost",
+    "5: khong kiem tai, khong pentest, chua kiem tra dua",
+    "6: khong dung tower-http (spec co liet ke)",
+    "7: nhap mat khau tuong tac cua create-admin: chu du an tao duoc quan tri nhung khong thu dang nhap mat khau dung va khong ghi hai loi nhap mat khau",
+    "8: loi cu phap JSON dung phan hoi mac dinh cua axum",
+    "9: openapi.yaml chua kiem bang bo kiem OpenAPI chuyen dung",
+    "10: so goi giay phep 176 (workspace that) khac 174 (workspace thu)"
+  ],
+  "pending_owner": []
+}

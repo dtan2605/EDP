@@ -1,0 +1,37 @@
+{
+  "spike": "S-3",
+  "verdict": "FAIL",
+  "date": "2026-11-08",
+  "evidence": [
+    "docs/spikes/S-3-protocol.md",
+    "docs/spikes/S-3-results.md"
+  ],
+  "numbers": {
+    "control": {
+      "max_de2000": 0.0009950484977726967
+    },
+    "dng_a": {
+      "max_de2000": 16.911046352599183
+    },
+    "dng_b": {
+      "max_de2000": 16.911046352599183
+    },
+    "cube_identity": {
+      "max_de2000": 0.0009950484977726967
+    },
+    "cube_warm": {
+      "max_de2000": 0.0013563559169283636
+    },
+    "dng_a_no_tonecurve": {
+      "max_de2000": 7.161723859499384,
+      "mean_de2000": 0.58526772317213,
+      "patches_ge_1": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "note": "Tone Curve (tab Basic) đã tắt thủ công; không tính vào verdict theo quy tắc compare_affinity (chỉ dng_a, dng_b); ô 8 (0,0,0,9) ra (0,196; 0,196; 0,731)"
+    }
+  }
+}

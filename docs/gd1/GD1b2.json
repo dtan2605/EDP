@@ -1,0 +1,225 @@
+{
+  "phase": "GD1b2",
+  "date": "2026-11-09",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "Kiểm 0: Task 1 Bước 5, 190/190 golden giống từng byte. Kiểm 0b: Task 4 Bước 5 golden_delta; đối chiếu từng tệp (Task 8): 170 đổi, 20 giống, toàn bộ 20 là gray_ramp.",
+    "c2": "cargo test --workspace -j 2 -- --test-threads=1 (Task 8, Bước 1): thoát 0, không lỗi. Build wasm32 release: Task 5 Bước 5 (Finished release); file có mặt ở Task 8 Bước 2.",
+    "c3": "CPU: reference::gamut (9 test, Task 2 Bước 3), reference::coloradj (10 test, nằm trong 80 test lib, Task 8 Bước 1). GPU: b2_parity (5 test), b1_parity (4 test), gpu_parity (3 test); đạt trong Task 8 Bước 1.",
+    "c4": "Native (b1_parity, Task 5 Bước 3): 3 backend, 54 ca mỗi backend, ΔE2000 tối đa 0.105429, lệch 1. Trình duyệt (compare_browser, Task 6 Bước 3): chrome và msedge, 324 ca mỗi trình duyệt, ΔE2000 tối đa 0.105429, lệch 1. Tile giống từng bit chỉ kiểm trên 3 backend native (b1_parity, gpu_parity), chưa trên trình duyệt. Chrome và Edge cùng GPU NVIDIA Ampere.",
+    "c5": "GD1b2-gamut-notes.md: URL Ottosson, giấy phép MIT trong reference/gamut.rs; số đo Task 2 Bước 3.",
+    "c6": "Chủ dự án duyệt thông số hiện tại sau lần chỉnh 1 trên DSC_0995.NEF (gói b2c-v3, +2 EV), 2026-11-09. Điều kiện: một ảnh; dải da suy ra từ ảnh đó; grading và gamut mapping giữ nguyên.",
+    "c7": "Tệp này (json.load kiểm, Task 8 Bước 5) và GD1b2-results.md."
+  },
+  "numbers": {
+    "tests": {
+      "core": 15,
+      "engine_lib": 80,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "golden": 2,
+      "gpu_parity": 3,
+      "edp_wasm": 0,
+      "source": "cargo test --workspace -j 2 -- --test-threads=1, Task 8 Bước 1 (profile debug)"
+    },
+    "max_de2000": {
+      "nvidia_vulkan": 0.105429,
+      "nvidia_dx12": 0.105429,
+      "warp": 0.105429,
+      "chrome": 0.105429,
+      "msedge": 0.105429,
+      "chrome_vs_golden": 0.123537,
+      "msedge_vs_golden": 0.123537,
+      "golden_972_native": 0.147242,
+      "backends_vs_vulkan_native": 0.147267,
+      "source": "b1_parity, compare_browser: Task 5 Bước 3, Task 6 Bước 3; golden: Task 5 Bước 5"
+    },
+    "max_level8": {
+      "nvidia_vulkan": 1,
+      "nvidia_dx12": 1,
+      "warp": 1,
+      "chrome": 1,
+      "msedge": 1,
+      "chrome_vs_golden": 1,
+      "msedge_vs_golden": 1,
+      "golden_972_native": 1,
+      "backends_vs_vulkan_native": 1
+    },
+    "case_counts": {
+      "nvidia_vulkan": 54,
+      "nvidia_dx12": 54,
+      "warp": 54,
+      "chrome": 324,
+      "msedge": 324,
+      "golden_972_native": 972
+    },
+    "tile_bit_identical": true,
+    "tile_backends": [
+      "nvidia_vulkan",
+      "nvidia_dx12",
+      "warp"
+    ],
+    "tile_test_image": "noise 100x60 (seed 21)",
+    "golden_delta_task4_gamut_effect": [
+      {
+        "image": "chart24",
+        "same": 0,
+        "changed": 38,
+        "only_new": 0,
+        "de2000_max": 47.5223,
+        "de2000_mean": 5.5885,
+        "level8_max": 253
+      },
+      {
+        "image": "gradient",
+        "same": 0,
+        "changed": 38,
+        "only_new": 0,
+        "de2000_max": 41.2611,
+        "de2000_mean": 4.1481,
+        "level8_max": 253
+      },
+      {
+        "image": "gray_ramp",
+        "same": 20,
+        "changed": 18,
+        "only_new": 0,
+        "de2000_max": 23.3796,
+        "de2000_mean": 1.1167,
+        "level8_max": 228
+      },
+      {
+        "image": "noise_hdr",
+        "same": 0,
+        "changed": 38,
+        "only_new": 0,
+        "de2000_max": 56.8525,
+        "de2000_mean": 12.2427,
+        "level8_max": 255
+      },
+      {
+        "image": "noise_unit",
+        "same": 0,
+        "changed": 38,
+        "only_new": 0,
+        "de2000_max": 55.2005,
+        "de2000_mean": 3.8422,
+        "level8_max": 254
+      },
+      {
+        "image": "sat_grid",
+        "same": 0,
+        "changed": 0,
+        "only_new": 38,
+        "de2000_max": 0.0,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      }
+    ],
+    "golden_delta_task5_color_effect": [
+      {
+        "image": "chart24",
+        "same": 38,
+        "changed": 0,
+        "only_new": 16,
+        "de2000_max": 0.0,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      },
+      {
+        "image": "gradient",
+        "same": 31,
+        "changed": 7,
+        "only_new": 16,
+        "de2000_max": 0.0337,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      },
+      {
+        "image": "gray_ramp",
+        "same": 38,
+        "changed": 0,
+        "only_new": 16,
+        "de2000_max": 0.0,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      },
+      {
+        "image": "noise_hdr",
+        "same": 32,
+        "changed": 6,
+        "only_new": 16,
+        "de2000_max": 0.0625,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      },
+      {
+        "image": "noise_unit",
+        "same": 31,
+        "changed": 7,
+        "only_new": 16,
+        "de2000_max": 0.0839,
+        "de2000_mean": 0.0,
+        "level8_max": 0
+      },
+      {
+        "image": "sat_grid",
+        "same": 36,
+        "changed": 2,
+        "only_new": 16,
+        "de2000_max": 0.0624,
+        "de2000_mean": 0.0002,
+        "level8_max": 0
+      }
+    ],
+    "golden_files": {
+      "task1": 190,
+      "task4": 228,
+      "task5": 324
+    },
+    "gamut": {
+      "author_srgb_matrix_error": 0.0003021683,
+      "max_saturation_hue_error": 8.60685e-05,
+      "max_saturation_hue_deg": 264,
+      "halley_vs_bisect_outside_gamut_error": 2.48904e-05,
+      "halley_vs_bisect_pixels": 875,
+      "boundary_max_jump": 3.5e-05,
+      "source": "gamut tests, Task 2 Bước 3"
+    },
+    "wasm_bytes": {
+      "release_raw": 1739647,
+      "pkg_bg": 528278,
+      "source": "ls -l, Task 8 Bước 2",
+      "prev_gd1b1_raw": 1703252,
+      "prev_gd1b1_pkg_bg": 492710
+    }
+  },
+  "findings": [
+    "Mã gamut clipping của tác giả chia cho max(eps, C); số đo 1e30 và 1e89 của plan không được chạy lại trong Task 1 đến 8.",
+    "1 bước Halley cho cusp: 6.2e-3 chỉ có trong plan, chưa chạy lại. 2 bước: 2.489040e-5 (Task 2).",
+    "Task 1: b1_parity 0.101231 (ca wb_tint_p150 / noise_hdr) khác số của (b1) 0.101815 vì bộ ca đã đổi (xóa 7 ca phương án B và ca trùng); số nền sau cùng 0.105429 (Task 5).",
+    "Task 1: số ΔE2000 của gpu_parity không được ghi lại trong lần chạy đó (grep không khớp); test đạt.",
+    "Task 8 Bước 1: đạt lần đầu, không gặp os error 1455 hay STATUS_STACK_BUFFER_OVERRUN; lệnh không có --release nên chạy profile debug.",
+    "Task 5: 22 tệp golden cũ lệch một đơn vị f16 (ΔE2000 tối đa 0.0839, 8-bit 0) do trình biên dịch GPU xếp lại làm tròn sau khi đổi shader.",
+    "Chrome và Edge cùng NVIDIA Ampere qua WebGPU; chưa có bằng chứng trên adapter khác (AMD tích hợp)."
+  ],
+  "pending_owner": [],
+  "owner_choice": null,
+  "status": "CLOSED",
+  "owner_choice_date": "2026-11-09",
+  "tuning_1": {
+    "VIB_SKIN_HUE": "55 -> 35",
+    "VIB_SKIN_HALF": "25 -> 45",
+    "VIB_SKIN_PROTECT": "0.5 -> 0.8",
+    "SAT_POS_GAIN": "moi 0.5 (saturation duong x(1+0.5s))",
+    "HSL_LUM": "cong 0.15 (HSL_LUM_RANGE) -> nhan 0.35 (HSL_LUM_GAIN)"
+  }
+}

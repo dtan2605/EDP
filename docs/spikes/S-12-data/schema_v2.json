@@ -1,0 +1,183 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "analysis",
+    "name_en",
+    "name_vi",
+    "exposure",
+    "contrast",
+    "highlights",
+    "shadows",
+    "fade",
+    "warmth",
+    "tint",
+    "saturation",
+    "vibrance",
+    "clarity",
+    "monochrome",
+    "split_shadows_color",
+    "split_shadows_strength",
+    "split_highlights_color",
+    "split_highlights_strength",
+    "hsl",
+    "unsupported"
+  ],
+  "properties": {
+    "analysis": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "name_en": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "name_vi": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "exposure": {
+      "type": "integer",
+      "minimum": -2,
+      "maximum": 2
+    },
+    "contrast": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "highlights": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "shadows": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "fade": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "warmth": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "tint": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "saturation": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "vibrance": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "clarity": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+    },
+    "monochrome": {
+      "type": "boolean"
+    },
+    "split_shadows_color": {
+      "type": "string",
+      "enum": [
+        "none",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "teal",
+        "blue",
+        "purple",
+        "magenta"
+      ]
+    },
+    "split_shadows_strength": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "split_highlights_color": {
+      "type": "string",
+      "enum": [
+        "none",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "teal",
+        "blue",
+        "purple",
+        "magenta"
+      ]
+    },
+    "split_highlights_strength": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "hsl": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "band",
+          "hue",
+          "sat",
+          "lum"
+        ],
+        "properties": {
+          "band": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "aqua",
+              "blue",
+              "purple",
+              "magenta"
+            ]
+          },
+          "hue": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 3
+          },
+          "sat": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 3
+          },
+          "lum": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 3
+          }
+        }
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    }
+  }
+}

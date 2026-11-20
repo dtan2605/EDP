@@ -1,0 +1,45 @@
+{
+  "id": "warm-film",
+  "version": 3,
+  "name": { "en": "Warm Film", "vi": "Phim ấm" },
+  "base_recipe": {
+    "version": 1,
+    "tone": {
+      "contrast": 10,
+      "highlights": -12,
+      "shadows": 8,
+      "whites": 0,
+      "blacks": 8,
+      "curve": { "points": [[0, 0.03], [0.5, 0.5], [1, 0.97]] }
+    },
+    "color": {
+      "vibrance": 0,
+      "saturation": -5,
+      "hsl": {
+        "red": { "hue": -3, "sat": 4 },
+        "orange": { "hue": -4, "sat": -4, "lum": 3 },
+        "yellow": { "hue": -8, "sat": -6 },
+        "green": { "hue": -12, "sat": -18, "lum": -4 },
+        "aqua": { "hue": -10, "sat": -12 },
+        "blue": { "hue": -5, "sat": -10, "lum": -6 }
+      },
+      "grade": {
+        "shadows": { "hue": 200, "sat": 10 },
+        "midtones": { "hue": 35, "sat": 4 },
+        "highlights": { "hue": 42, "sat": 12 },
+        "blending": 55,
+        "balance": 5
+      }
+    },
+    "detail": { "sharpen": { "amount": 35, "radius": 1.1, "masking": 30 }, "clarity": -4, "denoise": { "luma": 10, "chroma": 20 } }
+  },
+  "normalize": { "exposure": "auto", "exposure_offset": 0.0, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
+  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.26, "skin_ev_range": [0, 1.5], "background_ev": -0.2, "skin_wb": "skin_only" },
+  "rules": [
+    { "id": "already-warm", "when": { "metric": "mean_hue_warmth", "op": ">", "value": 0.6 }, "then": { "scale": { "path": "color.grade.highlights.sat", "factor": 0.6 } } },
+    { "id": "protect-skin", "when": { "metric": "skin_fraction", "op": ">", "value": 0.05 }, "then": { "clamp": { "path": "color.hsl.orange.sat", "min": -10, "max": 6 } } },
+    { "id": "lift-deep-shadows", "when": { "metric": "luma_p05", "op": "<", "value": 0.01 }, "then": { "add": { "path": "tone.shadows", "value": 25 } } },
+    { "id": "tame-bright-areas", "when": { "metric": "luma_p95", "op": ">", "value": 0.85 }, "then": { "add": { "path": "tone.highlights", "value": -25 } } },
+    { "id": "tame-clipping", "when": { "metric": "clipped_highlights", "op": ">", "value": 0.02 }, "then": { "add": { "path": "tone.highlights", "value": -15 } } }
+  ]
+}

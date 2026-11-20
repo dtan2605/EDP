@@ -1,0 +1,16 @@
+[package]
+name = "edp-mask"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+edp-core = { path = "../edp-core" }
+tract-onnx = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+edp-engine = { path = "../edp-engine" }
+edp-analyze = { path = "../edp-analyze" }
+serde_json = { workspace = true }

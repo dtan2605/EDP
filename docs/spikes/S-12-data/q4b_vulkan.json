@@ -1,0 +1,167 @@
+{
+ "label": "q4b_vulkan",
+ "cmd": [
+  "E:\\tools\\probe\\s12\\bin\\vulkan\\llama-server.exe",
+  "-m",
+  "E:\\tools\\probe\\s12\\models\\Qwen3-4B-Q4_K_M.gguf",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "18200",
+  "-c",
+  "4096",
+  "-ngl",
+  "99"
+ ],
+ "cases": [
+  {
+   "id": "en01",
+   "group": "en",
+   "text_len": 21,
+   "runs": [
+    {
+     "wall_s": 91.07,
+     "content": "{\n  \"name_en\": \"Golden Hour\",\n  \"name_vi\": \"Giữa giờ vàng\",\n  \"exposure\": 0,\n  \"contrast\": 0,\n  \"highlights\": 0,\n  \"shadows\": 0,\n  \"fade\": 0,\n  \"warmth\": 2,\n  \"tint\": 0,\n  \"saturation\": 1,\n  \"vibrance\": 1,\n  \"clarity\": 0,\n  \"monochrome\": false,\n  \"split_shadows_color\": \"none\",\n  \"split_shadows_strength\": 0,\n  \"split_highlights_color\": \"none\",\n  \"split_highlights_strength\": 0,\n  \"hsl\": [],\n  \"unsupported\": []\n}",
+     "prompt_n": 588,
+     "prompt_ms": 27807.681,
+     "predicted_n": 160,
+     "predicted_ms": 63243.337,
+     "predicted_per_second": 2.514098837004758
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "name_en": "Golden Hour",
+    "name_vi": "Giữa giờ vàng",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 2,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   }
+  },
+  {
+   "id": "en02",
+   "group": "en",
+   "text_len": 20,
+   "runs": [
+    {
+     "wall_s": 69.77,
+     "content": "{\n  \"name_en\": \"Moody Dark Style\",\n  \"name_vi\": \"Phong cách Tối Mờ\",\n  \"exposure\": 0,\n  \"contrast\": -1,\n  \"highlights\": -1,\n  \"shadows\": 2,\n  \"fade\": 1,\n  \"warmth\": -1,\n  \"tint\": -1,\n  \"saturation\": 0,\n  \"vibrance\": 0,\n  \"clarity\": 0,\n  \"monochrome\": false,\n  \"split_shadows_color\": \"none\",\n  \"split_shadows_strength\": 0,\n  \"split_highlights_color\": \"none\",\n  \"split_highlights_strength\": 0,\n  \"hsl\": [],\n  \"unsupported\": [\"cool, moody and dark\"]\n}",
+     "prompt_n": 19,
+     "prompt_ms": 2162.194,
+     "predicted_n": 172,
+     "predicted_ms": 67584.319,
+     "predicted_per_second": 2.530172716543907
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true,
+    false
+   ],
+   "pass": false,
+   "out": {
+    "name_en": "Moody Dark Style",
+    "name_vi": "Phong cách Tối Mờ",
+    "exposure": 0,
+    "contrast": -1,
+    "highlights": -1,
+    "shadows": 2,
+    "fade": 1,
+    "warmth": -1,
+    "tint": -1,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "cool, moody and dark"
+    ]
+   }
+  },
+  {
+   "id": "en03",
+   "group": "en",
+   "text_len": 28,
+   "runs": [
+    {
+     "wall_s": 63.78,
+     "content": "{\n  \"name_en\": \"Pastel Bright\",\n  \"name_vi\": \"Sáng Mờ\",\n  \"exposure\": 0,\n  \"contrast\": 0,\n  \"highlights\": 0,\n  \"shadows\": 0,\n  \"fade\": 1,\n  \"warmth\": 1,\n  \"tint\": 0,\n  \"saturation\": 1,\n  \"vibrance\": 1,\n  \"clarity\": 0,\n  \"monochrome\": false,\n  \"split_shadows_color\": \"none\",\n  \"split_shadows_strength\": 0,\n  \"split_highlights_color\": \"none\",\n  \"split_highlights_strength\": 0,\n  \"hsl\": [],\n  \"unsupported\": []\n}",
+     "prompt_n": 20,
+     "prompt_ms": 448.25,
+     "predicted_n": 161,
+     "predicted_ms": 63312.681,
+     "predicted_per_second": 2.5271398631815956
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    false,
+    true,
+    false
+   ],
+   "pass": false,
+   "out": {
+    "name_en": "Pastel Bright",
+    "name_vi": "Sáng Mờ",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 1,
+    "warmth": 1,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   }
+  }
+ ],
+ "load_seconds": 8.6,
+ "gpu_mb_after_load": 2011,
+ "rss_mb_after_load": 5205,
+ "peak_rss_mb": 5236,
+ "gpu_mb_after_run": 1998,
+ "summary": {
+  "n": 3,
+  "valid": 3,
+  "en": "1/3",
+  "wall_median_s": 69.77,
+  "wall_max_s": 91.07,
+  "gen_tok_per_s_median": 2.53
+ }
+}

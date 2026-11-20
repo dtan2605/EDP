@@ -1,0 +1,43 @@
+{
+  "id": "elegant",
+  "version": 3,
+  "name": { "en": "Elegant", "vi": "Thanh lịch" },
+  "base_recipe": {
+    "version": 1,
+    "tone": {
+      "contrast": 22,
+      "highlights": -20,
+      "shadows": -5,
+      "whites": 0,
+      "blacks": -12,
+      "curve": { "points": [[0, 0], [0.25, 0.21], [0.5, 0.5], [0.75, 0.79], [1, 1]] }
+    },
+    "color": {
+      "vibrance": 5,
+      "saturation": -10,
+      "hsl": {
+        "red": { "sat": 5, "lum": -5 },
+        "orange": { "sat": -5 },
+        "green": { "sat": -25, "lum": -10 },
+        "aqua": { "sat": -15, "lum": -8 },
+        "blue": { "sat": -15, "lum": -15 }
+      },
+      "grade": {
+        "shadows": { "hue": 215, "sat": 10 },
+        "highlights": { "hue": 45, "sat": 6 },
+        "blending": 50,
+        "balance": -10
+      }
+    },
+    "detail": { "sharpen": { "amount": 50, "radius": 1.0, "masking": 30 }, "clarity": 12, "denoise": { "luma": 15, "chroma": 25 } }
+  },
+  "normalize": { "exposure": "auto", "exposure_offset": -0.1, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
+  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.22, "skin_ev_range": [0, 1.2], "background_ev": -0.5, "skin_wb": "skin_only" },
+  "rules": [
+    { "id": "recover-crushed-shadows", "when": { "metric": "clipped_shadows", "op": ">", "value": 0.05 }, "then": { "add": { "path": "tone.blacks", "value": 8 } } },
+    { "id": "protect-skin", "when": { "metric": "skin_fraction", "op": ">", "value": 0.05 }, "then": { "clamp": { "path": "color.hsl.orange.sat", "min": -15, "max": 5 } } },
+    { "id": "lift-deep-shadows", "when": { "metric": "luma_p05", "op": "<", "value": 0.01 }, "then": { "add": { "path": "tone.shadows", "value": 25 } } },
+    { "id": "tame-bright-areas", "when": { "metric": "luma_p95", "op": ">", "value": 0.85 }, "then": { "add": { "path": "tone.highlights", "value": -25 } } },
+    { "id": "tame-clipping", "when": { "metric": "clipped_highlights", "op": ">", "value": 0.02 }, "then": { "add": { "path": "tone.highlights", "value": -15 } } }
+  ]
+}

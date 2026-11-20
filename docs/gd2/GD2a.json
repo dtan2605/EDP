@@ -1,0 +1,324 @@
+{
+  "phase": "GD2a",
+  "date": "2026-11-12",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "Ghi nhận",
+    "c6": "PASS",
+    "c7": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (ba biến môi trường): 181 test đạt, 0 hỏng; build wasm32 của edp-wasm và edp-analyze: Finished; cargo tree edp-wasm không chứa edp-analyze.",
+    "c2": "cargo test -p edp-analyze: 11 test lib đạt, gồm bất biến nhân 2^k, lật, xoay.",
+    "c3": "real_samples: 15 dòng; EV cuối chênh numpy tối đa 0,0113 (nef l2_ev2); trung vị tối đa 0,0069 (cr2); cột trần chống cháy tối đa 0,0147 (cr3 l2_ev2); dung sai 0,0125 và 0,025 EV.",
+    "c4": "tools/analyze/exposure_reference.py chạy được; khớp bảng spec mục 2 ở độ chính xác hiển thị; cột 'Pixel có kênh >= 0,999' của spec chưa kiểm chứng lại (numpy không tạo ra); spec đo NEF, ARW, CR2, CR3 ở Clip, bảng này đo ở Rebuild(7), số không đổi ở 2 chữ số thập phân.",
+    "c5": "Bảng 15 dòng và thống kê gói ảnh ghi trong GD2a-results.md. Ghi nhận, không phải tiêu chí.",
+    "c6": "Chủ dự án duyệt gói ảnh 2026-11-12, chọn cột 4 (L 5%, ±4 EV): max_abs_ev = 4, clip_limit = 0,05. Điều kiện khai báo: nhận xét tổng quát theo cột trên 5 ảnh, không chấm từng ảnh; không có ảnh sản phẩm nền trắng; ±4 EV có thể khuếch đại nhiễu ở ảnh tối ISO cao (chưa đo); tham số toàn cục, chưa có ghi đè theo Theme.",
+    "c7": "NormalizeParams::default() = (0,18; 4,0; 0,05); test defaults_are_the_values_chosen_by_the_owner đạt; tài liệu color-pipeline mục 7, recipe-theme mục 5.3, architecture đã cập nhật; baseline brd/srs/diagrams khớp v0.10."
+  },
+  "numbers": {
+    "tests_per_binary": {
+      "edp_analyze_lib": 11,
+      "edp_analyze_real_samples": 1,
+      "edp_core_lib": 17,
+      "edp_engine_lib": 108,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_raw_lib": 4,
+      "edp_raw_decode": 3,
+      "edp_raw_errors": 3,
+      "edp_raw_highlight": 3,
+      "edp_raw_isolated": 6,
+      "total": 181
+    },
+    "wasm_bytes_edp_wasm": 1775490,
+    "analyze_seconds_per_image_range": [
+      0.12,
+      0.21
+    ],
+    "decode_seconds": {
+      "nef": 7.6,
+      "arw": 11.4,
+      "cr2": 1.8,
+      "cr3": 9.3,
+      "r6": 4.7
+    },
+    "real_samples_15_rows": [
+      {
+        "image": "nef",
+        "set": "l2_ev2",
+        "ev_rust": 1.5406,
+        "ev_numpy": 1.5519,
+        "median_rust": 4.0262,
+        "median_numpy": 4.0329,
+        "cap_rust": 1.5406,
+        "cap_numpy": 1.5519,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0197,
+        "clipped_after_numpy": 0.02,
+        "seconds": 0.13
+      },
+      {
+        "image": "nef",
+        "set": "l5_ev2",
+        "ev_rust": 2.0,
+        "ev_numpy": 2.0,
+        "median_rust": 4.0262,
+        "median_numpy": 4.0329,
+        "cap_rust": 2.1671,
+        "cap_numpy": 2.1758,
+        "limited_by": "MaxEv",
+        "clipped_after_rust": 0.0409,
+        "clipped_after_numpy": 0.0409,
+        "seconds": 0.13
+      },
+      {
+        "image": "nef",
+        "set": "l5_ev4",
+        "ev_rust": 2.1671,
+        "ev_numpy": 2.1758,
+        "median_rust": 4.0262,
+        "median_numpy": 4.0329,
+        "cap_rust": 2.1671,
+        "cap_numpy": 2.1758,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0496,
+        "clipped_after_numpy": 0.05,
+        "seconds": 0.13
+      },
+      {
+        "image": "arw",
+        "set": "l2_ev2",
+        "ev_rust": 0.415,
+        "ev_numpy": 0.4212,
+        "median_rust": 2.1773,
+        "median_numpy": 2.178,
+        "cap_rust": 0.415,
+        "cap_numpy": 0.4212,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0197,
+        "clipped_after_numpy": 0.02,
+        "seconds": 0.2
+      },
+      {
+        "image": "arw",
+        "set": "l5_ev2",
+        "ev_rust": 0.9125,
+        "ev_numpy": 0.9186,
+        "median_rust": 2.1773,
+        "median_numpy": 2.178,
+        "cap_rust": 0.9125,
+        "cap_numpy": 0.9186,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0498,
+        "clipped_after_numpy": 0.05,
+        "seconds": 0.21
+      },
+      {
+        "image": "arw",
+        "set": "l5_ev4",
+        "ev_rust": 0.9125,
+        "ev_numpy": 0.9186,
+        "median_rust": 2.1773,
+        "median_numpy": 2.178,
+        "cap_rust": 0.9125,
+        "cap_numpy": 0.9186,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0498,
+        "clipped_after_numpy": 0.05,
+        "seconds": 0.2
+      },
+      {
+        "image": "cr2",
+        "set": "l2_ev2",
+        "ev_rust": 0.2687,
+        "ev_numpy": 0.2756,
+        "median_rust": 0.2687,
+        "median_numpy": 0.2756,
+        "cap_rust": 2.0,
+        "cap_numpy": 2.0038,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.13
+      },
+      {
+        "image": "cr2",
+        "set": "l5_ev2",
+        "ev_rust": 0.2687,
+        "ev_numpy": 0.2756,
+        "median_rust": 0.2687,
+        "median_numpy": 0.2756,
+        "cap_rust": 2.0342,
+        "cap_numpy": 2.0376,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.13
+      },
+      {
+        "image": "cr2",
+        "set": "l5_ev4",
+        "ev_rust": 0.2687,
+        "ev_numpy": 0.2756,
+        "median_rust": 0.2687,
+        "median_numpy": 0.2756,
+        "cap_rust": 2.0342,
+        "cap_numpy": 2.0376,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.13
+      },
+      {
+        "image": "cr3",
+        "set": "l2_ev2",
+        "ev_rust": 0.3462,
+        "ev_numpy": 0.3526,
+        "median_rust": 0.3462,
+        "median_numpy": 0.3526,
+        "cap_rust": 0.6424,
+        "cap_numpy": 0.6571,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0066,
+        "clipped_after_numpy": 0.0068,
+        "seconds": 0.16
+      },
+      {
+        "image": "cr3",
+        "set": "l5_ev2",
+        "ev_rust": 0.3462,
+        "ev_numpy": 0.3526,
+        "median_rust": 0.3462,
+        "median_numpy": 0.3526,
+        "cap_rust": 0.9556,
+        "cap_numpy": 0.9596,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0066,
+        "clipped_after_numpy": 0.0068,
+        "seconds": 0.16
+      },
+      {
+        "image": "cr3",
+        "set": "l5_ev4",
+        "ev_rust": 0.3462,
+        "ev_numpy": 0.3526,
+        "median_rust": 0.3462,
+        "median_numpy": 0.3526,
+        "cap_rust": 0.9556,
+        "cap_numpy": 0.9596,
+        "limited_by": "None",
+        "clipped_after_rust": 0.0066,
+        "clipped_after_numpy": 0.0068,
+        "seconds": 0.16
+      },
+      {
+        "image": "r6",
+        "set": "l2_ev2",
+        "ev_rust": -0.8202,
+        "ev_numpy": -0.8178,
+        "median_rust": -0.3627,
+        "median_numpy": -0.3578,
+        "cap_rust": -0.8202,
+        "cap_numpy": -0.8178,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.13
+      },
+      {
+        "image": "r6",
+        "set": "l5_ev2",
+        "ev_rust": -0.8202,
+        "ev_numpy": -0.8178,
+        "median_rust": -0.3627,
+        "median_numpy": -0.3578,
+        "cap_rust": -0.8202,
+        "cap_numpy": -0.8178,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.12
+      },
+      {
+        "image": "r6",
+        "set": "l5_ev4",
+        "ev_rust": -0.8202,
+        "ev_numpy": -0.8178,
+        "median_rust": -0.3627,
+        "median_numpy": -0.3578,
+        "cap_rust": -0.8202,
+        "cap_numpy": -0.8178,
+        "limited_by": "Highlights",
+        "clipped_after_rust": 0.0,
+        "clipped_after_numpy": 0.0,
+        "seconds": 0.12
+      }
+    ],
+    "max_abs_diff": {
+      "ev_final": 0.0113,
+      "median": 0.0069,
+      "cap": 0.0147,
+      "clipped_after": 0.0004
+    }
+  },
+  "r1": {
+    "criteria": {
+      "r1_1": "PASS",
+      "r1_2": "PASS",
+      "r1_3": "PASS",
+      "r1_4": "PASS",
+      "r1_5": "PASS",
+      "r1_6": "PASS",
+      "r1_7": "PASS"
+    },
+    "numbers": {
+      "white_ev_rust": {
+        "l2_ev2": 0.0,
+        "l5_ev2": 0.0,
+        "l5_ev4": 0.0
+      },
+      "white_ev_numpy": {
+        "l2_ev2": 0.0,
+        "l5_ev2": 0.0,
+        "l5_ev4": 0.0
+      },
+      "white_limited_by": "NoDarken",
+      "white_median_to_mid_gray_rust": -2.3504,
+      "white_median_to_mid_gray_numpy": -2.3447,
+      "tests_total_workspace": 182,
+      "tests_analyze_lib": 12,
+      "wasm_bytes_edp_wasm": 1775490
+    },
+    "pending_owner": [],
+    "criteria_notes": {
+      "r1_6": "Chủ dự án xem gói ảnh mới 2026-11-12 và báo đạt; biên bản chỉ ghi đạt (không chấm chi tiết từng ảnh); ảnh nền trắng là JPG, chưa có RAW nền trắng thật."
+    }
+  },
+  "findings": [
+    "Chống cháy sáng là ràng buộc chính ở NEF và ARW: NEF +4,03 EV trung vị giới hạn còn +1,54 EV (L=2%) hoặc +2,17 EV (L=5%, kẹp ±4); ARW +2,18 EV trung vị giới hạn còn +0,42 (L=2%) hoặc +0,91 (L=5%).",
+    "R6 bị hạ về -0,82 EV, đúng -log2(1,763) (numpy -0,8178; Rust -0,8202): trần dữ liệu của (c2).",
+    "CR2 và CR3 không bị ràng buộc chống cháy (limited_by None).",
+    "NEF với kẹp ±4 EV chỉ thêm khoảng 0,17 EV so với ±2 EV vì chống cháy chặn."
+  ],
+  "open_items": [
+    "Cân bằng trắng tự động.",
+    "Vùng khuôn mặt hoặc mask.",
+    "Các số liệu Theme còn lại trong recipe-theme.md 5.3.",
+    "Quy tắc Theme và sinh Recipe.",
+    "Chỉnh lại ngưỡng themes.md theo luma tuyến tính.",
+    "Ảnh sản phẩm nền trắng: đã có phép thử gần đúng bằng JPG (r1); chưa có RAW nền trắng thật.",
+    "Chạy analyze trên wasm32 để so số với native."
+  ],
+  "numbers_note": "Khóa `numbers` (kể cả tests_per_binary: edp_analyze_lib 11, total 181) là số liệu GĐ2a gốc trước sửa đổi r1; số liệu sau r1 (edp_analyze_lib 12, total 182) nằm ở khóa `r1`.",
+  "pending_owner": null
+}

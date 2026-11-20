@@ -1,0 +1,86 @@
+{
+  "results": {
+    "nvidia_vulkan": {
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "backend": "Vulkan",
+      "status": "ok",
+      "vs_nvidia_vulkan": {
+        "max_abs": 0.0,
+        "max_level8": 0,
+        "max_de2000": 0.0,
+        "mean_de2000": 0.0
+      },
+      "parity_ok": true
+    },
+    "amd_vulkan": {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "Vulkan",
+      "status": "ok",
+      "vs_nvidia_vulkan": {
+        "max_abs": 1.7881393432617188e-07,
+        "max_level8": 1,
+        "max_de2000": 4.002085477593657e-05,
+        "mean_de2000": 3.2278678574587435e-06
+      },
+      "parity_ok": true
+    },
+    "nvidia_d3d12": {
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "backend": "D3D12",
+      "status": "ok",
+      "vs_nvidia_vulkan": {
+        "max_abs": 0.0,
+        "max_level8": 0,
+        "max_de2000": 0.0,
+        "mean_de2000": 0.0
+      },
+      "parity_ok": true
+    },
+    "amd_d3d12": {
+      "device": "AMD Radeon(TM) Graphics",
+      "backend": "D3D12",
+      "status": "ok",
+      "vs_nvidia_vulkan": {
+        "max_abs": 1.7881393432617188e-07,
+        "max_level8": 1,
+        "max_de2000": 4.002085477593657e-05,
+        "mean_de2000": 3.2278678574587435e-06
+      },
+      "parity_ok": true
+    },
+    "cpu_d3d12": {
+      "device": "Microsoft Basic Render Driver",
+      "backend": "D3D12",
+      "status": "ok",
+      "vs_nvidia_vulkan": {
+        "max_abs": 1.7881393432617188e-07,
+        "max_level8": 1,
+        "max_de2000": 4.1781477054857394e-05,
+        "mean_de2000": 3.169682547482973e-06
+      },
+      "parity_ok": true
+    }
+  },
+  "timing_26mp": {
+    "nvidia_vulkan": {
+      "median_ms": 357.44,
+      "runs_ms": [
+        455.56,
+        357.44,
+        369.04,
+        341.75,
+        321.69
+      ]
+    },
+    "nvidia_d3d12": {
+      "median_ms": 493.76,
+      "runs_ms": [
+        613.21,
+        561.55,
+        493.76,
+        426.86,
+        430.17
+      ]
+    }
+  }
+}

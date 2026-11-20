@@ -1,0 +1,12 @@
+{
+  "spike": "S-5",
+  "verdict": "PASS",
+  "date": "2026-11-08",
+  "evidence": [
+    "docs/spikes/S-5-results.md"
+  ],
+  "numbers": {
+    "plus3ev": 1,
+    "plus6ev": 1
+  }
+}

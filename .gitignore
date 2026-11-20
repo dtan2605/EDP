@@ -1,0 +1,94 @@
+# ============================================================
+# EDP: .gitignore
+# Nguyên tắc: chỉ đẩy mã nguồn, tài liệu, chủ đề và dữ liệu kiểm thử nhỏ.
+# KHÔNG đẩy: thư mục build, dữ liệu chạy thật, ảnh RAW và ảnh người, bí mật.
+# ============================================================
+
+# ---------- Bí mật và dữ liệu chạy thật (QUAN TRỌNG) ----------
+# Thư mục dữ liệu của máy chủ edp-api (chứa cơ sở dữ liệu có băm mật khẩu,
+# nhật ký, ảnh người dùng). Chỉ chặn ở GỐC, vì crates/*/tests/data và
+# web/tests/data là dữ liệu kiểm thử cần đẩy.
+/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.db
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---------- Ảnh RAW và ảnh mẫu (riêng tư, rất nặng) ----------
+/Raw/
+/spikes/samples/
+/spikes/out/
+# Phần mở rộng RAW (viết cả hoa lẫn thường)
+*.nef
+*.NEF
+*.arw
+*.ARW
+*.cr2
+*.CR2
+*.cr3
+*.CR3
+*.dng
+*.DNG
+*.raf
+*.RAF
+*.orf
+*.ORF
+*.rw2
+*.RW2
+*.pef
+*.PEF
+*.srw
+*.SRW
+*.3fr
+*.3FR
+# Dữ liệu ảnh thô do công cụ kiểm thử sinh ra
+*.f32
+*.f16
+
+# ---------- Thư mục build và sinh ra (nặng, tạo lại được) ----------
+/target/
+**/*.rs.bk
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/*.tsbuildinfo
+# Sinh bởi `npm run build:wasm` (wasm-bindgen)
+web/src/wasm/pkg/
+
+# ---------- Python (spike và công cụ) ----------
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Dữ liệu so sánh GPU của spike S-2 (khoảng 96 MB)
+/spikes/s2_gpu_parity/data/
+
+# ---------- Mô hình và trọng số ----------
+# Mô hình mặt nạ da/người (15,7 MB, Apache 2.0, ghim SHA-256 ở models/MODEL.md)
+# và các bản trung gian. Tái tạo bằng tools/mask/convert_tflite_to_onnx.py.
+# Muốn đẩy luôn mô hình lên: xóa dòng /models/*.onnx bên dưới.
+/models/*.onnx
+*.tflite
+# Mô hình ngôn ngữ cục bộ cho CR-002 (nếu đặt trong dự án)
+*.gguf
+
+# ---------- Cục bộ của công cụ và hệ điều hành ----------
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+*.err
+*.tmp

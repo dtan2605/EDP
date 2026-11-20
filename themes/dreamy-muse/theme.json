@@ -1,0 +1,39 @@
+{
+  "id": "dreamy-muse",
+  "version": 3,
+  "name": { "en": "Dreamy Muse", "vi": "Thơ mộng" },
+  "base_recipe": {
+    "version": 1,
+    "tone": { "contrast": -8, "highlights": -10, "shadows": 20, "whites": 5, "blacks": 12 },
+    "color": {
+      "vibrance": 10,
+      "saturation": -8,
+      "hsl": {
+        "orange": { "sat": -8, "lum": 8 },
+        "yellow": { "hue": -5, "sat": -10, "lum": 4 },
+        "green": { "hue": 10, "sat": -18, "lum": 6 },
+        "aqua": { "sat": -10 },
+        "blue": { "sat": -12, "lum": 4 },
+        "magenta": { "sat": 6 }
+      },
+      "grade": {
+        "shadows": { "hue": 340, "sat": 8 },
+        "midtones": { "hue": 30, "sat": 4 },
+        "highlights": { "hue": 50, "sat": 8 },
+        "blending": 60,
+        "balance": 10
+      }
+    },
+    "detail": { "sharpen": { "amount": 25, "radius": 1.2, "masking": 40 }, "clarity": -10, "denoise": { "luma": 20, "chroma": 25 } }
+  },
+  "normalize": { "exposure": "auto", "exposure_offset": 0.3, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
+  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.34, "skin_ev_range": [0, 1.5], "background_ev": 0, "skin_wb": "skin_only" },
+  "rules": [
+    { "id": "dont-lift-blacks-on-bright", "when": { "metric": "mean_luma", "op": ">", "value": 0.55 }, "then": { "set": { "path": "tone.blacks", "value": 4 } } },
+    { "id": "protect-skin", "when": { "metric": "skin_fraction", "op": ">", "value": 0.05 }, "then": { "clamp": { "path": "color.hsl.orange.sat", "min": -12, "max": 6 } } },
+    { "id": "protect-highlights", "when": { "metric": "clipped_highlights", "op": ">", "value": 0.03 }, "then": { "add": { "path": "tone.whites", "value": -10 } } },
+    { "id": "lift-deep-shadows", "when": { "metric": "luma_p05", "op": "<", "value": 0.01 }, "then": { "add": { "path": "tone.shadows", "value": 25 } } },
+    { "id": "tame-bright-areas", "when": { "metric": "luma_p95", "op": ">", "value": 0.85 }, "then": { "add": { "path": "tone.highlights", "value": -25 } } },
+    { "id": "tame-clipping", "when": { "metric": "clipped_highlights", "op": ">", "value": 0.02 }, "then": { "add": { "path": "tone.highlights", "value": -15 } } }
+  ]
+}

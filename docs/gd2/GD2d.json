@@ -1,0 +1,92 @@
+{
+  "phase": "GD2d",
+  "date": "2026-11-14",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (4 biến môi trường, -j 2, --test-threads=1): 288 test, 0 hỏng, thoát 0; wasm edp_wasm 1788272 byte không đổi; edp-analyze và edp-theme wasm32 Finished.",
+    "c2": "Rust khớp numpy trên 100 ảnh: chênh tối đa 0,000e0 (dung sai 1e-3).",
+    "c3": "Tương quan 0,7085 (ngưỡng 0,65); MAE 0,0186; bias +0,0176; trùng quyết định ngưỡng 0,05: 100/100. Ảnh tổng hợp FaceSynthetics.",
+    "c4": "3 test mới của edp-theme đạt; protect-skin áp ở nef, arw, cr3 (bốn chủ đề có luật), không áp ở cr2, r6, white; studio-pro không có luật.",
+    "c5": "30 Recipe hợp lệ (0 kiểm tra hỏng); white skin_fraction 0,0000; 6 ảnh có số; bộ mở rộng 37/37 chạy được, lỗi không.",
+    "c6": "ADR-012 và cập nhật architecture.md, mask-ai.md, themes.md, recipe-theme.md (Task 7); models/MODEL.md có từ Task 2. Baseline BRD, SRS, Diagrams không đổi so với v0.10 (băm khớp).",
+    "c7": "PASS có điều kiện khai báo (chủ dự án chốt 2026-11-14 sau khi xem bảng ghép 6 ảnh): nhận xét chung kèm nhận xét riêng về cr3 (vùng da dính một mảng nhỏ giữa hai ngón tay, do lưới 256 × 256; ước lượng controller dưới 0,2% diện tích, không phải số đo). Không có nhận xét riêng cho ảnh khác; ngưỡng 0,05 giữ nguyên; không sửa mã."
+  },
+  "numbers": {
+    "tests_total": 288,
+    "tests_per_binary": {
+      "edp_analyze_lib": 21,
+      "metrics_reference": 1,
+      "real_samples": 1,
+      "wb_estimate": 11,
+      "wb_reference": 1,
+      "edp_core_lib": 23,
+      "edp_engine_lib": 119,
+      "b1_parity": 5,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "dest_parity": 3,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_export_lib": 38,
+      "edp_mask_lib": 0,
+      "edp_mask_mask": 6,
+      "edp_mask_skin_reference": 1,
+      "edp_raw_lib": 4,
+      "edp_raw_cli": 0,
+      "edp_raw_decode": 3,
+      "edp_raw_errors": 3,
+      "edp_raw_highlight": 3,
+      "edp_raw_isolated": 6,
+      "edp_theme_lib": 18,
+      "other_zero_test_binaries": 9
+    },
+    "wasm_edp_wasm_bytes": 1788272,
+    "wasm_edp_wasm_bytes_gd2c": 1788272,
+    "numpy_max_abs_diff_100_images": 0.0,
+    "skin_correlation_labels": 0.7085,
+    "skin_mae": 0.0186,
+    "skin_bias": 0.0176,
+    "skin_threshold_decision_match": "100/100",
+    "skin_fraction_6_images": {
+      "nef": {"skin_fraction": 0.1491, "protect_skin": "applied", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 0.80},
+      "arw": {"skin_fraction": 0.0673, "protect_skin": "applied", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 1.13},
+      "cr2": {"skin_fraction": 0.0017, "protect_skin": "not_matched", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 0.82},
+      "cr3": {"skin_fraction": 0.1746, "protect_skin": "applied", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 0.96},
+      "r6": {"skin_fraction": 0.0437, "protect_skin": "not_matched", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 0.81},
+      "white": {"skin_fraction": 0.0, "protect_skin": "not_matched", "orange_sat_no_skin": -6.0, "orange_sat_skin": -6.0, "estimate_seconds": 0.58}
+    },
+    "extended_set_37": {
+      "ran_ok": 37,
+      "skin_fraction_min": 0.0008,
+      "skin_fraction_median": 0.0155,
+      "skin_fraction_max": 0.2064,
+      "groups": {"lt_0_02": 20, "0_02_to_0_05": 12, "gt_0_05": 5},
+      "gt_0_05_codes": ["x07", "x08", "x14", "x25", "x35"]
+    }
+  },
+  "deviations": [
+    "Dữ liệu đo là ảnh tổng hợp (FaceSynthetics), cả 100 ảnh là chân dung nên không kiểm được ca không có người trên nhãn; ca đó chỉ kiểm trên white (spec mục 6 điểm 1; chưa có RAW có nhãn, ASM-011).",
+    "Luật màu đã bị số đo loại (thăm dò: IoU 0,46, tương quan 0,05 đến 0,15) nên dùng model; đây là thăm dò, không phải mã của dự án (spec mục 2).",
+    "Chuỗi chuyển đổi tflite sang ONNX dùng TensorFlow 2.22.0rc0 (bản ứng viên), một lần; dựng lại cho tệp khác băm 40 byte nhưng đầu ra giống (chênh 0 trên 10 ảnh) (spec mục 6 điểm 4; models/MODEL.md).",
+    "Model card ghi Apache 2.0, không nêu dữ liệu huấn luyện; chưa có tư vấn pháp lý (RISK-006, RISK-010); chưa đo công bằng theo tông da (spec mục 6 điểm 3).",
+    "Ngưỡng skin_fraction > 0,05 giữ nguyên, chưa hiệu chỉnh trên ảnh thật; trên 6 ảnh luật được áp nhưng không đổi Recipe vì orange.sat của chủ đề đã nằm trong biên của luật (spec mục 6 điểm 5 và 6).",
+    "Bước chuẩn bị ảnh (spec 3.2) khác bước của S-6 (PIL bilinear); tương quan đo lại: 0,7085 so với 0,702 của S-6 (spec mục 6 điểm 8).",
+    "Chỉ CPU, chỉ native: nạp khoảng 0,2 giây, suy luận khoảng 0,27 giây cho 256 × 256; tổng khoảng 0,6 đến 1,1 giây mỗi ảnh thật 20 MP; chưa đo hàng loạt (spec mục 6 điểm 7).",
+    "Metric::available() bị bỏ (số liệu vắng xét theo từng ảnh); dominant_hue vẫn chưa có; check_recipes.py mở rộng kiểm luật skin_fraction (spec mục 3.3, 3.5); không đổi hành vi của auto_edit.",
+    "edp_wasm.wasm không đổi (1788272 byte); Chrome và Edge không chạy lại.",
+    "Bộ ảnh mở rộng (37 RAW do chủ dự án bổ sung 2026-11-14) không có nhãn da: chỉ cho biết phân bố skin_fraction và chuỗi chạy ổn trên ảnh lớn, không đo độ chính xác; nguồn gốc và giấy phép chưa rõ, chủ dự án xác nhận dùng nội bộ (spec D7); tài liệu chỉ dùng mã x01 đến x37 (spec mục 3.9, 6 điểm 10).",
+    "Ảnh bổ sung ở gốc spikes/samples làm hỏng test GĐ1c của edp-raw (đòi đúng một tệp mỗi đuôi); controller sửa tối thiểu crates/edp-raw/tests/common/mod.rs: test chỉ coi tệp được liệt kê trong manifest.csv là mẫu; ý nghĩa test không đổi (bốn mẫu S-1 giống rawpy từng bit); không ghi ảnh bổ sung vào manifest.csv."
+  ],
+  "pending_owner": []
+}

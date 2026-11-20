@@ -1,0 +1,82 @@
+{
+  "phase": "GD1d1b",
+  "date": "2026-11-13",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (3 biến môi trường): EXIT=0, 235 test, 0 failed; cargo build wasm32 release: Finished; cargo tree edp-wasm: 0 dòng khớp edp-export|webp|tiff|moxcms|jpeg-encoder; wasm 1783628 byte (GĐ1d1: 1775490, engine đổi mã nên được phép).",
+    "c2": "Task 2 Bước 7: lib 118, b1 4, b2 5, b3 4, b3b 4, dest_parity 3, gamut 1, golden 3, gpu_parity 3, highlight 1: đều ok, 0 failed; sRGB giống từng byte với trước (golden 386 tệp).",
+    "c3": "test edp_core 19 và edp_engine lib 118 đều ok trong lần chạy workspace; báo cáo Task 1 Bước 7 không được đối chiếu (chưa có trong đầu vào Task 5).",
+    "c4": "Task 2 Bước 6: 4 đích x 3 backend native x 63 ca; ΔE2000 tối đa 0,152605 (prophoto); lệch 8-bit tối đa 1.",
+    "c5": "Task 4 Bước 5: verify_colorspaces.py 0 kiểm tra hỏng; INFO sRGB 3 ô trên biên ΔE2000 tối đa 5,0446 (điểm 2 khai báo).",
+    "c6": "Task 3 Bước 4: edp-export 38 passed, 0 failed.",
+    "c7": "PASS, có điều kiện khai báo (chủ dự án chốt 2026-11-13). Affinity 3.3.3 mở 5 TIFF 16-bit của bảng màu S-3 và xuất lại; tools/export/affinity_compare_spaces.py: giá trị thô không đổi (pixel từ 1 trở lên: 0 ở cả năm); đọc theo profile nhúng rồi đổi sang sRGB, ΔE2000 tối đa / trung bình: sRGB 0,0401 / 0,0187; Display P3 0,0424 / 0,0225; AdobeRGB 0,0441 / 0,0211; ProPhoto 0,0877 / 0,0310; Rec.2020 0,0686 / 0,0200. Affinity nhận ra và giữ profile của cả năm đích (ICC v4.3 của moxcms). Điều kiện: (1) Affinity không hỏi và không chuyển đổi khi xuất, chưa thử chuyển sang sRGB bằng Affinity; (2) chỉ thử trong gam sRGB, chưa thử màu ngoài gam sRGB; (3) tệp xuất là TIFF nén Deflate, đọc được bằng OpenCV và tifffile; việc Affinity mở TIFF nén LZW/Deflate đã thử ở (d1).",
+    "c8": "Task 6 Bước 2 đến 4: docs/specs/color-pipeline.md, docs/specs/export-spec.md, docs/architecture/architecture.md đã cập nhật ngày 2026-11-13 (đoạn mới, không sửa bảng cũ)."
+  },
+  "numbers": {
+    "tests_per_binary": {
+      "edp_analyze_lib": 12,
+      "real_samples": 1,
+      "edp_core_lib": 19,
+      "edp_engine_lib": 118,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "dest_parity": 3,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_export_lib": 38,
+      "edp_raw_lib": 4,
+      "edp_raw_cli": 0,
+      "decode": 3,
+      "errors": 3,
+      "highlight": 3,
+      "isolated": 6,
+      "edp_wasm": 0,
+      "total": 235
+    },
+    "wasm_bytes": 1783628,
+    "wasm_bytes_gd1d1": 1775490,
+    "gpu_vs_cpu_per_destination": {
+      "display-p3": {"max_dE2000": 0.128820, "max_8bit_diff": 1},
+      "adobe-rgb": {"max_dE2000": 0.126873, "max_8bit_diff": 1},
+      "prophoto": {"max_dE2000": 0.152605, "max_8bit_diff": 1},
+      "rec2020": {"max_dE2000": 0.145520, "max_dE2000_dx12": 0.136962, "max_8bit_diff": 1}
+    },
+    "verify_colorspaces": {
+      "srgb": {"inside_gamut_cells": 20, "outside_cells_mapped": 41, "max_dE2000_inside": 0.0560, "mean_dE2000_inside": 0.0269, "boundary_cells": 3, "boundary_max_dE2000": 5.0446},
+      "display-p3": {"inside_gamut_cells": 21, "outside_cells_mapped": 39, "max_dE2000_inside": 0.0797, "mean_dE2000_inside": 0.0277, "boundary_cells": 4, "boundary_max_dE2000": 0.0200},
+      "adobe-rgb": {"inside_gamut_cells": 20, "outside_cells_mapped": 40, "max_dE2000_inside": 0.0722, "mean_dE2000_inside": 0.0224, "boundary_cells": 4, "boundary_max_dE2000": 0.0185},
+      "prophoto": {"inside_gamut_cells": 56, "outside_cells_mapped": 4, "max_dE2000_inside": 0.0700, "mean_dE2000_inside": 0.0283, "boundary_cells": 4, "boundary_max_dE2000": 0.0234},
+      "rec2020": {"inside_gamut_cells": 25, "outside_cells_mapped": 4, "max_dE2000_inside": 0.0878, "mean_dE2000_inside": 0.0241, "boundary_cells": 35, "boundary_max_dE2000": 0.0332},
+      "failed_checks": 0
+    },
+    "icc_profile_bytes": {"srgb": 616, "display-p3": 600, "adobe-rgb": 536, "prophoto": 532, "rec2020": 572},
+    "export_demo_space": {
+      "p3": "5 tệp: out.tif 1048585, out8.png 326592, out16.png 789523, out.jpg 67171, out.webp 33006 byte; ICC 600 byte Display P3",
+      "prophoto": "2 tệp: out.tif 1048517, out16.png 784389 byte; 3 tệp 8-bit bỏ qua; ICC 532 byte ProPhoto RGB"
+    }
+  },
+  "deviations": [
+    "Đường cong truyền của ProPhoto (gamma thuần 1,8) và Rec.2020 (hàm Rec.709 α = 1,09929682680944, β = 0,018053968510807) theo profile ICC của moxcms; W3C CSS Color 4 dùng ProPhoto có đoạn tuyến tính ở đáy (16/512) và Rec.2020 gamma 2,4. Ảnh hưởng: không (nhất quán giữa engine và profile); ma trận và điểm trắng đã đối chiếu độc lập với W3C.",
+    "Ô màu nằm đúng trên biên gam sRGB (xanh dương thuần (0, 0, 0,5)) nhạy: ΔE2000 5,0446 ở 3 ô đích sRGB; đã có từ trước (d1b), không phải hồi quy; ở đích rộng sai lệch dưới 0,04.",
+    "Recipe có LUT chạy trong miền sRGB mã hóa nên chỉ giữ gam sRGB ở mọi đích (spec mục 3.3).",
+    "Sàn độ chính xác f16 của ảnh ra (GĐ1a) vẫn áp dụng cho mọi đích.",
+    "Chrome và Edge không chạy lại cho 4 đích mới (chỉ 3 backend native); đích sRGB giống từng byte nên kết quả (b3b) giữ nguyên.",
+    "Đích mặc định khi xuất cho Affinity chưa quyết, hoãn đến (d6) và kết quả phép thử Affinity.",
+    "export_demo --space chỉ chạy thử trên một ảnh (NEF) ở P3 và ProPhoto, chưa kiểm bằng mắt.",
+    "Bộ đọc ICC numpy chỉ hỗ trợ profile kiểu ma trận và TRC (curv, para); đúng với 5 profile của moxcms.",
+    "Ảnh thử gồm ảnh tổng hợp (lưới 64 ô) và bảng màu S-3; ảnh RAW thật chỉ cho export_demo, chỉ chủ dự án xem."
+  ]
+}

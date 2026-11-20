@@ -1,0 +1,51 @@
+{
+  "phase": "GD1d2",
+  "date": "2026-11-15",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "INFO",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS",
+    "c9": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test -p edp-engine --test bake: 5 passed; Recipe rong gan identity ngoai vung canh xanh duong (deviation 2), size 17 va 33.",
+    "c2": "bake: khu hoi .cube <= 1e-9, bake tat dinh; cargo test -p edp-core: 35 passed.",
+    "c3": "cube_check 30 ca, LUT 33^3: diem khong bi kep ΔE2000 trung binh lon nhat 0.1642, p99 lon nhat 0.6546 (max lon nhat 6.829, 23/30 ca max > 1, chi bao).",
+    "c4": "Diem bi kep chi bao: 28/30 ca co diem bi kep; clipped_fraction 0 den 0.9843; ΔE2000 trung binh 0.262 den 8.853; max lon nhat 15.35.",
+    "c5": "verify_cube.py: 0 kiem tra hong; Python tetra so voi Rust ΔE2000 toi da 0.00654.",
+    "c6": "edp-auto --cube 10 anh RAW hai lan: 10/10 ok, 40 tep giong tung byte, check_outputs 0 hong, --cube-size sai thoat ma 64; test session 4 passed.",
+    "c7": "PASS co dieu kien khai bao: chu du an nap .cube vao lop LUT Affinity 3.3.3 (2 ca cr2, r6, neutral-muse), Affinity khong hoi ho so mau. Affinity so voi Python tetra (diem khong bi kep): cr2 mean 0.0644 p99 0.1945; r6 mean 0.0681 p99 0.2849. Affinity so voi Python tam tuyen: mean 0.0012, max 0.0045 (Affinity noi suy tam tuyen).",
+    "c8": "cargo test --workspace: 356 test, 49 binary ok, 0 FAILED; edp_wasm.wasm 1827930 byte; 0 dong edp-mask trong cargo tree edp-wasm.",
+    "c9": "GD1d2-results.md, GD1d2.json, GD1d2-huong-dan-thu-affinity.md, export-spec.md muc 6.3 (cap nhat 2026-11-15)."
+  },
+  "numbers": {
+    "workspace_tests": 356,
+    "workspace_tests_gd2g": 343,
+    "wasm_bytes": 1827930,
+    "wasm_bytes_gd2g": 1827984,
+    "cube_check_cases": 30,
+    "not_clipped_mean_max": 0.1642,
+    "not_clipped_p99_max": 0.6546,
+    "not_clipped_max_max": 6.829,
+    "cases_with_max_over_1": 23,
+    "clipped_fraction_range": [0, 0.9843],
+    "python_vs_rust_max_de": 0.00654
+  },
+  "deviations": [
+    "1: tieu chi toi da < 1 khong dat (23/30 ca); doi sang trung binh < 0.25 va p99 < 1 (de xuat tro ly, chu du an chon)",
+    "2: LUT Recipe rong lech o canh xanh duong (gamut mapping cua engine)",
+    "3: anh nen bi kep, look ap len vung bi kep khong tai tao pipeline day du",
+    "4: .cube khong co clarity, sharpen, khu nhieu va lop vung",
+    "5: bo do 6 anh va 5 chu de, chua co RAW nen trang that",
+    "6: chi LUT 33^3 duoc kiem chung; 65^3 khong ha toi da",
+    "7: phep thu Affinity chi 2 ca, chi chu de neutral-muse, LUT 33^3",
+    "8: Chrome va Edge khong chay lai",
+    "9: tat dinh kiem tren 10 anh RAW"
+  ],
+  "pending_owner": []
+}

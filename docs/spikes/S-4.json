@@ -1,0 +1,41 @@
+{
+  "spike": "S-4",
+  "verdict": "PASS",
+  "date": "2026-11-08",
+  "evidence": [
+    "docs/spikes/S-4-candidates.md",
+    "docs/spikes/S-4-candidates-addendum.md",
+    "docs/spikes/S-4-mediapipe-probe.md",
+    "docs/spikes/S-4-mediapipe-eval.md"
+  ],
+  "numbers": {
+    "reason": "không còn ứng viên có giấy phép thương mại rõ ràng cho cả mã, trọng số và dữ liệu huấn luyện (xem S-4-candidates.md)",
+    "candidates_checked": 7,
+    "candidates_surviving": 0,
+    "closest": "SAM: mã và trọng số Apache 2.0, nhưng dữ liệu SA-1B ghi Research purposes only, văn bản giấy phép đầy đủ chưa đọc được",
+    "eliminated_non_commercial": [
+      "RMBG-1.4",
+      "RMBG-2.0",
+      "jonathandinu/face-parsing",
+      "mattmdjaga/segformer_b2_clothes"
+    ],
+    "eliminated_unclear": [
+      "SAM (dữ liệu huấn luyện)",
+      "U2-Net (giấy phép trọng số, DUTS, Supervisely)",
+      "MODNet (dữ liệu Flickr không rõ, backbone Supervisely)"
+    ],
+    "eval_set_present": "FaceSynthetics 100 ảnh (tổng hợp), không phải ảnh của dự án",
+    "note": "Chốt 2026-11-08 theo chủ dự án ('S-4 ổn chốt giúp tôi', sau khi xem overlay). Phạm vi PASS: MediaPipe Multiclass Selfie Segmentation 256x256 (Apache 2.0 ghi trên model card Google, chủ dự án chấp nhận; dữ liệu huấn luyện của Google không được nêu) đạt ngưỡng sơ bộ đã duyệt (skin mIoU >= 0.7723; nhóm kém nhất lệch <= 0.102) trên 100 ảnh mặt tổng hợp FaceSynthetics (R-UDA, nghiên cứu phi thương mại), kèm kiểm tra mắt của chủ dự án. Giới hạn: không phải ảnh giống RAW thật; nhóm theo độ sáng chỉ là proxy; ánh xạ nhãn là giả định; chỉ đo CPU (không GPU, không VRAM); đuôi xấu 6/100 ảnh có skin < 0.60; ngưỡng cuối cho GĐ3 do chủ dự án chốt. Rủi ro giấy phép còn mở: RISK-006, RISK-010.",
+    "mediapipe_eval": {
+      "images": 100,
+      "skin_miou": 0.8181,
+      "hair_miou": 0.8099,
+      "background_miou": 0.9774,
+      "worst_group_skin_miou": 0.8026,
+      "skin_miou_ge_0_7723": true,
+      "worst_group_within_0_102": true,
+      "latency_ms_median_cpu": 111.85
+    },
+    "verdict_basis": "CR-001/DEC-032 (v0.10 APPROVED); ngưỡng chủ dự án đồng ý; số đo S-4-mediapipe-eval.json"
+  }
+}

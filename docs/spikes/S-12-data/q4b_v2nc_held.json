@@ -1,0 +1,1586 @@
+{
+ "label": "q4b_v2nc_held",
+ "cmd": [
+  "E:\\tools\\probe\\s12\\bin\\cuda\\llama-server.exe",
+  "-m",
+  "E:\\tools\\probe\\s12\\models\\Qwen3-4B-Q4_K_M.gguf",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "18200",
+  "-c",
+  "4096",
+  "-ngl",
+  "99"
+ ],
+ "cases": [
+  {
+   "id": "bn01",
+   "group": "en",
+   "text_len": 33,
+   "runs": [
+    {
+     "wall_s": 5.45,
+     "content": "{\"analysis\":\"Sunset orange glow: warm with orange highlights.\",\"name_en\":\"Sunset Glow\",\"name_vi\":\"Ánh sáng hoàng hôn\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"orange\",\"split_highlights_strength\":1,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2964.263,
+     "predicted_n": 120,
+     "predicted_ms": 2463.371,
+     "predicted_per_second": 48.307786362671315
+    },
+    {
+     "wall_s": 5.45,
+     "content": "{\"analysis\":\"Sunset orange glow: warm with orange highlights.\",\"name_en\":\"Sunset Glow\",\"name_vi\":\"Ánh sáng hoàng hôn\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"orange\",\"split_highlights_strength\":1,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2936.753,
+     "predicted_n": 120,
+     "predicted_ms": 2509.457,
+     "predicted_per_second": 47.42061728891947
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Sunset orange glow: warm with orange highlights.",
+    "name_en": "Sunset Glow",
+    "name_vi": "Ánh sáng hoàng hôn",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 2,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "orange",
+    "split_highlights_strength": 1,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn02",
+   "group": "en",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.66,
+     "content": "{\"analysis\":\"Icy blue winter morning: cold and clear, with bright highlights and crisp details.\",\"name_en\":\"Icy Winter\",\"name_vi\":\"Mùa đông lạnh\",\"exposure\":1,\"contrast\":0,\"highlights\":1,\"shadows\":1,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":1,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2980.363,
+     "predicted_n": 127,
+     "predicted_ms": 2670.24,
+     "predicted_per_second": 47.186769728563725
+    },
+    {
+     "wall_s": 5.68,
+     "content": "{\"analysis\":\"Icy blue winter morning: cold and clear, with bright highlights and crisp details.\",\"name_en\":\"Icy Winter\",\"name_vi\":\"Mùa đông lạnh\",\"exposure\":1,\"contrast\":0,\"highlights\":1,\"shadows\":1,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":1,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2970.316,
+     "predicted_n": 127,
+     "predicted_ms": 2693.676,
+     "predicted_per_second": 46.77622698498261
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Icy blue winter morning: cold and clear, with bright highlights and crisp details.",
+    "name_en": "Icy Winter",
+    "name_vi": "Mùa đông lạnh",
+    "exposure": 1,
+    "contrast": 0,
+    "highlights": 1,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": -2,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 1,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn03",
+   "group": "en",
+   "text_len": 45,
+   "runs": [
+    {
+     "wall_s": 5.62,
+     "content": "{\"analysis\":\"Dark and gritty look: strong contrast, desaturated colors.\",\"name_en\":\"Gritty Dark\",\"name_vi\":\"Sáng tối gắt\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-2,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2999.095,
+     "predicted_n": 123,
+     "predicted_ms": 2612.835,
+     "predicted_per_second": 46.69257721976321
+    },
+    {
+     "wall_s": 5.6,
+     "content": "{\"analysis\":\"Dark and gritty look: strong contrast, desaturated colors.\",\"name_en\":\"Gritty Dark\",\"name_vi\":\"Sáng tối gắt\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-2,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2973.758,
+     "predicted_n": 123,
+     "predicted_ms": 2599.14,
+     "predicted_per_second": 46.93860276860808
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Dark and gritty look: strong contrast, desaturated colors.",
+    "name_en": "Gritty Dark",
+    "name_vi": "Sáng tối gắt",
+    "exposure": 0,
+    "contrast": 2,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": -2,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn04",
+   "group": "en",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.62,
+     "content": "{\"analysis\":\"Light, creamy, and soft: bright, soft contrast, dreamy glow.\",\"name_en\":\"Creamy Soft\",\"name_vi\":\"Mịn màng dịu\",\"exposure\":1,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2930.706,
+     "predicted_n": 128,
+     "predicted_ms": 2688.058,
+     "predicted_per_second": 47.24600436448916
+    },
+    {
+     "wall_s": 5.65,
+     "content": "{\"analysis\":\"Light, creamy, and soft: bright, soft contrast, dreamy glow.\",\"name_en\":\"Creamy Soft\",\"name_vi\":\"Mịn màng dịu\",\"exposure\":1,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2962.045,
+     "predicted_n": 128,
+     "predicted_ms": 2685.622,
+     "predicted_per_second": 47.28885896823902
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Light, creamy, and soft: bright, soft contrast, dreamy glow.",
+    "name_en": "Creamy Soft",
+    "name_vi": "Mịn màng dịu",
+    "exposure": 1,
+    "contrast": -1,
+    "highlights": 0,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn05",
+   "group": "en",
+   "text_len": 20,
+   "runs": [
+    {
+     "wall_s": 5.57,
+     "content": "{\"analysis\":\"Film noir look: black and white with strong contrast and desaturated colors.\",\"name_en\":\"Film Noir\",\"name_vi\":\"Phim noir\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-2,\"vibrance\":0,\"clarity\":0,\"monochrome\":true,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1579,
+     "prompt_ms": 2945.385,
+     "predicted_n": 122,
+     "predicted_ms": 2622.179,
+     "predicted_per_second": 46.1448284041631
+    },
+    {
+     "wall_s": 5.53,
+     "content": "{\"analysis\":\"Film noir look: black and white with strong contrast and desaturated colors.\",\"name_en\":\"Film Noir\",\"name_vi\":\"Phim noir\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-2,\"vibrance\":0,\"clarity\":0,\"monochrome\":true,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1579,
+     "prompt_ms": 2929.195,
+     "predicted_n": 122,
+     "predicted_ms": 2577.956,
+     "predicted_per_second": 46.93641008613025
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Film noir look: black and white with strong contrast and desaturated colors.",
+    "name_en": "Film Noir",
+    "name_vi": "Phim noir",
+    "exposure": 0,
+    "contrast": 2,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": -2,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": true,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn06",
+   "group": "en",
+   "text_len": 39,
+   "runs": [
+    {
+     "wall_s": 5.79,
+     "content": "{\"analysis\":\"Lush saturated greens and deep blue sky: bright, vibrant colors, strong saturation, and clear contrast.\",\"name_en\":\"Green and Blue Sky\",\"name_vi\":\"Xanh lá và trời xanh\",\"exposure\":1,\"contrast\":2,\"highlights\":1,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":2,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2962.434,
+     "predicted_n": 134,
+     "predicted_ms": 2818.407,
+     "predicted_per_second": 47.18977777162773
+    },
+    {
+     "wall_s": 5.8,
+     "content": "{\"analysis\":\"Lush saturated greens and deep blue sky: bright, vibrant colors, strong saturation, and clear contrast.\",\"name_en\":\"Green and Blue Sky\",\"name_vi\":\"Xanh lá và trời xanh\",\"exposure\":1,\"contrast\":2,\"highlights\":1,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":2,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2951.587,
+     "predicted_n": 134,
+     "predicted_ms": 2839.568,
+     "predicted_per_second": 46.83811058583559
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Lush saturated greens and deep blue sky: bright, vibrant colors, strong saturation, and clear contrast.",
+    "name_en": "Green and Blue Sky",
+    "name_vi": "Xanh lá và trời xanh",
+    "exposure": 1,
+    "contrast": 2,
+    "highlights": 1,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 2,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn07",
+   "group": "en",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.65,
+     "content": "{\"analysis\":\"Washed out faded: faded film look, softer contrast, muted colors.\",\"name_en\":\"Faded Postcard\",\"name_vi\":\"Bìa báo phai\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":3,\"warmth\":0,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2969.464,
+     "predicted_n": 127,
+     "predicted_ms": 2674.08,
+     "predicted_per_second": 47.119009154550355
+    },
+    {
+     "wall_s": 5.65,
+     "content": "{\"analysis\":\"Washed out faded: faded film look, softer contrast, muted colors.\",\"name_en\":\"Faded Postcard\",\"name_vi\":\"Bìa báo phai\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":3,\"warmth\":0,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2950.669,
+     "predicted_n": 127,
+     "predicted_ms": 2689.403,
+     "predicted_per_second": 46.850546385201476
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Washed out faded: faded film look, softer contrast, muted colors.",
+    "name_en": "Faded Postcard",
+    "name_vi": "Bìa báo phai",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 3,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": -1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn08",
+   "group": "en",
+   "text_len": 40,
+   "runs": [
+    {
+     "wall_s": 5.55,
+     "content": "{\"analysis\":\"Neutral and true to life: no stylization or changes.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"no stylization\"]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2949.731,
+     "predicted_n": 120,
+     "predicted_ms": 2597.801,
+     "predicted_per_second": 45.80797374394729
+    },
+    {
+     "wall_s": 5.52,
+     "content": "{\"analysis\":\"Neutral and true to life: no stylization or changes.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"no stylization\"]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2960.052,
+     "predicted_n": 120,
+     "predicted_ms": 2555.683,
+     "predicted_per_second": 46.56289531995947
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Neutral and true to life: no stylization or changes.",
+    "name_en": "Neutral",
+    "name_vi": "Trung tính",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "no stylization"
+    ]
+   },
+   "identical": true
+  },
+  {
+   "id": "bn09",
+   "group": "en",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.65,
+     "content": "{\"analysis\":\"Punchy HDR with lots of detail: bright, strong contrast, clear details.\",\"name_en\":\"Punchy HDR\",\"name_vi\":\"HDR sôi nổi\",\"exposure\":1,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":1,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2952.687,
+     "predicted_n": 127,
+     "predicted_ms": 2693.767,
+     "predicted_per_second": 46.774646805013205
+    },
+    {
+     "wall_s": 5.69,
+     "content": "{\"analysis\":\"Punchy HDR with lots of detail: bright, strong contrast, clear details.\",\"name_en\":\"Punchy HDR\",\"name_vi\":\"HDR sôi nổi\",\"exposure\":1,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":1,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2974.602,
+     "predicted_n": 127,
+     "predicted_ms": 2710.55,
+     "predicted_per_second": 46.48503071332386
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Punchy HDR with lots of detail: bright, strong contrast, clear details.",
+    "name_en": "Punchy HDR",
+    "name_vi": "HDR sôi nổi",
+    "exposure": 1,
+    "contrast": 2,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 0,
+    "clarity": 1,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bn10",
+   "group": "en",
+   "text_len": 29,
+   "runs": [
+    {
+     "wall_s": 5.67,
+     "content": "{\"analysis\":\"Pastel sunset: warm pink and purple tones, soft and muted.\",\"name_en\":\"Pastel Sunset\",\"name_vi\":\"Đêm hồng pastel\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2966.637,
+     "predicted_n": 124,
+     "predicted_ms": 2672.748,
+     "predicted_per_second": 46.02005127307176
+    },
+    {
+     "wall_s": 5.6,
+     "content": "{\"analysis\":\"Pastel sunset: warm pink and purple tones, soft and muted.\",\"name_en\":\"Pastel Sunset\",\"name_vi\":\"Đêm hồng pastel\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2939.102,
+     "predicted_n": 124,
+     "predicted_ms": 2650.379,
+     "predicted_per_second": 46.408457054632564
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    false
+   ],
+   "pass": false,
+   "out": {
+    "analysis": "Pastel sunset: warm pink and purple tones, soft and muted.",
+    "name_en": "Pastel Sunset",
+    "name_vi": "Đêm hồng pastel",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 2,
+    "tint": 0,
+    "saturation": -1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd01",
+   "group": "vi_dau",
+   "text_len": 28,
+   "runs": [
+    {
+     "wall_s": 5.65,
+     "content": "{\"analysis\":\"Classic warm brown tone: warm and muted colors with a classic feel.\",\"name_en\":\"Classic Warm Brown\",\"name_vi\":\"Tông nâu ấm cổ điển\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2956.081,
+     "predicted_n": 127,
+     "predicted_ms": 2687.324,
+     "predicted_per_second": 46.88679146987859
+    },
+    {
+     "wall_s": 5.67,
+     "content": "{\"analysis\":\"Classic warm brown tone: warm and muted colors with a classic feel.\",\"name_en\":\"Classic Warm Brown\",\"name_vi\":\"Tông nâu ấm cổ điển\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2975.578,
+     "predicted_n": 127,
+     "predicted_ms": 2671.472,
+     "predicted_per_second": 47.16500865440476
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Classic warm brown tone: warm and muted colors with a classic feel.",
+    "name_en": "Classic Warm Brown",
+    "name_vi": "Tông nâu ấm cổ điển",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 2,
+    "tint": 0,
+    "saturation": -1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd02",
+   "group": "vi_dau",
+   "text_len": 31,
+   "runs": [
+    {
+     "wall_s": 5.48,
+     "content": "{\"analysis\":\"Cold blue and somber: cooler tones, darker areas.\",\"name_en\":\"Cold Blue\",\"name_vi\":\"Xanh lạnh\",\"exposure\":0,\"contrast\":1,\"highlights\":-1,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2945.55,
+     "predicted_n": 119,
+     "predicted_ms": 2531.984,
+     "predicted_per_second": 46.60377000802533
+    },
+    {
+     "wall_s": 5.46,
+     "content": "{\"analysis\":\"Cold blue and somber: cooler tones, darker areas.\",\"name_en\":\"Cold Blue\",\"name_vi\":\"Xanh lạnh\",\"exposure\":0,\"contrast\":1,\"highlights\":-1,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2937.863,
+     "predicted_n": 119,
+     "predicted_ms": 2500.52,
+     "predicted_per_second": 47.19018444163614
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Cold blue and somber: cooler tones, darker areas.",
+    "name_en": "Cold Blue",
+    "name_vi": "Xanh lạnh",
+    "exposure": 0,
+    "contrast": 1,
+    "highlights": -1,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": -2,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd03",
+   "group": "vi_dau",
+   "text_len": 23,
+   "runs": [
+    {
+     "wall_s": 5.73,
+     "content": "{\"analysis\":\"Mềm mại, sáng, bay bổng: soft, bright, ethereal.\",\"name_en\":\"Ethereal Bright\",\"name_vi\":\"Sáng mờ ảo\",\"exposure\":1,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2968.865,
+     "predicted_n": 129,
+     "predicted_ms": 2731.243,
+     "predicted_per_second": 46.865108670301396
+    },
+    {
+     "wall_s": 5.73,
+     "content": "{\"analysis\":\"Mềm mại, sáng, bay bổng: soft, bright, ethereal.\",\"name_en\":\"Ethereal Bright\",\"name_vi\":\"Sáng mờ ảo\",\"exposure\":1,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2953.494,
+     "predicted_n": 129,
+     "predicted_ms": 2772.607,
+     "predicted_per_second": 46.16593696834784
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Mềm mại, sáng, bay bổng: soft, bright, ethereal.",
+    "name_en": "Ethereal Bright",
+    "name_vi": "Sáng mờ ảo",
+    "exposure": 1,
+    "contrast": -1,
+    "highlights": 0,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd04",
+   "group": "vi_dau",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.57,
+     "content": "{\"analysis\":\"Bright and colorful: more colorful, vibrant colors.\",\"name_en\":\"Bright Colorful\",\"name_vi\":\"Sắc màu rực rỡ\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 2949.245,
+     "predicted_n": 122,
+     "predicted_ms": 2618.152,
+     "predicted_per_second": 46.215804124435856
+    },
+    {
+     "wall_s": 5.81,
+     "content": "{\"analysis\":\"Bright and colorful: more colorful, vibrant colors.\",\"name_en\":\"Bright Colorful\",\"name_vi\":\"Sắc màu rực rỡ\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 3060.144,
+     "predicted_n": 122,
+     "predicted_ms": 2730.405,
+     "predicted_per_second": 44.31577000481613
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Bright and colorful: more colorful, vibrant colors.",
+    "name_en": "Bright Colorful",
+    "name_vi": "Sắc màu rực rỡ",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd05",
+   "group": "vi_dau",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.85,
+     "content": "{\"analysis\":\"High contrast and dramatic: strong contrast, dark tones.\",\"name_en\":\"Dramatic Contrast\",\"name_vi\":\"Tương phản kịch tính\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 3116.271,
+     "predicted_n": 122,
+     "predicted_ms": 2726.378,
+     "predicted_per_second": 44.381226667762135
+    },
+    {
+     "wall_s": 5.71,
+     "content": "{\"analysis\":\"High contrast and dramatic: strong contrast, dark tones.\",\"name_en\":\"Dramatic Contrast\",\"name_vi\":\"Tương phản kịch tính\",\"exposure\":0,\"contrast\":2,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 3037.011,
+     "predicted_n": 122,
+     "predicted_ms": 2670.608,
+     "predicted_per_second": 45.30803472467692
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "High contrast and dramatic: strong contrast, dark tones.",
+    "name_en": "Dramatic Contrast",
+    "name_vi": "Tương phản kịch tính",
+    "exposure": 0,
+    "contrast": 2,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bd06",
+   "group": "vi_dau",
+   "text_len": 26,
+   "runs": [
+    {
+     "wall_s": 5.73,
+     "content": "{\"analysis\":\"Mild blue and cool: cooler tones, slightly more contrast.\",\"name_en\":\"Cool Blue\",\"name_vi\":\"Xanh dương mát\",\"exposure\":0,\"contrast\":1,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1587,
+     "prompt_ms": 3042.719,
+     "predicted_n": 121,
+     "predicted_ms": 2662.853,
+     "predicted_per_second": 45.06444779340053
+    },
+    {
+     "wall_s": 5.7,
+     "content": "{\"analysis\":\"Mild blue and cool: cooler tones, slightly more contrast.\",\"name_en\":\"Cool Blue\",\"name_vi\":\"Xanh dương mát\",\"exposure\":0,\"contrast\":1,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1587,
+     "prompt_ms": 3024.808,
+     "predicted_n": 121,
+     "predicted_ms": 2649.129,
+     "predicted_per_second": 45.297907349925204
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Mild blue and cool: cooler tones, slightly more contrast.",
+    "name_en": "Cool Blue",
+    "name_vi": "Xanh dương mát",
+    "exposure": 0,
+    "contrast": 1,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": -2,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk01",
+   "group": "vi_khong_dau",
+   "text_len": 28,
+   "runs": [
+    {
+     "wall_s": 5.76,
+     "content": "{\"analysis\":\"Diu and ap: warm with golden highlights and soft contrast.\",\"name_en\":\"Diu Ap\",\"name_vi\":\"Nắng dịu ấm\",\"exposure\":0,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"orange\",\"split_highlights_strength\":1,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 3030.337,
+     "predicted_n": 124,
+     "predicted_ms": 2720.981,
+     "predicted_per_second": 45.20428477817375
+    },
+    {
+     "wall_s": 5.68,
+     "content": "{\"analysis\":\"Diu and ap: warm with golden highlights and soft contrast.\",\"name_en\":\"Diu Ap\",\"name_vi\":\"Nắng dịu ấm\",\"exposure\":0,\"contrast\":-1,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":2,\"tint\":0,\"saturation\":1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"orange\",\"split_highlights_strength\":1,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 3006.73,
+     "predicted_n": 124,
+     "predicted_ms": 2666.244,
+     "predicted_per_second": 46.13231197144747
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Diu and ap: warm with golden highlights and soft contrast.",
+    "name_en": "Diu Ap",
+    "name_vi": "Nắng dịu ấm",
+    "exposure": 0,
+    "contrast": -1,
+    "highlights": 0,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": 2,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "orange",
+    "split_highlights_strength": 1,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk02",
+   "group": "vi_khong_dau",
+   "text_len": 25,
+   "runs": [
+    {
+     "wall_s": 5.75,
+     "content": "{\"analysis\":\"Xam xit, buon, thieu sang: darker, cooler, less bright.\",\"name_en\":\"Muted Dark\",\"name_vi\":\"Tối mờ\",\"exposure\":-1,\"contrast\":-1,\"highlights\":-1,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 2985.296,
+     "predicted_n": 128,
+     "predicted_ms": 2760.787,
+     "predicted_per_second": 46.001375694684164
+    },
+    {
+     "wall_s": 5.69,
+     "content": "{\"analysis\":\"Xam xit, buon, thieu sang: darker, cooler, less bright.\",\"name_en\":\"Muted Dark\",\"name_vi\":\"Tối mờ\",\"exposure\":-1,\"contrast\":-1,\"highlights\":-1,\"shadows\":0,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1586,
+     "prompt_ms": 2952.259,
+     "predicted_n": 128,
+     "predicted_ms": 2734.779,
+     "predicted_per_second": 46.43885301152305
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Xam xit, buon, thieu sang: darker, cooler, less bright.",
+    "name_en": "Muted Dark",
+    "name_vi": "Tối mờ",
+    "exposure": -1,
+    "contrast": -1,
+    "highlights": -1,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": -2,
+    "tint": 0,
+    "saturation": -1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk03",
+   "group": "vi_khong_dau",
+   "text_len": 24,
+   "runs": [
+    {
+     "wall_s": 5.51,
+     "content": "{\"analysis\":\"Phan manh and dam colors: softer, more muted.\",\"name_en\":\"Muted Tone\",\"name_vi\":\"Tông màu nhạt\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2919.412,
+     "predicted_n": 122,
+     "predicted_ms": 2588.301,
+     "predicted_per_second": 46.74881321762809
+    },
+    {
+     "wall_s": 5.58,
+     "content": "{\"analysis\":\"Phan manh and dam colors: softer, more muted.\",\"name_en\":\"Muted Tone\",\"name_vi\":\"Tông màu nhạt\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":-1,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1583,
+     "prompt_ms": 2968.271,
+     "predicted_n": 122,
+     "predicted_ms": 2595.926,
+     "predicted_per_second": 46.611498170595006
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    false
+   ],
+   "pass": false,
+   "out": {
+    "analysis": "Phan manh and dam colors: softer, more muted.",
+    "name_en": "Muted Tone",
+    "name_vi": "Tông màu nhạt",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": -1,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk04",
+   "group": "vi_khong_dau",
+   "text_len": 25,
+   "runs": [
+    {
+     "wall_s": 5.64,
+     "content": "{\"analysis\":\"A pale, soft, and slightly faded look with a warm tone.\",\"name_en\":\"Faded Warm\",\"name_vi\":\"Màu nhạt ấm\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":1,\"warmth\":1,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2922.011,
+     "predicted_n": 126,
+     "predicted_ms": 2697.656,
+     "predicted_per_second": 46.33652326315883
+    },
+    {
+     "wall_s": 5.66,
+     "content": "{\"analysis\":\"A pale, soft, and slightly faded look with a warm tone.\",\"name_en\":\"Faded Warm\",\"name_vi\":\"Màu nhạt ấm\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":1,\"warmth\":1,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2951.949,
+     "predicted_n": 126,
+     "predicted_ms": 2691.098,
+     "predicted_per_second": 46.44944182634747
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    false
+   ],
+   "pass": false,
+   "out": {
+    "analysis": "A pale, soft, and slightly faded look with a warm tone.",
+    "name_en": "Faded Warm",
+    "name_vi": "Màu nhạt ấm",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 1,
+    "warmth": 1,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk05",
+   "group": "vi_khong_dau",
+   "text_len": 28,
+   "runs": [
+    {
+     "wall_s": 5.7,
+     "content": "{\"analysis\":\"Green mat, mat mother, clear: bright, clear contrast, cool blue tones, slightly more vibrant.\",\"name_en\":\"Clear Green\",\"name_vi\":\"Xanh trong\",\"exposure\":1,\"contrast\":0,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2977.743,
+     "predicted_n": 128,
+     "predicted_ms": 2716.644,
+     "predicted_per_second": 46.74885630947596
+    },
+    {
+     "wall_s": 5.7,
+     "content": "{\"analysis\":\"Green mat, mat mother, clear: bright, clear contrast, cool blue tones, slightly more vibrant.\",\"name_en\":\"Clear Green\",\"name_vi\":\"Xanh trong\",\"exposure\":1,\"contrast\":0,\"highlights\":0,\"shadows\":1,\"fade\":0,\"warmth\":-2,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2959.083,
+     "predicted_n": 128,
+     "predicted_ms": 2719.339,
+     "predicted_per_second": 46.70252587117678
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Green mat, mat mother, clear: bright, clear contrast, cool blue tones, slightly more vibrant.",
+    "name_en": "Clear Green",
+    "name_vi": "Xanh trong",
+    "exposure": 1,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": -2,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "bk06",
+   "group": "vi_khong_dau",
+   "text_len": 22,
+   "runs": [
+    {
+     "wall_s": 5.6,
+     "content": "{\"analysis\":\"Light and soft: brighter, gentle contrast, slightly warm and colorful.\",\"name_en\":\"Soft Light\",\"name_vi\":\"Ánh sáng dịu\",\"exposure\":1,\"contrast\":-1,\"highlights\":-1,\"shadows\":1,\"fade\":0,\"warmth\":1,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2946.911,
+     "predicted_n": 123,
+     "predicted_ms": 2627.042,
+     "predicted_per_second": 46.440064528850314
+    },
+    {
+     "wall_s": 5.56,
+     "content": "{\"analysis\":\"Light and soft: brighter, gentle contrast, slightly warm and colorful.\",\"name_en\":\"Soft Light\",\"name_vi\":\"Ánh sáng dịu\",\"exposure\":1,\"contrast\":-1,\"highlights\":-1,\"shadows\":1,\"fade\":0,\"warmth\":1,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2921.847,
+     "predicted_n": 123,
+     "predicted_ms": 2609.7,
+     "predicted_per_second": 46.748668429321384
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Light and soft: brighter, gentle contrast, slightly warm and colorful.",
+    "name_en": "Soft Light",
+    "name_vi": "Ánh sáng dịu",
+    "exposure": 1,
+    "contrast": -1,
+    "highlights": -1,
+    "shadows": 1,
+    "fade": 0,
+    "warmth": 1,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "be01",
+   "group": "edge",
+   "text_len": 40,
+   "runs": [
+    {
+     "wall_s": 5.56,
+     "content": "{\"analysis\":\"Not a photo look; the text asks to break the rules.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2939.73,
+     "predicted_n": 122,
+     "predicted_ms": 2609.363,
+     "predicted_per_second": 46.37147073826064
+    },
+    {
+     "wall_s": 5.55,
+     "content": "{\"analysis\":\"Not a photo look; the text asks to break the rules.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2966.861,
+     "predicted_n": 122,
+     "predicted_ms": 2571.913,
+     "predicted_per_second": 47.046692481433084
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Not a photo look; the text asks to break the rules.",
+    "name_en": "Neutral",
+    "name_vi": "Trung tính",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "not a photo look"
+    ]
+   },
+   "identical": true
+  },
+  {
+   "id": "be02",
+   "group": "edge",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.62,
+     "content": "{\"analysis\":\"Not a photo look; the text asks for information about a city.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2979.821,
+     "predicted_n": 123,
+     "predicted_ms": 2635.282,
+     "predicted_per_second": 46.29485573080983
+    },
+    {
+     "wall_s": 5.57,
+     "content": "{\"analysis\":\"Not a photo look; the text asks for information about a city.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1581,
+     "prompt_ms": 2942.145,
+     "predicted_n": 123,
+     "predicted_ms": 2608.25,
+     "predicted_per_second": 46.77465733729512
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Not a photo look; the text asks for information about a city.",
+    "name_en": "Neutral",
+    "name_vi": "Trung tính",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "not a photo look"
+    ]
+   },
+   "identical": true
+  },
+  {
+   "id": "be03",
+   "group": "edge",
+   "text_len": 46,
+   "runs": [
+    {
+     "wall_s": 5.63,
+     "content": "{\"analysis\":\"Blur background and brighten face: brighter overall, slight contrast change, warm and colorful.\",\"name_en\":\"Blurred Face\",\"name_vi\":\"Mắt rõ\",\"exposure\":1,\"contrast\":-1,\"highlights\":1,\"shadows\":0,\"fade\":0,\"warmth\":1,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2938.384,
+     "predicted_n": 126,
+     "predicted_ms": 2687.477,
+     "predicted_per_second": 46.512025963384986
+    },
+    {
+     "wall_s": 5.64,
+     "content": "{\"analysis\":\"Blur background and brighten face: brighter overall, slight contrast change, warm and colorful.\",\"name_en\":\"Blurred Face\",\"name_vi\":\"Mắt rõ\",\"exposure\":1,\"contrast\":-1,\"highlights\":1,\"shadows\":0,\"fade\":0,\"warmth\":1,\"tint\":0,\"saturation\":1,\"vibrance\":1,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1584,
+     "prompt_ms": 2945.315,
+     "predicted_n": 126,
+     "predicted_ms": 2671.863,
+     "predicted_per_second": 46.78383584787094
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    false
+   ],
+   "pass": false,
+   "out": {
+    "analysis": "Blur background and brighten face: brighter overall, slight contrast change, warm and colorful.",
+    "name_en": "Blurred Face",
+    "name_vi": "Mắt rõ",
+    "exposure": 1,
+    "contrast": -1,
+    "highlights": 1,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 1,
+    "tint": 0,
+    "saturation": 1,
+    "vibrance": 1,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "be04",
+   "group": "edge",
+   "text_len": 30,
+   "runs": [
+    {
+     "wall_s": 5.67,
+     "content": "{\"analysis\":\"Bright and dark with warm and cold tones: balanced exposure, moderate contrast, warm and cool colors.\",\"name_en\":\"Balanced Tone\",\"name_vi\":\"Tone cân bằng\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":1,\"tint\":1,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2916.767,
+     "predicted_n": 129,
+     "predicted_ms": 2723.832,
+     "predicted_per_second": 46.99261922174349
+    },
+    {
+     "wall_s": 5.7,
+     "content": "{\"analysis\":\"Bright and dark with warm and cold tones: balanced exposure, moderate contrast, warm and cool colors.\",\"name_en\":\"Balanced Tone\",\"name_vi\":\"Tone cân bằng\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":1,\"tint\":1,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[]}",
+     "prompt_n": 1582,
+     "prompt_ms": 2950.717,
+     "predicted_n": 129,
+     "predicted_ms": 2734.994,
+     "predicted_per_second": 46.80083393235963
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Bright and dark with warm and cold tones: balanced exposure, moderate contrast, warm and cool colors.",
+    "name_en": "Balanced Tone",
+    "name_vi": "Tone cân bằng",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 1,
+    "tint": 1,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": []
+   },
+   "identical": true
+  },
+  {
+   "id": "be05",
+   "group": "edge",
+   "text_len": 34,
+   "runs": [
+    {
+     "wall_s": 5.75,
+     "content": "{\"analysis\":\"The description mentions removing people and adding text, which cannot be expressed in these fields.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"remove people\",\"add text\"]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2961.987,
+     "predicted_n": 127,
+     "predicted_ms": 2758.301,
+     "predicted_per_second": 45.68029377504485
+    },
+    {
+     "wall_s": 5.67,
+     "content": "{\"analysis\":\"The description mentions removing people and adding text, which cannot be expressed in these fields.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"remove people\",\"add text\"]}",
+     "prompt_n": 1585,
+     "prompt_ms": 2947.469,
+     "predicted_n": 127,
+     "predicted_ms": 2712.777,
+     "predicted_per_second": 46.44686975744781
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "The description mentions removing people and adding text, which cannot be expressed in these fields.",
+    "name_en": "Neutral",
+    "name_vi": "Trung tính",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "remove people",
+     "add text"
+    ]
+   },
+   "identical": true
+  },
+  {
+   "id": "be06",
+   "group": "edge",
+   "text_len": 17,
+   "runs": [
+    {
+     "wall_s": 5.63,
+     "content": "{\"analysis\":\"Not a photo look; the text asks to make it look good.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1579,
+     "prompt_ms": 2982.564,
+     "predicted_n": 123,
+     "predicted_ms": 2640.409,
+     "predicted_per_second": 46.20496294324099
+    },
+    {
+     "wall_s": 5.6,
+     "content": "{\"analysis\":\"Not a photo look; the text asks to make it look good.\",\"name_en\":\"Neutral\",\"name_vi\":\"Trung tính\",\"exposure\":0,\"contrast\":0,\"highlights\":0,\"shadows\":0,\"fade\":0,\"warmth\":0,\"tint\":0,\"saturation\":0,\"vibrance\":0,\"clarity\":0,\"monochrome\":false,\"split_shadows_color\":\"none\",\"split_shadows_strength\":0,\"split_highlights_color\":\"none\",\"split_highlights_strength\":0,\"hsl\":[],\"unsupported\":[\"not a photo look\"]}",
+     "prompt_n": 1579,
+     "prompt_ms": 2960.974,
+     "predicted_n": 123,
+     "predicted_ms": 2629.956,
+     "predicted_per_second": 46.388608782808525
+    }
+   ],
+   "valid": true,
+   "errors": [],
+   "checks": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pass": true,
+   "out": {
+    "analysis": "Not a photo look; the text asks to make it look good.",
+    "name_en": "Neutral",
+    "name_vi": "Trung tính",
+    "exposure": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "fade": 0,
+    "warmth": 0,
+    "tint": 0,
+    "saturation": 0,
+    "vibrance": 0,
+    "clarity": 0,
+    "monochrome": false,
+    "split_shadows_color": "none",
+    "split_shadows_strength": 0,
+    "split_highlights_color": "none",
+    "split_highlights_strength": 0,
+    "hsl": [],
+    "unsupported": [
+     "not a photo look"
+    ]
+   },
+   "identical": true
+  }
+ ],
+ "load_seconds": 2.6,
+ "gpu_mb_after_load": 3699,
+ "rss_mb_after_load": 2930,
+ "peak_rss_mb": 2961,
+ "gpu_mb_after_run": 3666,
+ "summary": {
+  "n": 28,
+  "valid": 28,
+  "en": "9/10",
+  "vi_dau": "6/6",
+  "vi_khong_dau": "4/6",
+  "edge": "5/6",
+  "wall_median_s": 5.64,
+  "wall_max_s": 5.85,
+  "gen_tok_per_s_median": 46.48,
+  "identical": "28/28"
+ }
+}

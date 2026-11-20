@@ -1,0 +1,27 @@
+{
+  "spike": "S-7",
+  "phase": "GD2g (mặt nạ mềm MediaPipe Multiclass cho lớp da và lớp người)",
+  "date": "2026-11-14",
+  "status_overall": "PASS",
+  "criteria": {
+    "S7-1": {"description": "Đầu ra model là logit; softmax f64 cho tổng mỗi ô xấp xỉ 1 (sai số dưới 1e-12)", "result": "PASS", "numbers": {"sum_min": -3.5715, "sum_max": 2.4182, "psum_min": 0.9999999999999993, "psum_max": 1.0000000000000007}},
+    "S7-2": {"description": "100 ảnh tổng hợp có nhãn: IoU ở ngưỡng 0,5 cho da và người", "result": "PASS", "numbers": {"iou_skin_mean": 0.828, "iou_skin_median": 0.863, "iou_person_mean": 0.965, "iou_person_median": 0.984, "soft_iou_skin_mean": 0.625, "soft_iou_person_mean": 0.829, "skin_edge_mean": 0.018, "person_edge_mean": 0.017}},
+    "S7-3": {"description": "42 ảnh RAW chạy được và có phân bố mặt nạ người hợp lý (không dùng trung bình mềm làm person_fraction)", "result": "PASS", "numbers": {"n_ok": 42, "n": 42, "person_soft_median": 0.294, "person_soft_p10": 0.139, "person_soft_p90": 0.447}},
+    "S7-4": {"description": "Ảnh cụ thể: x30 người 12,7% nhưng da 0,25% không làm điều kiện dừng của spec xảy ra", "result": "PASS", "numbers": {"x30_person_ge05": 0.1274, "x30_skin_ge05": 0.0025}},
+    "S7-5": {"description": "Chốt ngưỡng: person_fraction = tỷ lệ ô người >= 0,5; min_person_fraction 0,05; SKIN_MIN_FRACTION 0,0025", "result": "PASS", "numbers": {"min_person_fraction": 0.05, "skin_min_fraction": 0.0025}}
+  },
+  "method": {
+    "model": "models/selfie_multiclass_256x256.onnx (SHA-256 đã ghim ở GĐ2d)",
+    "preprocessing": "tools/mask/skin_reference.py (nhân 2^EV, kẹp, trung bình theo diện tích về 256 x 256, Rec.2020 -> sRGB, mã hóa, 2v-1)",
+    "probe": "tools/mask/subject_probe.py",
+    "ev_source": "analysis.exposure_ev trong *.neutral-muse.report.json",
+    "run_by": "controller (đầy đủ, khoảng 35 phút); Task 1 chỉ kiểm lệnh không đối số (thoát mã 64)"
+  },
+  "limits": [
+    "Nhãn tổng hợp FaceSynthetics (100/100 là chân dung), chưa có RAW có nhãn",
+    "42 ảnh RAW không có nhãn",
+    "Chưa có ảnh không có người để đo âm tính",
+    "Chưa đo công bằng theo tông da",
+    "Chỉ CPU"
+  ]
+}

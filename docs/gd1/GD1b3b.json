@@ -1,0 +1,81 @@
+{
+  "phase": "GD1b3b",
+  "date": "2026-11-12",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS"
+  },
+  "numbers": {
+    "tests": {
+      "edp_core": 17,
+      "edp_engine_lib": 106,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "edp_wasm": 0
+    },
+    "max_de2000": {
+      "nvidia_vulkan": {"b1": 0.105503, "b3": 0.111346, "b3b": 0.093731, "gamut_wide": 0.059036, "gamut_blue": 0.022648},
+      "nvidia_dx12": {"b1": 0.105503, "b3": 0.111346, "b3b": 0.093731, "gamut_wide": 0.059035, "gamut_blue": 0.022649},
+      "warp": {"b1": 0.105503, "b3": 0.111346, "b3b": 0.093731, "gamut_wide": 0.059035, "gamut_blue": 0.022649},
+      "chrome_157_vs_cpu": 0.111346,
+      "msedge_157_vs_cpu": 0.111346,
+      "chrome_157_vs_golden": 0.101297,
+      "msedge_157_vs_golden": 0.101297,
+      "golden_1134": 0.154387,
+      "golden_denoise_24": 0.118834
+    },
+    "max_level8": {
+      "nvidia_vulkan": 1,
+      "nvidia_dx12": 1,
+      "warp": 1,
+      "chrome_157": 1,
+      "msedge_157": 1
+    },
+    "browser_cases": {"chrome_157": 398, "msedge_157": 398},
+    "gamut_fix": {
+      "before_blue_sweep_de2000": 4.986492,
+      "before_blue_sweep_level8": 47,
+      "after_blue_sweep_de2000_vulkan": 0.022648,
+      "after_blue_sweep_level8": 1,
+      "golden_changed_files": 304,
+      "golden_total_files": 386
+    },
+    "bench": {
+      "source": "Task 4 Bước 1 và 12 (bench, compute_ms 24 MP neutral); Task 5 Bước 3 (bench_denoise, tiles_2048, runs 2)",
+      "24mp_neutral_compute_ms_before_gamut": {"nvidia_vulkan": 14.13, "nvidia_dx12": 21.71},
+      "24mp_neutral_compute_ms_after_gamut": {"nvidia_vulkan": [248.20, 237.97], "nvidia_dx12": [155.82, 155.34]},
+      "controller_range_ms": {"nvidia_vulkan": [206, 257], "nvidia_dx12": [143, 155]},
+      "denoise_compute_ms_bench_denoise": {
+        "nvidia_vulkan": {"neutral": 200.5, "luma100": 11475.1, "chroma100": 11579.1, "d50_50": 10116.8, "theme_clarity_sharpen_denoise": 12148.9},
+        "nvidia_dx12": {"neutral": 252.9, "luma100": 1590.8, "chroma100": 1518.6, "d50_50": 1339.6, "theme_clarity_sharpen_denoise": 1828.0}
+      },
+      "intermediate_mb_formula_estimate": {"denoise": 128.9, "theme_clarity_sharpen_denoise": 400.8}
+    },
+    "wasm_bytes": {
+      "edp_wasm_release_raw": 1775490,
+      "edp_wasm_bg_web": 562477,
+      "previous_gd1b3a_raw": 1766286,
+      "previous_gd1b3a_bg": 553801
+    }
+  },
+  "findings": [
+    "Lệch gamut mapping gần cusp xanh dương (có sẵn từ b2, dải hue 263,5 đến 266,5 độ, màu ngoài gam) đã sửa: shader quét 256 bước rồi chia đôi 20 lần. Trước sửa quét xanh dương ΔE2000 tối đa 4.986492, lệch 47 bậc; sau sửa 0.022648, lệch 1 bậc. Golden đổi 304 trên 386 tệp, ΔE2000 tối đa 0.1192, lệch 8-bit tối đa 1. Quét thô của b2 không thấy lỗi.",
+    "Chi phí tính gamut mapping tăng ở pixel ngoài gam: Vulkan 24 MP neutral từ 14.13 lên 237.97 đến 248.20 ms; D3D12 từ 21.71 lên 155.3 đến 155.8 ms. Chỉ ghi nhận (DEC-018).",
+    "Chroma 100 trộn một phần qua cạnh màu cực mạnh: a sát cạnh 0.0340 và -0.0338 ở chroma 100 (gốc ±0.08); 0.0742 và -0.0744 ở chroma 50. Hệ quả của DN_H_CHROMA_MAX = 0.08.",
+    "Vulkan chậm hơn D3D12 trên cùng GPU ở khử nhiễu: khoảng 6.6 đến 7.6 lần trong bench_denoise (cặp cùng recipe). Nguyên nhân chưa điều tra.",
+    "Số đo hiệu năng dao động lớn giữa các lần đo trên cùng máy (GPU laptop ở khoảng 82 độ C, có tải khác). Bộ nhớ trung gian là ước lượng theo công thức, không phải VRAM đo từ driver."
+  ],
+  "c5_note": "PASS có điều kiện khai báo: chủ dự án chốt ngày 2026-11-12 sau khi hạ DN_H_LUMA_MAX 0.05 xuống 0.035; biên bản chỉ ghi 'chốt', không ghi đã xem từng ảnh gói v2; chấm chi tiết chỉ có trên gói NEF thử.",
+  "closed": "2026-11-12",
+  "pending_owner": []
+}

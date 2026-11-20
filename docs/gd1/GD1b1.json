@@ -1,0 +1,86 @@
+{
+  "phase": "GD1b1",
+  "date": "2026-11-09",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace -- --test-threads=1 thoát 0 (Task 8, Bước 1, lần 3). Hai lần trước lỗi tạm thời os error 1455 (paging file). Build wasm32 release từ Task 6.",
+    "c3": "Native: ΔE2000 tối đa 0.101815, lệch 1 bậc, 45 ca mỗi backend (cả A và B). Trình duyệt: 225 ca mỗi trình duyệt, cùng số đo, so với CPU f64. Tile: test trên ba backend native, không trên trình duyệt.",
+    "c5": "Chủ dự án chọn A và chốt (2026-11-09). Điều kiện khai báo: biên bản không ghi đã xem từng ảnh; không tham số nào được chỉnh, giữ giá trị đề xuất. Phương án B xóa khỏi mã ở Task 1 của plan (b2)."
+  },
+  "numbers": {
+    "tests": {
+      "core": 13,
+      "engine_lib": 62,
+      "b1_parity": 4,
+      "golden": 2,
+      "gpu_parity": 3,
+      "edp_wasm": 0
+    },
+    "max_de2000": {
+      "nvidia_vulkan": 0.101815,
+      "nvidia_dx12": 0.101815,
+      "warp": 0.101815,
+      "chrome": 0.101815,
+      "msedge": 0.101815,
+      "chrome_vs_golden": 0.104487,
+      "msedge_vs_golden": 0.104487,
+      "golden_675_native": 0.106010,
+      "backends_vs_vulkan_native": 0.106008
+    },
+    "max_level8": {
+      "nvidia_vulkan": 1,
+      "nvidia_dx12": 1,
+      "warp": 1,
+      "chrome": 1,
+      "msedge": 1,
+      "chrome_vs_golden": 1,
+      "msedge_vs_golden": 1,
+      "golden_675_native": 1,
+      "backends_vs_vulkan_native": 1
+    },
+    "case_counts": {
+      "nvidia_vulkan": 45,
+      "nvidia_dx12": 45,
+      "warp": 45,
+      "chrome": 225,
+      "msedge": 225,
+      "golden_675_native": 675
+    },
+    "tile_bit_identical": true,
+    "tile_backends": ["nvidia_vulkan", "nvidia_dx12", "warp"],
+    "tile_test_image": "noise 100x60 (seed 21)",
+    "wasm_bytes_release_raw": 1703252,
+    "wasm_bytes_pkg_bg": 492710,
+    "tone_diag_chart24": [
+      {"contrast": -50, "space": "A", "chroma_change_pct": 0.0, "hue_mean_deg": 0.0, "hue_max_deg": 0.0, "out_of_gamut_pct": 0.0},
+      {"contrast": -50, "space": "B", "chroma_change_pct": -0.9, "hue_mean_deg": 1.15, "hue_max_deg": 4.49, "out_of_gamut_pct": 0.0},
+      {"contrast": 50, "space": "A", "chroma_change_pct": 0.0, "hue_mean_deg": 0.0, "hue_max_deg": 0.0, "out_of_gamut_pct": 12.5},
+      {"contrast": 50, "space": "B", "chroma_change_pct": 0.6, "hue_mean_deg": 1.08, "hue_max_deg": 4.10, "out_of_gamut_pct": 0.0},
+      {"contrast": 100, "space": "A", "chroma_change_pct": 0.0, "hue_mean_deg": 0.0, "hue_max_deg": 0.0, "out_of_gamut_pct": 12.5},
+      {"contrast": 100, "space": "B", "chroma_change_pct": 1.1, "hue_mean_deg": 2.06, "hue_max_deg": 7.54, "out_of_gamut_pct": 0.0}
+    ],
+    "numbers_source_note": "b1_parity và golden: Task 5 (Bước 3, Bước 7); trình duyệt: Task 6 (Bước 3); tests và wasm: Task 8 (Bước 1, lần 3); tone_diag: Task 7 (Bước 3b)."
+  },
+  "findings": [
+    "cargo test --workspace gặp os error 1455 (paging file quá nhỏ) hai lần trong Task 8; chạy lại đạt; nguyên nhân chưa xác định.",
+    "wasm: giới hạn 64 thiết bị WebGPU được quan sát ở workspace thử trước khi viết plan, không đo lại trong lần thực thi này; xử lý bằng cách dùng lại một Renderer.",
+    "Native và trình duyệt cùng ΔE2000 tối đa 0.101815 vs CPU f64 (ba backend native: 45 ca; Chrome, Edge: 225 ca).",
+    "Phương án A: một phần màu sáng bão hòa ra ngoài gam sRGB (12.50% pixel ở contrast +50, +100 trên chart24, bị cắt ở đầu ra). Phương án B: không ra ngoài gam, lệch hue tới 7.54° ở +100. Chưa có số trên ảnh RAW thật.",
+    "Kelvin trên 25000 K bị kẹp ở 25000 K (chủ dự án giữ kẹp 2026-11-09)."
+  ],
+  "owner_choice": "A",
+  "owner_choice_date": "2026-11-09",
+  "status": "CLOSED",
+  "pending_owner": [
+    "Chọn tệp RAW dùng cho gói ảnh: đã xong (gói xem thử tạo từ một tệp Nikon NEF mẫu; không dùng làm bằng chứng).",
+    "Chọn phương án: đã xong (A, 2026-11-09).",
+    "Kelvin trên 25000 K: đã xong (giữ kẹp, 2026-11-09)."
+  ]
+}

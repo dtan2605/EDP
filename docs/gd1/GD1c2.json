@@ -1,0 +1,87 @@
+{
+  "phase": "GD1c2",
+  "date": "2026-11-12",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "Ghi nhận",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace: 21 dòng test result ok; wasm32 Finished; cargo tree không có edp-raw",
+    "c2": "decode 3/3 (băm Clip như (c)), isolated 6/6 (byte-identical ở cả hai chế độ), errors 3/3, highlight 3/3, lib 4/4 (19 test edp-raw)",
+    "c3": "20 băm rebuild giống từng bit (nef, arw, cr2, cr3, r6 × n = 3, 5, 7, 9), 0 KHÁC",
+    "c4": "thang đo được trung vị: nef 0.99963, arw 0.99972, cr2 0.99986, cr3 0.99992, r6 0.99991 (đều trong [0.999, 1.001])",
+    "c5": "bảng giả lập ghi nhận (một ảnh ARW): rebuild sai số trung vị thấp hơn clip ở cả 1 EV và 2 EV",
+    "c6": "highlight_parity 1/1; cửa sổ 512x512 tại (1408, 0), 262144 pixel vượt 1,0; ΔE2000 tối đa 0.110848, lệch 8-bit tối đa 1 trên 3 backend",
+    "c7": "gói ảnh target/review/c2/pack; chủ dự án chọn n = 7 ngày 2026-11-12 và xác nhận bật mặc định (điều kiện khai báo: biên bản chỉ ghi 'n = 7 vì cột 4 (n = 7) và cột 5 (n = 9) không khác nhau mấy')",
+    "c8": "Task 4: mặc định Rebuild(7), tài liệu cập nhật; build không warning; 19 test edp-raw đạt; 20 băm giống từng bit, 0 KHÁC; CLI mặc định rebuild7"
+  },
+  "numbers": {
+    "tests_per_binary": {
+      "edp_core_lib": 17,
+      "edp_engine_lib": 108,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_raw_lib": 4,
+      "edp_raw_cli_bin": 0,
+      "edp_raw_decode": 3,
+      "edp_raw_errors": 3,
+      "edp_raw_highlight": 3,
+      "edp_raw_isolated": 6,
+      "edp_wasm": 0,
+      "total_passed": 169,
+      "failed": 0
+    },
+    "rebuild_time_seconds_task1_dev_profile": {
+      "nef": {"n3": 1.576, "n5": 2.758, "n7": 7.766, "n9": 21.785, "mp": 20.88},
+      "arw": {"n3": 2.040, "n5": 3.716, "n7": 10.506, "n9": 32.428, "mp": 32.95},
+      "cr2": {"n3": 1.261, "n5": 1.252, "n7": 1.267, "n9": 1.298, "mp": 21.14},
+      "cr3": {"n3": 1.721, "n5": 3.239, "n7": 8.537, "n9": 23.529, "mp": 26.18},
+      "r6": {"n3": 1.201, "n5": 1.960, "n7": 4.257, "n9": 6.986, "mp": 20.17}
+    },
+    "cli_r6_seconds_task3": {"clip": 1.2, "rebuild3": 1.7, "rebuild5": 2.4, "rebuild7": 4.8, "rebuild9": 7.3},
+    "isolated_peak_commit_mib": {"nef_clip": 562, "arw_clip": 885, "cr2_clip": 571, "cr3_clip": 706, "nef_rebuild9": 562, "r6_rebuild9": 544},
+    "scale_medians": {"nef": 0.99963, "arw": 0.99972, "cr2": 0.99986, "cr3": 0.99992, "r6": 0.99991},
+    "gain": {"nef": 2.6308594, "arw": 2.3457031, "cr2": 2.2353516, "cr3": 2.0078125, "r6": 1.7626953},
+    "r6_wb_normalized": [1.763, 1.0, 1.649],
+    "r6_clip_saturated_fraction": 0.34808,
+    "r6_rebuild9_above_1_fraction": 0.35078,
+    "parity_engine_window_512": {
+      "window": [1408, 0],
+      "pixels_above_1": 262144,
+      "max_value": 1.7627,
+      "backends": ["nvidia_vulkan", "nvidia_dx12", "warp"],
+      "de2000_max_by_recipe": {"exp_-1": 0.102823, "exp_-1_highlights_-50": 0.105620, "exp_-2_highlights_-80": 0.110848},
+      "lum8_max": 1
+    },
+    "synth_median_rel_error": {
+      "1EV": {"clip": 0.227, "rebuild3": 0.080, "rebuild5": 0.079, "rebuild7": 0.075, "rebuild9": 0.072},
+      "2EV": {"clip": 0.504, "rebuild3": 0.089, "rebuild5": 0.086, "rebuild7": 0.082, "rebuild9": 0.081}
+    },
+    "pack_stats": {
+      "1_phoi_sang_0": {"clip_luma_mean": 246.3, "rebuild9_luma_mean": 246.1},
+      "2_giam_1EV": {"clip_luma_mean": 181.2, "clip_sd": 7.5, "clip_colors": 1748, "rebuild3_luma_mean": 187.8, "rebuild3_sd": 18.4, "rebuild3_colors": 3700, "rebuild9_luma_mean": 188.7, "rebuild9_sd": 18.9, "rebuild9_colors": 4786},
+      "3_giam_2EV": {"clip_luma_mean": 132.1, "rebuild9_luma_mean": 137.8},
+      "4_giam_1EV_highlights_am60": {"clip_luma_mean": 162.9, "rebuild9_luma_mean": 167.7}
+    },
+    "wasm_bytes": 1775490
+  },
+  "findings": [
+    "Thời gian rebuild tăng nhanh theo n (NEF 1,6 s ở n=3, 21,8 s ở n=9); CR2 gần như không đổi",
+    "Rebuild 3 so với 9 ở ô giảm 1 EV: số màu 3700 so 4786, lệch chuẩn luma 18,4 so 18,9 (clip 1748 và 7,5)",
+    "serde_json có thể lệch 1 bit f64 khi đọc lại metadata; test isolated cho phép 1e-12 ở saturated_fraction",
+    "Cờ lệch CR3 EOS RP ở chế độ Clip (c) không còn ở chế độ rebuild: 20 băm giống rawpy từng bit"
+  ],
+  "pending_owner": []
+}

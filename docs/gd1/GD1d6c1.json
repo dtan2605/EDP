@@ -1,0 +1,114 @@
+{
+  "phase": "GD1d6c1",
+  "date": "2026-11-16",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "PASS",
+    "c9": "PASS",
+    "c10": "PASS",
+    "c11": "PASS",
+    "c12": "PASS",
+    "c13": "PASS_CONDITIONAL",
+    "c14": "PASS",
+    "c15": "PASS",
+    "c16": "PASS",
+    "c17": "PASS_CONDITIONAL",
+    "c18": "PASS",
+    "c19": "PASS",
+    "c20": "PASS",
+    "c21": "PASS"
+  },
+  "criteria_notes": {
+    "c3": "S-10: day du Recipe 1800 px 220 ms, 900 px 57 ms; bo chi tiet 56 ms va 16 ms; chu du an chot keo 900 px, tha 1800 px",
+    "c4": "S-10: lech toi da 1 bac so voi CPU tham chieu khong nen; e2e theo JPEG 85 cua may chu: tung diem anh mean 4,418 p95 13 max 63; gop khoi 4x4 mean 0,704 p95 2 max 9 (ca hai trinh duyet)",
+    "c8": "409 kiem bang e2e; mat ket noi chi kiem bang Vitest",
+    "c13": "axe 0 serious/critical; ban phim mui ten va Ctrl+Z; chua thu trinh doc man hinh that, chua e2e Tab toi tung thanh keo",
+    "c17": "ba vong duyet bang mat 2026-11-16 den 2026-11-17: (1) gat, anh to, can zoom -> dieu chinh; (2) anh nhay co khi keo -> sua; (3) chot nguyen van \"duyet on roi\" (khong dau); bien bien chi ghi nhan xet chung, khong ghi da xem tung muc; tham so de xuat giu nguyen",
+    "c20": "e2e d6c1 drag sau ban sua cuoi: Chrome 20 lan/0,62 s median 23 ms; Edge 21 lan/0,62 s median 21,4 ms; truoc khi sua vong render: 0 lan trong 0,74 s",
+    "c21": "e2e sizeSpreadPx 0 o Chrome va Edge; Vitest tai hien imageSizes() rong khi dang render (hong khi bo ban sua); loi nguyen nhan: Editor.image_sizes() tra rong khi render dang chay"
+  },
+  "measurements": {
+    "rust_previews_tests_passed": 14,
+    "rust_web_tests_passed": 6,
+    "workspace_tests_passed": 447,
+    "workspace_binaries": 60,
+    "workspace_failed": 0,
+    "workspace_warnings": 0,
+    "wasm_bytes": 1876784,
+    "wasm_bytes_previous": 1827930,
+    "wasm_bindgen_wasm_bytes": 655383,
+    "wasm_cargo_tree_forbidden_lines": 0,
+    "api_flows": {
+      "ingest": "22/22",
+      "auth": "24/24",
+      "autoedit": "22/22",
+      "export": "23/23"
+    },
+    "vitest_passed": 144,
+    "vitest_files": 12,
+    "vitest_consecutive_full_runs_all_pass": 3,
+    "i18n_keys": 264,
+    "playwright_passed": 26,
+    "playwright_failed": 0,
+    "playwright_projects": [
+      "chrome",
+      "edge"
+    ],
+    "playwright_minutes": 15.2,
+    "e2e_editor_test_seconds": {
+      "chrome": 134.8,
+      "edge": 135.8
+    },
+    "masks_requests_in_log": 8,
+    "masks_requests_non_200": 0,
+    "preview_requests_in_log": 48,
+    "preview_requests_non_200": 0,
+    "dist_js_bytes": 371519,
+    "dist_css_bytes": 20284,
+    "npm_runtime_packages": 11,
+    "rust_third_party_packages": 368,
+    "rust_third_party_outside_permissive": 0,
+    "render_full_1800_ms": 220,
+    "render_full_900_ms": 57,
+    "render_no_detail_1800_ms": 56,
+    "render_no_detail_900_ms": 16,
+    "parity_s10_max_levels": 1,
+    "parity_e2e_blocks4": {
+      "mean": 0.704,
+      "p95": 2,
+      "max": 9
+    },
+    "parity_e2e_pixel": {
+      "mean": 4.418,
+      "p95": 13,
+      "max": 63
+    },
+    "server_log_secret_lines": 0,
+    "manifest_lines": 44,
+    "drag_probe": {
+      "chrome": {
+        "size_spread_px": 0,
+        "draws": 20,
+        "seconds": 0.62,
+        "median_gap_ms": 23
+      },
+      "edge": {
+        "size_spread_px": 0,
+        "draws": 21,
+        "seconds": 0.62,
+        "median_gap_ms": 21.4
+      },
+      "before_render_loop_fix": {
+        "draws": 0,
+        "seconds": 0.74
+      }
+    }
+  },
+  "baseline_unchanged": true
+}

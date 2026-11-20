@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>EDP d6c1 spike</title></head>
+<body>
+<pre id="log">đang chạy...</pre>
+<canvas id="cv" width="1800" height="1200"></canvas>
+<script type="module">
+  window.__done = false;
+  window.__error = null;
+  window.__results = null;
+  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+  const T = () => performance.now();
+  const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+  const stats = (a) => (a.length ? { n: a.length, min: +Math.min(...a).toFixed(1), p50: +pct(a, 0.5).toFixed(1), p95: +pct(a, 0.95).toFixed(1), max: +Math.max(...a).toFixed(1) } : { n: 0 });
+
+  // bảng f16 → f32 (65536 giá trị)
+  const table = new Float32Array(65536);
+  for (let h = 0; h < 65536; h++) {
+    const s = (h & 0x8000) ? -1 : 1, e = (h >> 10) & 0x1f, m = h & 0x3ff;
+    table[h] = e === 0 ? s * Math.pow(2, -14) * (m / 1024) : e === 31 ? (m ? NaN : s * Infinity) : s * Math.pow(2, e - 15) * (1 + m / 1024);
+  }
+  function decodeProxy(buf) {
+    const dv = new DataView(buf);
+    const width = dv.getUint32(12, true), height = dv.getUint32(16, true);
+    const u16 = new Uint16Array(buf, 32, width * height * 3);
+    const out = new Float32Array(u16.length);
+    for (let i = 0; i < u16.length; i++) out[i] = table[u16[i]];
+    return { width, height, data: out };
+  }
+  const getBuf = async (name) => (await fetch('assets/' + name)).arrayBuffer();
+
+  (async () => {
+    try {
+      const R = { version: navigator.userAgent, images: [] };
+      let t = T();
+      const { default: init, adapter_info, Editor } = await import('./pkg/edp_wasm.js');
+      R.import_ms = T() - t;
+      t = T();
+      await init();
+      R.wasm_init_ms = T() - t;
+      R.adapter = await adapter_info();
+      const editor = new Editor();
+      t = T();
+      await editor.init();
+      R.device_ms = T() - t;
+      const manifest = await (await fetch('assets/manifest.json')).json();
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const ITER = 20, BUDGET_MS = 25000;
+
+      async function scenario(name, recipe, w, h, scale, evBase) {
+        const render = [], canvas = [];
+        let first = null;
+        const start = T();
+        for (let k = 0; k < ITER; k++) {
+          const r = JSON.parse(JSON.stringify(recipe));
+          r.base.exposure = evBase + 0.02 * (k - ITER / 2); // Recipe khác nhau mỗi lần, như kéo thanh trượt
+          const t0 = T();
+          const px = await editor.render(JSON.stringify(r), scale);
+          const t1 = T();
+          cv.width = w; cv.height = h;
+          ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.length), w, h), 0, 0);
+          const t2 = T();
+          if (k === 0) first = t1 - t0;
+          else { render.push(t1 - t0); canvas.push(t2 - t1); }
+          if (T() - start > BUDGET_MS) break;
+        }
+        return { name, w, h, first_ms: +first.toFixed(1), render: stats(render), canvas: stats(canvas) };
+      }
+      const noDetail = (r) => { const x = JSON.parse(JSON.stringify(r)); x.detail = x.detail || {}; x.detail.clarity = 0; x.detail.sharpen = { ...(x.detail.sharpen || {}), amount: 0 }; x.detail.denoise = { luma: 0, chroma: 0 }; return x; };
+
+      for (const m of manifest) {
+        const i = m.i;
+        const rec = { i, layers: m.layers };
+        const recipe = JSON.parse(await (await fetch(`assets/recipe_${i}.json`)).text());
+        rec.detail = { clarity: recipe.detail?.clarity ?? 0, sharpen: recipe.detail?.sharpen?.amount ?? 0, denoise_luma: recipe.detail?.denoise?.luma ?? 0, denoise_chroma: recipe.detail?.denoise?.chroma ?? 0 };
+        // tải + giải f16 + set_image ở 1800 px
+        t = T(); const b1800 = await getBuf(`p1800_${i}.f16`); rec.fetch_1800_ms = T() - t; rec.proxy_bytes = b1800.byteLength;
+        t = T(); const p1800 = decodeProxy(b1800); rec.f16_to_f32_1800_ms = T() - t;
+        t = T(); editor.set_image(p1800.width, p1800.height, p1800.data); rec.set_image_1800_ms = T() - t;
+        const mb = new Float32Array(await getBuf(`masks_${i}.f32`));
+        const n = m.mask_w * m.mask_h;
+        t = T(); editor.set_masks(m.mask_w, m.mask_h, mb.slice(0, n), mb.slice(n, 2 * n)); rec.set_masks_ms = T() - t;
+        // cân bằng trắng trong trình duyệt so với native
+        t = T(); const wb = JSON.parse(editor.estimate_wb(m.ev)); rec.estimate_wb_ms = T() - t;
+        rec.wb = { browser: { raw_kelvin: wb.raw_kelvin, raw_tint: wb.raw_tint, kelvin: wb.kelvin, tint: wb.tint, neutral_count: wb.neutral_count, reason: wb.reason }, native: m.wb };
+        rec.scenarios = [];
+        rec.scenarios.push(await scenario('full_1800', recipe, m.w1800, m.h1800, m.scale1800, m.ev));
+        rec.scenarios.push(await scenario('nodetail_1800', noDetail(recipe), m.w1800, m.h1800, m.scale1800, m.ev));
+        // chi phí đổi float32 sang RGBA8
+        { const a = [], b = [];
+          const r = JSON.stringify(noDetail(recipe));
+          await editor.render_f32(r, m.scale1800);
+          for (let k = 0; k < 5; k++) { let s = T(); await editor.render_f32(r, m.scale1800); a.push(T() - s); s = T(); await editor.render(r, m.scale1800); b.push(T() - s); }
+          rec.render_f32_vs_rgba8_1800 = { f32: stats(a), rgba8: stats(b) }; }
+        // 900 px
+        const p900 = decodeProxy(await getBuf(`p900_${i}.f16`));
+        t = T(); editor.set_image(p900.width, p900.height, p900.data); rec.set_image_900_ms = T() - t;
+        rec.scenarios.push(await scenario('full_900', recipe, m.w900, m.h900, m.scale900, m.ev));
+        rec.scenarios.push(await scenario('nodetail_900', noDetail(recipe), m.w900, m.h900, m.scale900, m.ev));
+        // độ khớp với tham chiếu CPU (đúng như GET /preview?size=1280 của máy chủ)
+        const p1280 = decodeProxy(await getBuf(`p1280_${i}.f16`));
+        editor.set_image(p1280.width, p1280.height, p1280.data);
+        const px = await editor.render(JSON.stringify(recipe), m.scale1280);
+        const ref = new Uint8Array(await getBuf(`ref1280_${i}.rgb8`));
+        const hist = new Uint32Array(256); let sum = 0, mx = 0, gt1 = 0, gt2 = 0, cnt = ref.length;
+        for (let p = 0, q = 0; p < px.length; p += 4) for (let c = 0; c < 3; c++, q++) {
+          const d = Math.abs(px[p + c] - ref[q]); hist[d]++; sum += d; if (d > mx) mx = d; if (d > 1) gt1++; if (d > 2) gt2++;
+        }
+        let acc = 0, p95 = 0, p99 = 0; for (let d = 0; d < 256; d++) { acc += hist[d]; if (!p95 && acc >= 0.95 * cnt) p95 = d; if (!p99 && acc >= 0.99 * cnt) p99 = d; }
+        rec.parity_1280 = { mean: +(sum / cnt).toFixed(4), p95, p99, max: mx, frac_gt1: +(gt1 / cnt).toFixed(5), frac_gt2: +(gt2 / cnt).toFixed(5) };
+        R.images.push(rec);
+        log(`xong ảnh ${i + 1}`);
+      }
+      window.__results = R;
+      window.__done = true;
+    } catch (e) {
+      window.__error = String(e && e.stack ? e.stack : e);
+      log('LỖI: ' + window.__error);
+    }
+  })();
+</script>
+</body>
+</html>

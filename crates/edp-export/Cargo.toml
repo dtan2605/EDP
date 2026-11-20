@@ -1,0 +1,17 @@
+[package]
+name = "edp-export"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+edp-core = { path = "../edp-core" }
+png = { workspace = true }
+tiff = { workspace = true }
+jpeg-encoder = { workspace = true }
+webp = { workspace = true }
+moxcms = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

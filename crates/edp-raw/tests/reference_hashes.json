@@ -1,0 +1,31 @@
+{
+  "rawpy": "0.28.0",
+  "libraw": "0.22.2",
+  "definition": "SHA-256 của f32 little-endian RGB xen kẽ, ảnh 16-bit chia 65535, rawpy postprocess: use_camera_wb, no_auto_bright, 16-bit, Rec2020, gamma (1,1), AHD, hướng của tệp",
+  "files": [
+    {
+      "ext": "nef",
+      "width": 5600,
+      "height": 3728,
+      "sha256": "60f68732c075a1ff7b65ed28024ed310ac40071e1baa51c0b4fb42c333f4c576"
+    },
+    {
+      "ext": "arw",
+      "width": 4688,
+      "height": 7028,
+      "sha256": "30c5b3b33d5753863642f5f8420117d3424be06d16bde55026707a1b76f13c64"
+    },
+    {
+      "ext": "cr2",
+      "width": 5634,
+      "height": 3752,
+      "sha256": "9fde58990696cad85ffa5ca1ca554a126336b64989b8e550653ea8d14a443621"
+    },
+    {
+      "ext": "cr3",
+      "width": 4180,
+      "height": 6264,
+      "sha256": "494c53ec8a14e01c059cd0efee084eedd6d35cd8d36f4c609ef59176e613e2a1"
+    }
+  ]
+}

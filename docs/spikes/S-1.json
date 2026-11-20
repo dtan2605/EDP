@@ -1,0 +1,50 @@
+{
+  "spike": "S-1",
+  "verdict": "PASS",
+  "date": "2026-11-08",
+  "evidence": [
+    "docs/spikes/S-1-results.md"
+  ],
+  "numbers": {
+    "brands": {
+      "Canon": "ok",
+      "Nikon": "ok",
+      "Sony": "ok"
+    },
+    "files": [
+      {
+        "brand": "Nikon",
+        "model": "Z 30",
+        "file": "DSC_0995.NEF",
+        "status": "ok",
+        "seconds": 1.615,
+        "megapixels": 20.88
+      },
+      {
+        "brand": "Sony",
+        "model": "ILCE-7M4",
+        "file": "KIM09957 BANG LANG TIM.arw",
+        "status": "ok",
+        "seconds": 1.672,
+        "megapixels": 32.95
+      },
+      {
+        "brand": "Canon",
+        "model": "EOS 5D Mark II",
+        "file": "RAW原片 stock suu tam.cr2",
+        "status": "ok",
+        "seconds": 1.514,
+        "megapixels": 21.14
+      },
+      {
+        "brand": "Canon",
+        "model": "EOS RP",
+        "file": "RYN STUDIO - stock concept nữ sinh cấp 3 by Phạm Duy Đức ( nhớ ghi nguồn và không được dùng để thương mại ạ ) IMG_1560_HoangPhucPhoto_HP0848.cr3",
+        "status": "ok",
+        "seconds": 1.462,
+        "megapixels": 26.18
+      }
+    ],
+    "owner_visual_check": "Chủ dự án báo 'Ổn rồi' (2026-11-08, hội thoại); hiểu là xác nhận mắt cho 4 tệp"
+  }
+}

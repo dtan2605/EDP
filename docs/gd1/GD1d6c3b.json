@@ -1,0 +1,90 @@
+{
+  "phase": "GD1d6c3b",
+  "date": "2026-11-19",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS_CONDITIONAL",
+    "c8": "PASS",
+    "c9": "PASS",
+    "c10": "PASS",
+    "c11": "PASS_CONDITIONAL",
+    "c12": "PASS",
+    "c13": "PASS",
+    "c14": "PASS",
+    "c15": "PASS",
+    "c16": "PASS_CONDITIONAL"
+  },
+  "criteria_notes": {
+    "c1": "schema cap nhat nhung khong co cong cu kiem Recipe co net theo schema (chi test Rust)",
+    "c6": "chua co wasm-bindgen-test: khong so tung byte WASM voi native",
+    "c7": "xuat file chi kiem tai duoc JPEG hop le, khong so diem anh voi Editor; chua xuat Recipe chi co vung tu ve khi khong co mo hinh",
+    "c11": "chi mot anh co nguoi, mot net, mot luong chinh (+1,5 EV)",
+    "c15": "cargo test --workspace chay truoc ban sua dispose (chi doi JavaScript, Rust khong doi)",
+    "c16": "chu du an duyet 2026-11-19, nhan xet nguyen van: 'kha on tuy nhien toi muon la khi boi vung nao thi se tu do bat mask theo vat the o do, ngoai ra khi phong to thi khong co thao tac nao giup toi di chuyen qua lai cac vi tri cua anh, toi muon phong to thi khi de chuot phai thi se co the di chuyen qua lai'; hai yeu cau bo sung chua lam (co thong minh, keo chuot phai)"
+  },
+  "measurements": {
+    "cargo_core_lib_passed": 47,
+    "cargo_core_brush_reference_passed": 1,
+    "numpy_max_diff": 3.2782555e-6,
+    "cargo_engine_brush_passed": 5,
+    "engine_de2000_max": {
+      "nvidia_vulkan": 0.100581,
+      "nvidia_dx12": 0.100781,
+      "warp": 0.10058
+    },
+    "engine_level8_max": 1,
+    "cargo_previews_passed": 19,
+    "cargo_workspace_passed": 470,
+    "cargo_workspace_failed": 0,
+    "vitest_passed": 258,
+    "vitest_files": 18,
+    "i18n_keys": 324,
+    "playwright_passed": 36,
+    "playwright_failed": 0,
+    "playwright_flaky": 0,
+    "playwright_projects": ["chrome", "edge"],
+    "playwright_minutes": 31.8,
+    "playwright_first_run": { "passed": 35, "failed": 1, "minutes": 32.1, "failed_test": "d6c1 Editor that (chrome)" },
+    "dist_js_bytes": 399791,
+    "dist_css_bytes": 23503,
+    "wasm_bindgen_wasm_bytes": 695085,
+    "wasm_previous_bytes": 655383,
+    "engine_shader_changed": false,
+    "npm_runtime_packages": 11,
+    "manifest_lines": 39,
+    "manifest_ok": 39,
+    "server_log_lines": 1481,
+    "server_log_secret_lines": 0,
+    "server_log_5xx": 0,
+    "masks_preview_requests_200": 123,
+    "masks_preview_requests_304": 4,
+    "local_edit": {
+      "changed": 29868,
+      "outside_fraction_of_changed": 0.0019,
+      "inside_mean_delta": 37.993,
+      "inside_fraction": 0.0455,
+      "threshold": 0.1
+    },
+    "local_edit_no_person": {
+      "changed": 32057,
+      "outside_fraction_of_changed": 0,
+      "inside_mean_delta": 67.729,
+      "inside_fraction": 0.0479
+    },
+    "parity_e2e_blocks4": { "mean": 0.709, "p95": 2, "max": 9 },
+    "speed_ranges": {
+      "stroke_draws": [85, 95],
+      "stroke_median_gap_ms": [19, 24],
+      "feather_median_gap_ms": [47, 62],
+      "expand_median_gap_ms": [65, 96],
+      "size_spread_px": 0
+    },
+    "idle_probe": { "dom_mutations": 0, "long_tasks": 0, "draws": 0, "resize_latency_ms_max": 0.5 }
+  },
+  "baseline_unchanged": true
+}

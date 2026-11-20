@@ -1,0 +1,116 @@
+{
+  "phase": "GD2e",
+  "date": "2026-11-14",
+  "closure": "GĐ2e đóng 2026-11-14 có điều kiện: tiêu chí 1 đến 7 PASS; tiêu chí 8 FAIL được chủ dự án chấp nhận khai báo; cải thiện phơi sáng chuyển sang GĐ2f.",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS",
+    "c6": "PASS",
+    "c7": "PASS",
+    "c8": "FAIL"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (log task-5-test-workspace.log): 306 test, 0 hỏng; wasm edp_wasm.wasm 1788272 byte, không đổi.",
+    "c2": "edp-auto: 15 test thuần (Task 1) và 3 test tích hợp (Task 2, gồm four_formats_preview_baseline_recipe_and_report_are_written: xuất bốn định dạng cùng lúc) đều đạt.",
+    "c3": "tools/auto/check_outputs.py: bộ 2 ảnh (Task 3 Bước 5) và bộ 42 ảnh (Task 4 Bước 3), 0 kiểm tra hỏng.",
+    "c4": "Thu nhỏ tuyến tính, 42 ảnh: trung bình nhỏ nhất 0.753, trung vị 1.522, lớn nhất 5.776 (ngưỡng thô 10 bậc 8-bit); xấp xỉ, không phải đảm bảo.",
+    "c5": "Tất định: Task 3 Bước 6, hai lần chạy 2 ảnh, 14 tệp giống từng byte (danh sách khác rỗng).",
+    "c6": "42 / 42 ok, 0 lỗi; skin_fraction khớp GĐ2d ở 37 ảnh bổ sung (chênh lớn nhất 4,86e-7) và 5 ảnh cũ (chênh lớn nhất 3,7e-7).",
+    "c7": "Tài liệu cập nhật ở Task 6: docs/architecture/architecture.md (dòng sơ đồ và hàng bảng của edp-auto) và docs/specs/export-spec.md (mục 9). CLAUDE.md không sửa trong Task 6 (ngoài danh sách tệp của Task 6).",
+    "c8": "FAIL, chủ dự án chấp nhận khai báo (2026-11-14). Chủ dự án xem danh sách ngắn (target/review/g2e/shortlist) và nêu 4 ảnh có lỗi phơi sáng rõ trong 11 ảnh trước/sau: x22 cháy sáng; x13 và x14 còn tối; x30 cháy sáng và không ra được vibe truyền thống. Tiêu chí 8 đề xuất 'không ảnh nào hỏng rõ ràng (mất chi tiết)' nên ghi FAIL. Chấp nhận đóng GĐ2e có điều kiện và chuyển sang GĐ2f (xem Phát hiện 5 và 6 của GD2e-results.md). Bảng ghép: target/review/g2e/sheets42; hướng dẫn: docs/gd2/GD2e-huong-dan-duyet-auto-edit.md."
+  },
+  "numbers": {
+    "tests_per_binary": {
+      "edp_analyze lib": 21,
+      "edp_analyze metrics_reference": 1,
+      "edp_analyze real_samples": 1,
+      "edp_analyze wb_estimate": 11,
+      "edp_analyze wb_reference": 1,
+      "edp_auto cli": 4,
+      "edp_auto discover": 2,
+      "edp_auto options": 5,
+      "edp_auto planned": 1,
+      "edp_auto report": 3,
+      "edp_auto session": 3,
+      "edp_core lib": 23,
+      "edp_engine lib": 119,
+      "b1_parity": 5,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "dest_parity": 3,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_export lib": 38,
+      "edp_mask mask": 6,
+      "edp_mask skin_reference": 1,
+      "edp_raw lib": 4,
+      "edp_raw decode": 3,
+      "edp_raw errors": 3,
+      "edp_raw highlight": 3,
+      "edp_raw isolated": 6,
+      "edp_theme lib": 18,
+      "total": 306
+    },
+    "wasm_bytes": 1788272,
+    "wasm_bytes_previous": 1788272,
+    "batch_42": {
+      "images": 42,
+      "ok": 42,
+      "failed": 0,
+      "total_seconds": 1300.3,
+      "seconds_median": 34.10,
+      "seconds_max": 43.72,
+      "per_step_seconds": {
+        "decode": {"median": 14.54, "max": 20.04, "sum": 545.8},
+        "analyze": {"median": 1.40, "max": 1.66, "sum": 55.7},
+        "render": {"median": 12.72, "max": 15.77, "sum": 492.8},
+        "export": {"median": 4.00, "max": 5.06, "sum": 156.4},
+        "preview": {"median": 1.19, "max": 1.36, "sum": 48.6}
+      },
+      "decode_peak_memory_bytes": {"median": 1193230336, "max": 1441992704, "min": 570667008},
+      "files": 211,
+      "output_bytes": 294982518,
+      "output_gb_decimal": 0.295,
+      "output_gib": 0.275,
+      "formats": {"jpeg": 42},
+      "models": {
+        "Canon EOS 5DS R": 1,
+        "Canon EOS 5D Mark II": 1,
+        "Canon EOS 5D Mark IV": 2,
+        "Canon EOS R6": 1,
+        "Canon EOS RP": 1,
+        "Nikon Z 30": 1,
+        "Sony ILCE-7M4": 9,
+        "Sony ILCE-7RM3": 26
+      },
+      "rules": {
+        "protect-skin": {"applied": 8, "not_matched": 34},
+        "already-warm": {"applied": 39, "not_matched": 3}
+      },
+      "resolution_consistency_linear_mean_abs_8bit": {"min": 0.753, "median": 1.522, "max": 5.776, "p99_max": 40.0}
+    },
+    "skin_fraction_vs_gd2d": {
+      "extension_37": {"matched": 37, "max_abs_diff": 4.86e-7, "count_diff_gt_1e-6": 0},
+      "old_5": {"max_abs_diff": 3.7e-7}
+    }
+  },
+  "deviations": [
+    "Chưa có chỉ tiêu hiệu năng (Q-009): chỉ đo và ghi thời gian từng bước.",
+    "Bản xem trước là xấp xỉ của ảnh đầy đủ thu nhỏ: RenderOpts.scale chỉ dùng cho bán kính sharpen; clarity và khử nhiễu không co theo scale. Thăm dò trên một ảnh (+2,17 EV): chênh trung bình 3,55 bậc 8-bit; tiêu chí 3 bậc của spec bản đầu bị thay bằng đo và ghi nhận, kèm ngưỡng thô 10 bậc.",
+    "Chỉ NVIDIA qua Vulkan (ADR-009); không có GPU thì edp-auto thoát mã 2, không tự lùi sang adapter khác; chưa kiểm adapter khác với ảnh nguyên độ phân giải.",
+    "Chưa đo bộ nhớ đỉnh của cả chuỗi (chỉ bộ nhớ đỉnh của tiến trình giải mã từ Job Object); máy có 24 GB RAM.",
+    "Ảnh white (JPG đã tone) không thuộc phạm vi (edp-raw chỉ giải mã RAW); bộ ảnh thật là 42 RAW (5 cũ và 37 bổ sung, không nhãn thẩm mỹ).",
+    "Không có đáp án đúng về thẩm mỹ; mọi tham số chủ đề, cân bằng trắng và ngưỡng da vẫn là đề xuất chưa hiệu chỉnh trên bộ ảnh lớn; chỉ chủ dự án xem ảnh.",
+    "Nguồn gốc và giấy phép của 37 ảnh bổ sung chưa rõ; đầu ra chỉ ở máy này; tài liệu chỉ dùng mã xNN.",
+    "Mọi mặc định (JPEG 92 4:4:4, tile 2048, xem trước 1280, Rebuild(7), giới hạn giải mã 600 giây và 12 GiB, bỏ qua tệp đã có) và ngưỡng là đề xuất của trợ lý; chỉnh được bằng tùy chọn.",
+    "Bước 5 của Task 4 so skin_fraction với GĐ2d theo chênh tuyệt đối ≤ 1e-6 thay cho đến 4 chữ số thập phân, vì summary.csv ghi 6 chữ số: chênh lớn nhất 4,86e-7, 0/37 ảnh khác.",
+    "Tiêu chí 8 FAIL: 4 trong 11 ảnh trước/sau của danh sách ngắn có lỗi phơi sáng (x22, x13, x14, x30) do chuẩn hóa phơi sáng GĐ2a trên ảnh tương phản cao hoặc ngược sáng; chủ dự án chấp nhận khai báo và chuyển sang GĐ2f."
+  ],
+  "pending_owner": []
+}

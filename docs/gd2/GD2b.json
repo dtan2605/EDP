@@ -1,0 +1,88 @@
+{
+  "phase": "GD2b",
+  "date": "2026-11-13",
+  "criteria": {
+    "c1": "PASS",
+    "c2": "PASS",
+    "c3": "PASS",
+    "c4": "PASS",
+    "c5": "PASS"
+  },
+  "criteria_notes": {
+    "c1": "cargo test --workspace (ba biến môi trường): 259 test đạt, 0 hỏng; build wasm32 của edp-wasm và edp-theme: Finished; edp_wasm.wasm = 1788274 byte.",
+    "c2": "metrics_reference (numpy): chênh tối đa clipped_shadows 4,337e-19 (dung sai 1e-12), mean_saturation 5,538e-14 (dung sai 1e-9), mean_hue_warmth 2,876e-12 (dung sai 1e-9). Số từ báo cáo Task 2; test đạt lại trong lần chạy workspace.",
+    "c3": "30 Recipe (5 chủ đề × 6 ảnh) hợp lệ theo recipe.schema.json, 0 kiểm tra hỏng; 0 trường bị kẹp; EV base.exposure khớp EV chuẩn hóa + exposure_offset; bảng quy tắc khớp tham chiếu.",
+    "c4": "PASS có điều kiện khai báo. Chủ dự án duyệt bằng mắt 2026-11-13 (trả lời 'chốt') trên bảng ghép target\\review\\g2b\\contact_<tên>.png theo docs/gd2/GD2b-huong-dan-duyet-theme.md; không chỉnh tham số, version cả 5 chủ đề giữ 1. Điều kiện: biên bản chỉ ghi 'chốt'; chỉ 6 ảnh (5 RAW, 1 JPG nền trắng), chưa đạt cỡ chuẩn khoảng 20 ảnh mỗi chủ đề; bốn chủ đề (trừ studio-pro) thiếu protect-skin; chưa có cân bằng trắng tự động; tham số giữ giá trị đề xuất ban đầu (trừ ngưỡng mean_saturation studio-pro).",
+    "c5": "Task 6 cập nhật docs/specs/themes.md, recipe-theme.md, color-pipeline.md, docs/architecture/architecture.md; kiểm baseline (brd, srs, diagrams) không đổi (xem task-6-report.md)."
+  },
+  "numbers": {
+    "tests_per_binary": {
+      "edp_analyze_lib": 18,
+      "metrics_reference": 1,
+      "edp_analyze_real_samples": 1,
+      "edp_core_lib": 23,
+      "edp_engine_lib": 118,
+      "b1_parity": 4,
+      "b2_parity": 5,
+      "b3_parity": 4,
+      "b3b_parity": 4,
+      "dest_parity": 3,
+      "gamut_parity": 1,
+      "golden": 3,
+      "gpu_parity": 3,
+      "highlight_parity": 1,
+      "edp_export_lib": 38,
+      "edp_raw_lib": 4,
+      "edp_raw_decode": 3,
+      "edp_raw_errors": 3,
+      "edp_raw_highlight": 3,
+      "edp_raw_isolated": 6,
+      "edp_theme_lib": 13,
+      "total": 259
+    },
+    "wasm_bytes_edp_wasm": 1788274,
+    "numpy_max_abs_diff": {
+      "clipped_shadows": 4.337e-19,
+      "mean_saturation": 5.538e-14,
+      "mean_hue_warmth": 2.876e-12
+    },
+    "recipes_checked": 30,
+    "recipes_check_failures": 0,
+    "clamped_fields_total": 0,
+    "analysis_per_image": {
+      "nef": {"mean_luma": 0.14329893181169148, "luma_p05": 0.01103344298245614, "luma_p95": 0.6359649122807017, "clipped_highlights": 0.04955285292765175, "clipped_shadows": 0.0001235342581238504, "mean_saturation": 0.053479550812920364, "mean_hue_warmth": 0.3592677705010087, "exposure_ev": 2.1671099858352583, "limited_by": "Highlights"},
+      "arw": {"mean_luma": 0.16663715084253664, "luma_p05": 0.013154871323529412, "luma_p95": 0.8198529411764706, "clipped_highlights": 0.04979153959491143, "clipped_shadows": 0.0, "mean_saturation": 0.029703988516074337, "mean_hue_warmth": 0.8398704114927364, "exposure_ev": 0.9125371587496606, "limited_by": "Highlights"},
+      "cr2": {"mean_luma": 0.16880316528006944, "luma_p05": 0.07823529411764706, "luma_p95": 0.22941176470588234, "clipped_highlights": 2.838386797187045e-7, "clipped_shadows": 2.838386797187045e-7, "mean_saturation": 0.017341140598534376, "mean_hue_warmth": 0.08247651639928125, "exposure_ev": 0.26868096897493576, "limited_by": "None"},
+      "cr3": {"mean_luma": 0.2239354755141834, "luma_p05": 0.00973706896551724, "luma_p95": 0.6182068965517241, "clipped_highlights": 0.006600029331426791, "clipped_shadows": 0.0, "mean_saturation": 0.012189627919904586, "mean_hue_warmth": 0.6509811927431624, "exposure_ev": 0.346159721652653, "limited_by": "None"},
+      "r6": {"mean_luma": 0.35558347389094463, "luma_p05": 0.00556554203539823, "luma_p95": 0.995575221238938, "clipped_highlights": 0.0, "clipped_shadows": 0.0, "mean_saturation": 0.017017956752992624, "mean_hue_warmth": 0.796620661058971, "exposure_ev": -0.8201789624151877, "limited_by": "Highlights"},
+      "white": {"mean_luma": 0.9091947283879708, "luma_p05": 0.83203125, "luma_p95": 0.96484375, "clipped_highlights": 0.0, "clipped_shadows": 1.6403166204753506e-6, "mean_saturation": 0.002642924314804828, "mean_hue_warmth": 0.00027969931198799924, "exposure_ev": 0.0, "limited_by": "NoDarken"}
+    },
+    "rules_table": {
+      "dreamy-muse/dont-lift-blacks-on-bright": {"applied": 1, "not_matched": 5, "skipped": 0},
+      "dreamy-muse/protect-highlights": {"applied": 2, "not_matched": 4, "skipped": 0},
+      "dreamy-muse/protect-skin": {"applied": 0, "not_matched": 0, "skipped": 6},
+      "elegant/protect-skin": {"applied": 0, "not_matched": 0, "skipped": 6},
+      "elegant/recover-crushed-shadows": {"applied": 0, "not_matched": 6, "skipped": 0},
+      "neutral-muse/already-warm": {"applied": 3, "not_matched": 3, "skipped": 0},
+      "neutral-muse/protect-skin": {"applied": 0, "not_matched": 0, "skipped": 6},
+      "studio-pro/low-saturation-no-boost": {"applied": 4, "not_matched": 2, "skipped": 0},
+      "studio-pro/protect-highlights": {"applied": 2, "not_matched": 4, "skipped": 0},
+      "warm-film/already-warm": {"applied": 3, "not_matched": 3, "skipped": 0},
+      "warm-film/protect-skin": {"applied": 0, "not_matched": 0, "skipped": 6}
+    }
+  },
+  "deviations": [
+    "FR-010 mới đạt một phần: chưa có cân bằng trắng tự động (normalize.wb auto hoạt động như as_shot) và chưa có mask da.",
+    "Quy tắc dùng skin_fraction hoặc dominant_hue bị bỏ qua và ghi lại; bốn chủ đề (trừ studio-pro) mất lớp bảo vệ da.",
+    "Công thức clipped_shadows, mean_saturation, mean_hue_warmth là đề xuất của trợ lý (ngưỡng 2^-10, hue ấm 60°, mẫu mỗi 4 pixel, ngưỡng không màu 1e-3).",
+    "Ngưỡng mean_saturation của studio-pro đổi từ < 0,08 sang < 0,02 (luôn đúng trên 6 ảnh mẫu).",
+    "Tham số thẩm mỹ của 5 chủ đề là đề xuất chưa thử trên ảnh thật; duyệt bằng mắt dự kiến cần ít nhất một lần chỉnh.",
+    "Duyệt trên 6 ảnh (5 RAW và 1 JPG nền trắng), chưa đạt cỡ chuẩn khoảng 20 ảnh mỗi chủ đề.",
+    "Recipe không còn xuất lut và tone.curve khi vắng mặt (trước đây xuất null, không hợp lệ theo schema); kích thước wasm đổi thành 1788274.",
+    "Chrome và Edge không chạy lại (không đổi engine, shader hay golden).",
+    "Số test theo binary khác GD2a-results.md (edp_core 23 so với 17; edp_engine 118 so với 108; edp_export 38 so với 33; có dest_parity 3). Tổng 259 khớp kỳ vọng; chênh theo binary chưa đối chiếu lại với bản ghi cũ.",
+    "Báo cáo Task 3 ghi nhầm rằng tệp mới có kết thúc dòng CRLF. Controller đã kiểm: các tệp mới là LF (0 ký tự CR); themes/*/theme.json kết thúc bằng đúng một ký tự xuống dòng sau khi controller chuẩn hóa.",
+    "Điều kiện duyệt bằng mắt (tiêu chí 4, PASS có điều kiện): biên bản chỉ ghi 'chốt' (không ghi đã xem từng ảnh hay nhận xét từng chủ đề); chỉ 6 ảnh; bốn chủ đề (trừ studio-pro) không có protect-skin; chưa có cân bằng trắng tự động; tham số thẩm mỹ giữ giá trị đề xuất ban đầu (trừ ngưỡng mean_saturation studio-pro)."
+  ],
+  "pending_owner": []
+}

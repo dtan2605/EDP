@@ -1,0 +1,47 @@
+{
+  "spike": "S-2",
+  "verdict": "PASS",
+  "date": "2026-11-08",
+  "evidence": [
+    "docs/spikes/S-2-results.md",
+    "docs/spikes/S-2-native-results.md"
+  ],
+  "numbers": {
+    "browsers": {
+      "chrome": {
+        "max_abs": 5.960464477539063e-08,
+        "max_level8": 0,
+        "max_de2000": 2.5124083611013558e-05,
+        "mean_de2000": 1.2555829585353205e-06
+      },
+      "msedge": {
+        "max_abs": 5.960464477539063e-08,
+        "max_level8": 0,
+        "max_de2000": 2.5124083611013558e-05,
+        "mean_de2000": 1.2555829585353205e-06
+      }
+    },
+    "timing_26mp": {
+      "nvidia_vulkan": {
+        "median_ms": 357.44,
+        "runs_ms": [
+          455.56,
+          357.44,
+          369.04,
+          341.75,
+          321.69
+        ]
+      },
+      "nvidia_d3d12": {
+        "median_ms": 493.76,
+        "runs_ms": [
+          613.21,
+          561.55,
+          493.76,
+          426.86,
+          430.17
+        ]
+      }
+    }
+  }
+}

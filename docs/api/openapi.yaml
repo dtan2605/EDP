@@ -1,0 +1,1188 @@
+openapi: 3.1.0
+info:
+  title: EDP API
+  version: 0.1.0
+  description: |
+    API cho EDP (nháp; GĐ1d5a đã cài phần xác thực, quản trị tài khoản và health; các nhóm khác chưa triển khai).
+    Xem docs/architecture/architecture.md.
+    Xác thực (GĐ1d5a, DEC-017): tài khoản cục bộ do quản trị tạo, cookie phiên `edp_session`
+    (HttpOnly, SameSite=Strict; cờ Secure theo cấu hình). Mọi yêu cầu thay đổi dữ liệu
+    (khác GET, HEAD, OPTIONS) bắt buộc tiêu đề `X-EDP-Request: 1` (chống CSRF).
+    Mọi lỗi dùng `{code, message, request_id}`.
+servers:
+  - url: http://localhost:8080
+    description: Phát triển cục bộ
+security:
+  - cookieAuth: []
+tags:
+  - name: auth
+  - name: admin
+  - name: health
+  - name: images
+  - name: themes
+  - name: recipe
+  - name: masks
+  - name: exports
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Tiến trình còn sống
+      security: []
+      responses:
+        "200": { description: OK }
+  /readyz:
+    get:
+      tags: [health]
+      summary: Sẵn sàng phục vụ (mở được cơ sở dữ liệu, thư mục dữ liệu ghi được, GPU dùng được)
+      description: Có thêm `gpu` {ok, adapter, detail} (kết quả `edp-auto probe` lúc khởi động và mỗi 300 giây; GĐ1d5d).
+      security: []
+      responses:
+        "200": { description: Sẵn sàng }
+        "503":
+          description: Không sẵn sàng; `failed` liệt kê thành phần hỏng (`db`, `data_dir`, `gpu`), không lộ đường dẫn. Thiếu GPU chỉ chặn xuất (503 GPU_UNAVAILABLE); ingest và auto-edit vẫn chạy.
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Đăng nhập (đặt cookie phiên)
+      description: |
+        Mọi thất bại (không có tài khoản, sai mật khẩu, đang khóa tạm, tài khoản bị khóa)
+        trả cùng một lỗi AUTH_INVALID với cùng thông điệp (FR-001). 5 lần sai liên tiếp trong 15 phút
+        thì khóa 15 phút, kể cả khi mật khẩu đúng (FR-002).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Đã đăng nhập; đặt cookie `edp_session`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      summary: Đăng xuất (thu hồi phiên, xóa cookie)
+      responses:
+        "204": { description: Đã đăng xuất }
+  /v1/auth/me:
+    get:
+      tags: [auth]
+      summary: Người dùng hiện tại
+      description: Dùng được cả khi còn mật khẩu tạm (must_change_password).
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/auth/password:
+    post:
+      tags: [auth]
+      summary: Đổi mật khẩu
+      description: |
+        Mật khẩu mới từ 10 đến 128 ký tự (đề xuất của trợ lý). Đổi xong thu hồi các phiên khác
+        của người dùng và bỏ cờ must_change_password. Người còn mật khẩu tạm chỉ gọi được
+        `me`, `logout` và endpoint này (AC-FR-003-04).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, new]
+              properties:
+                current: { type: string }
+                new: { type: string }
+      responses:
+        "204": { description: Đã đổi }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/users:
+    get:
+      tags: [admin]
+      summary: Danh sách tài khoản (chỉ quản trị)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/UserSummary" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin]
+      summary: Tạo tài khoản (chỉ quản trị; không có tự đăng ký, BR-004)
+      description: Mật khẩu do quản trị đặt là mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, temp_password]
+              properties:
+                email: { type: string }
+                temp_password: { type: string }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserSummary" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/users/{id}/lock:
+    post:
+      tags: [admin]
+      summary: Khóa tài khoản (thu hồi mọi phiên, dữ liệu còn)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Đã khóa }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: CANNOT_LOCK_SELF }
+  /v1/admin/users/{id}/unlock:
+    post:
+      tags: [admin]
+      summary: Mở khóa tài khoản
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Đã mở khóa }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/admin/users/{id}/reset-password:
+    post:
+      tags: [admin]
+      summary: Đặt lại mật khẩu tạm (thu hồi mọi phiên, xóa khóa tạm)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [temp_password]
+              properties:
+                temp_password: { type: string }
+      responses:
+        "204": { description: Đã đặt lại }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/users/{id}/quota:
+    put:
+      tags: [admin]
+      summary: Đặt hạn mức RAW gốc riêng của một người dùng (GĐ1d5b)
+      description: |
+        `quota_bytes` là số byte không âm; `null` đưa về mức mặc định `EDP_USER_QUOTA_BYTES` (5 GiB). Quản trị luôn không giới hạn
+        bất kể giá trị này. Không ghi nhật ký hoạt động.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quota_bytes]
+              properties:
+                quota_bytes: { type: [integer, "null"], minimum: 0 }
+      responses:
+        "204": { description: Đã đặt }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/audit:
+    get:
+      tags: [admin]
+      summary: Nhật ký hoạt động (mới nhất trước; giữ 90 ngày, DEC-029)
+      parameters:
+        - { name: from, in: query, description: "YYYY-MM-DDTHH:MM:SSZ, tính cả", schema: { type: string } }
+        - { name: to, in: query, description: "YYYY-MM-DDTHH:MM:SSZ, không tính", schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditEntry" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/images:
+    post:
+      tags: [images]
+      summary: Tải một hoặc nhiều ảnh RAW lên (GĐ1d5b)
+      description: |
+        Các phần `file` của multipart/form-data. Mỗi tệp được xử lý riêng (FR-005): truyền dòng vào thư mục tạm, dừng ngay khi vượt
+        `EDP_MAX_UPLOAD_BYTES` (mặc định 200 MiB) hoặc phần hạn mức còn lại (người dùng thường 5 GiB, quản trị không giới hạn); chỉ nhận
+        đầu tệp họ TIFF (CR2, NEF, ARW, DNG) hoặc CR3; giải mã thật ở job `ingest`. Luôn trả 202 kèm kết quả từng tệp theo thứ tự nhận;
+        tệp lỗi mang `error` (UPLOAD_TOO_LARGE, QUOTA_EXCEEDED, UPLOAD_NOT_RAW, STORAGE_FULL, UPLOAD_ABORTED) và các tệp khác vẫn được nhận.
+        Theo dõi bằng GET /v1/images/{id} hoặc GET /v1/jobs/{job_id}. Lỗi cú pháp multipart: 400 UPLOAD_MALFORMED; không có tệp nào: 422 UPLOAD_EMPTY.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "202":
+          description: Kết quả từng tệp
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [filename]
+                      properties:
+                        filename: { type: string, description: "Tên hiển thị đã làm sạch" }
+                        image: { $ref: "#/components/schemas/Image" }
+                        error:
+                          type: object
+                          properties:
+                            code: { type: string }
+                            message: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    get:
+      tags: [images]
+      summary: Danh sách ảnh của người dùng
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Image" }
+                  next_cursor: { type: [string, "null"] }
+  /v1/images/{imageId}:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [images]
+      summary: Thông tin và trạng thái xử lý
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Image" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [images]
+      summary: Xóa cứng ảnh và mọi dữ liệu dẫn xuất (RAW gốc, proxy, thumbnail, mask, export)
+      description: Hủy giải mã đang chạy của ảnh (nếu có) rồi xóa (FR-032). Ảnh của người khác trả 404.
+      responses:
+        "204": { description: Đã xóa }
+        "404": { $ref: "#/components/responses/Error" }
+        "500":
+          description: DELETE_INCOMPLETE (đã xóa bản ghi nhưng chưa xóa hết tệp)
+  /v1/images/{imageId}/retry:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [images]
+      summary: Thử lại ảnh bị lỗi (FR-007)
+      description: Chỉ ảnh `failed`; ảnh về `queued` với job `ingest` mới, trả ảnh kèm `job_id`.
+      responses:
+        "202":
+          description: Đã đưa về hàng đợi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Image" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: RETRY_NOT_ALLOWED (ảnh không ở trạng thái failed)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/thumbnail:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [images]
+      summary: Thumbnail WebP (cạnh dài 320 px, GĐ1d5b)
+      description: Xem nhanh chưa chỉnh chủ đề (phơi sáng tự động). Có EXIF tối thiểu của bộ mã hóa, không GPS, hãng, model hay thời gian chụp.
+      responses:
+        "200":
+          description: Thumbnail
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: IMAGE_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/preview:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [images]
+      summary: Ảnh xem trước JPEG theo Recipe đã lưu, hoặc ảnh "Trước" (GĐ1d6b)
+      description: |
+        Máy chủ đọc `proxy.f16` (1800 px), thu nhỏ về cạnh dài `size`, render **Recipe đã lưu của revision mới nhất** bằng engine CPU tham chiếu
+        (đầy đủ Recipe kể cả khử nhiễu; có mặt nạ lớp vùng, tính từ mô hình trên proxy với `mask_ev` của revision) rồi mã hóa JPEG 85, sRGB.
+        `base=1`: Recipe rỗng với phơi sáng chuẩn hóa tự động (như thumbnail lúc nhập ảnh) làm ảnh "Trước". **Chậm**: khoảng 9 giây ở 640 px và 37 giây ở 1280 px
+        mỗi lần render (S-9); kết quả đệm ở `images/<id>/cache/` theo khóa `preview-r<revision>-<size>` hoặc `base-<size>`. Số lần render song song giới hạn bởi `EDP_MAX_PREVIEW_JOBS`.
+        Có `ETag` theo khóa đệm; `If-None-Match` khớp thì 304 không thân.
+      parameters:
+        - name: size
+          in: query
+          required: false
+          description: Cạnh dài, 64 đến 1800 px (mặc định 1280). Ảnh nhỏ hơn `size` không bị phóng to.
+          schema: { type: integer, minimum: 64, maximum: 1800, default: 1280 }
+        - name: base
+          in: query
+          required: false
+          description: "`1` để lấy ảnh Trước (không cần Recipe)."
+          schema: { type: string, enum: ["1"] }
+      responses:
+        "200":
+          description: Ảnh xem trước
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: Không đổi (khớp `If-None-Match`) }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: IMAGE_NOT_READY hoặc NO_RECIPE (chưa auto-edit và không có `base=1`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: PREVIEW_SIZE_INVALID
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: MODEL_UNAVAILABLE (Recipe có lớp vùng mà mô hình mặt nạ chưa nạp)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/theme-preview/{themeId}:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+      - name: themeId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [images, themes]
+      summary: Xem trước một chủ đề trên ảnh, không lưu (GĐ1d6b)
+      description: |
+        Chạy auto-edit của chủ đề trên **proxy** (phân tích, luật, mặt nạ da và nền) rồi render theo Recipe sinh ra, JPEG 85 sRGB. **Không ghi cơ sở dữ liệu,
+        không tạo revision, không đổi thumbnail.** Là xấp xỉ của auto-edit thật (giải mã đủ độ phân giải): phân tích trên proxy lệch rất ít (S-9). Chậm (khoảng 9 giây ở 640 px);
+        đệm theo khóa `theme-<id>-v<version>-<size>`; cùng `ETag`, `If-None-Match` và giới hạn song song như `preview`.
+      parameters:
+        - name: size
+          in: query
+          required: false
+          description: Cạnh dài, 64 đến 1800 px (mặc định 640).
+          schema: { type: integer, minimum: 64, maximum: 1800, default: 640 }
+      responses:
+        "200":
+          description: Ảnh xem trước chủ đề
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: Không đổi (khớp `If-None-Match`) }
+        "404":
+          description: Ảnh hoặc chủ đề không có (THEME_NOT_FOUND)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: IMAGE_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: PREVIEW_SIZE_INVALID
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: MODEL_UNAVAILABLE
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/proxy:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [images]
+      summary: Tải proxy linear f16 (cho preview WASM)
+      description: Dữ liệu nhị phân `EDPPROXY` (tiêu đề 32 byte rồi RGB f16), cạnh dài 1800 px; định dạng ở docs/data/data-model.md mục 4.
+      responses:
+        "200":
+          description: Proxy
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "409":
+          description: Ảnh chưa xử lý xong
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/themes:
+    get:
+      tags: [themes]
+      summary: Danh sách chủ đề tone màu
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ThemeSummary" }
+  /v1/themes/personal:
+    post:
+      tags: [themes]
+      summary: Tạo chủ đề cá nhân từ Recipe (UC-008)
+      description: Chỉ lưu phần toàn cục của Recipe. Chủ đề chỉ chủ sở hữu thấy (BR-007).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, recipe]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                recipe: { $ref: "../specs/recipe.schema.json" }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeSummary" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/themes/personal/{themeId}:
+    parameters:
+      - { name: themeId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [themes]
+      summary: Đổi tên hoặc cập nhật chủ đề cá nhân
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                recipe: { $ref: "../specs/recipe.schema.json" }
+      responses:
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeSummary" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [themes]
+      summary: Xóa chủ đề cá nhân
+      responses:
+        "204": { description: Đã xóa }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/images/{imageId}/auto-edit:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [recipe]
+      summary: Tự động edit theo chủ đề (job nền, GĐ1d5c)
+      description: |
+        Tạo job `auto_edit` (giải mã lại RAW, chuẩn hóa phơi sáng và cân bằng trắng, áp chủ đề, lớp da và nền bằng mô hình mặt nạ) và trả 202 kèm
+        `job_id`; theo dõi bằng GET /v1/jobs/{job_id}. Job xong ghi một revision Recipe mới (nhãn `auto`, kèm chủ đề và phiên bản đã dùng, FR-010)
+        và tạo lại thumbnail theo Recipe; `result` của job có `revision`, phân tích, luật đã áp, ghi chú. Ảnh vẫn `ready` suốt job.
+        Mỗi ảnh một job `auto_edit` đang chờ hoặc chạy (409 AUTO_EDIT_IN_PROGRESS). Nếu revision mới nhất là bản chỉnh tay (nhãn `manual` hoặc
+        `restore:N`) và không `force` thì 409 RECIPE_HAS_MANUAL_EDITS kèm `current_revision` (cảnh báo trước khi áp, FR-012); `force: true` thì áp và
+        giữ nguyên mọi revision cũ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [theme_id]
+              properties:
+                theme_id: { type: string }
+                force: { type: boolean, default: false }
+      responses:
+        "202":
+          description: Đã tạo job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id]
+                properties:
+                  job_id: { type: string }
+                  image_id: { type: string }
+                  theme_id: { type: string }
+                  theme_version: { type: integer }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: IMAGE_NOT_READY, AUTO_EDIT_IN_PROGRESS hoặc RECIPE_HAS_MANUAL_EDITS (kèm `current_revision`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: MODEL_UNAVAILABLE (chỉ khi máy chủ chạy không qua `edp-api serve`)
+  /v1/images/{imageId}/recipe:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [recipe]
+      summary: Recipe hiện tại hoặc một revision (GĐ1d5c)
+      description: |
+        Chưa có Recipe thì trả `revision: 0` với Recipe rỗng hợp lệ. `?revision=N` xem revision N (404 REVISION_NOT_FOUND nếu không có;
+        `?revision=0` là bản rỗng).
+      parameters:
+        - { name: revision, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeEnvelope" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [recipe]
+      summary: Lưu Recipe mới (revision `manual`)
+      description: |
+        Gửi kèm `base_revision` (0 nếu chưa có Recipe). Ảnh phải `ready`. Giá trị ngoài khoảng bị **kẹp về biên** và liệt kê trong `clamped`
+        (FR-014 AC-02), rồi kiểm cấu trúc (422 RECIPE_INVALID kèm `detail`). Nếu revision mới nhất khác `base_revision` thì 409 REVISION_CONFLICT
+        kèm `current` (revision và Recipe mới nhất), không ghi đè (FR-016 AC-02). Đúng thì ghi revision `base_revision + 1`.
+        Lớp vùng và mặt nạ được kiểm khi xuất (d5d), không phải ở đây.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [base_revision, recipe]
+              properties:
+                base_revision: { type: integer, minimum: 0 }
+                recipe: { $ref: "../specs/recipe.schema.json" }
+      responses:
+        "200":
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision, recipe]
+                properties:
+                  revision: { type: integer }
+                  recipe: { $ref: "../specs/recipe.schema.json" }
+                  clamped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path: { type: string }
+                        before: { type: number }
+                        after: { type: number }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: REVISION_CONFLICT (kèm `current`) hoặc IMAGE_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/images/{imageId}/recipe/history:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [recipe]
+      summary: Lịch sử revision, mới nhất trước (GĐ1d5c)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    revision: { type: integer }
+                    label: { type: string, description: "`auto`, `manual` hoặc `restore:N`" }
+                    theme_id: { type: [string, "null"] }
+                    theme_version: { type: [integer, "null"] }
+                    created_at: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/images/{imageId}/recipe/restore:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [recipe]
+      summary: Khôi phục một revision cũ (hoàn tác không phá lịch sử, GĐ1d5c)
+      description: Tạo revision MỚI sao chép nội dung revision cũ (nhãn `restore:N`), cùng kiểm xung đột theo `base_revision` (FR-016 AC-01, FR-012 AC-02).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, base_revision]
+              properties:
+                revision: { type: integer, minimum: 1 }
+                base_revision: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Revision mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revision: { type: integer }
+                  recipe: { $ref: "../specs/recipe.schema.json" }
+                  label: { type: string }
+                  restored_from: { type: integer }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: REVISION_CONFLICT (kèm `current`) hoặc IMAGE_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/masks:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [images]
+      summary: Mặt nạ mềm da và người của ảnh cho Editor (GĐ1d6c1)
+      parameters:
+        - { name: force, in: query, required: false, description: "`1`: luôn tính mặt nạ kể cả khi Recipe chưa có lớp (GĐ1d6c3a)", schema: { type: string, enum: ["1"] } }
+      description: |
+        Editor trong trình duyệt cần cùng mặt nạ mà xem trước và xuất file dùng để áp lớp vùng. Máy chủ chạy mô hình mặt nạ trên `proxy.f16` với `mask_ev` của revision mới nhất
+        (`recipe_revision.mask_ev`, không có thì `recipe.base.exposure`; cùng quy tắc với `preview` và xuất file) rồi trả hai mặt phẳng.
+        `204` khi Recipe không có lớp vùng (`layers` rỗng): không cần mặt nạ và không chạy mô hình. **Tham số `force=1` (GĐ1d6c3a):** luôn tính mặt nạ, không trả 204 khi Recipe chưa có lớp
+        (Editor cần mặt nạ để thêm lớp vùng đầu tiên khi người dùng chọn Da, Nền hoặc Người); giá trị khác `1` hoặc vắng thì hành vi như trên. Cùng khóa đệm với không `force`.
+
+        Định dạng `application/octet-stream` (little-endian): đầu 32 byte `EDPMASKS` (8 byte), `version` u32 = 1, `width` u32, `height` u32 (cả hai 256),
+        `count` u32 = 2, `dtype` u32 = 1 (f16), `reserved` u32 = 0; rồi mặt phẳng `skin` (da, p2 + p3) rồi `person` (người, 1 − p0), mỗi mặt phẳng `width × height` giá trị f16 theo hàng,
+        giá trị trong [0, 1]. Mặt nạ `background` không gửi: engine WASM tự lấy `1 − person` (như `edp-theme`).
+        Kết quả đệm ở `images/<id>/cache/masks-ev<mask_ev>.bin` (`mask_ev` làm tròn 6 chữ số), có `ETag` theo khóa đệm; `If-None-Match` khớp thì 304 không thân.
+        Dùng chung semaphore `EDP_MAX_PREVIEW_JOBS` với xem trước; mô hình chạy trên CPU nên lần đầu mất khoảng vài giây.
+      responses:
+        "200":
+          description: "`EDPMASKS`"
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "204": { description: Recipe không có lớp vùng }
+        "304": { description: Không đổi (khớp `If-None-Match`) }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: IMAGE_NOT_READY hoặc NO_RECIPE
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: MODEL_UNAVAILABLE (mô hình mặt nạ chưa nạp)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [masks]
+      summary: "[Không dùng từ GĐ1d6c3b] Sinh mask (tự động hoặc từ nét cọ)"
+      description: |
+        Đề xuất cũ, **không cài đặt**: từ GĐ1d6c3b nét cọ nằm trong Recipe (`layers[].mask.strokes`) và mặt nạ được dựng lại ở phía trước engine, nên không có API, bảng hay tệp mặt nạ do máy chủ lưu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { enum: [skin, background, subject, brush] }
+                brush:
+                  type: object
+                  description: Chỉ khi type = brush; tập nét cọ theo tọa độ chuẩn hóa [0,1].
+      responses:
+        "202":
+          description: Job sinh mask đã nhận
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+  /v1/masks/{maskId}:
+    parameters:
+      - { name: maskId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [masks]
+      summary: Tải mask (ảnh xám 8-bit, kích thước proxy)
+      responses:
+        "200":
+          description: Mask
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [masks]
+      summary: Xóa mask
+      responses:
+        "204": { description: Đã xóa }
+  /v1/exports:
+    post:
+      tags: [exports]
+      summary: Xuất một hoặc nhiều ảnh (GĐ1d5d)
+      description: |
+        Xuất **Recipe revision mới nhất** của 1 đến 100 ảnh (xuất một ảnh là lô một ảnh) bằng một job `export` cho mỗi ảnh (tiến trình con `edp-auto render` trên GPU).
+        Kiểm toàn bộ trước khi tạo gì (tất cả hoặc không). Mỗi gói hết hạn sau `EDP_EXPORT_TTL_SECONDS` (mặc định 7 ngày, FR-031).
+        Một ảnh một tệp (không `cube`) tải thẳng tệp đó; còn lại tải `package.zip` gồm các tệp thành công và `export_report.json`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExportRequest" }
+      responses:
+        "202":
+          description: Gói và các job đã nhận
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [export_id, status, items]
+                properties:
+                  export_id: { type: string }
+                  status: { enum: [running] }
+                  expires_at: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        image_id: { type: string }
+                        job_id: { type: string }
+        "404": { description: Có ảnh không tồn tại hoặc của người khác }
+        "409":
+          description: IMAGE_NOT_READY hoặc NO_RECIPE, kèm `items` [{image_id, code}] liệt kê mọi ảnh vướng; không tạo gì
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: EXPORT_INVALID, EXPORT_INVALID_COLORSPACE (PNG-8, JPEG, WebP chỉ nhận sRGB, Display P3, AdobeRGB) hoặc EXPORT_FORMAT_UNSUPPORTED (`linear_dng`, `dng_xmp_cube`, `mode` khác `exact`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: GPU_UNAVAILABLE (kiểm GPU lúc khởi động và mỗi 300 giây thất bại)
+    get:
+      tags: [exports]
+      summary: Danh sách gói xuất của người dùng, mới nhất trước
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ExportSummary" }
+  /v1/exports/{exportId}:
+    parameters:
+      - { name: exportId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [exports]
+      summary: Trạng thái gói xuất và từng ảnh
+      description: |
+        `status`: `running`, `packing`, `done` (mọi ảnh xong), `partial` (có ảnh lỗi), `failed` (không ảnh nào xuất được), `expired` (đã xóa tệp; giữ `config` và danh sách ảnh để xuất lại).
+        `download_url` chỉ có khi `done` hoặc `partial`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Export" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/batches:
+    post:
+      tags: [recipe]
+      summary: Auto edit hàng loạt (nhiều ảnh, một chủ đề)
+      description: Tạo job auto_edit cho từng ảnh. Theo dõi bằng GET /v1/batches/{batchId}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_ids, theme_id]
+              properties:
+                image_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { type: string }
+                theme_id: { type: string }
+      responses:
+        "202":
+          description: Batch đã nhận
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Batch" }
+        "422": { $ref: "#/components/responses/Error" }
+    get:
+      tags: [recipe]
+      summary: Danh sách batch của người dùng
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Batch" }
+  /v1/batches/{batchId}:
+    parameters:
+      - { name: batchId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [recipe]
+      summary: Trạng thái batch và danh sách ảnh đã chỉnh (cho màn hình Review)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Batch" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/images/{imageId}/commands:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [recipe]
+      summary: Lệnh bằng câu chữ (bộ từ khóa cục bộ, DEC-016)
+      description: |
+        Nhận câu lệnh tiếng Anh hoặc tiếng Việt và trả về danh sách thay đổi đề xuất đối với
+        Recipe. Không tự áp: client hiển thị cho người dùng xác nhận rồi PUT recipe. Cơ chế
+        diễn giải bằng bộ từ khóa cục bộ (DEC-016); hợp đồng có thể đổi khi thiết kế bộ quy tắc ở Phase 3.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, base_revision]
+              properties:
+                text: { type: string, maxLength: 500 }
+                base_revision: { type: integer, minimum: 0 }
+                language: { enum: [en, vi, auto], default: auto }
+      responses:
+        "200":
+          description: Đề xuất thay đổi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  understood: { type: boolean }
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                          description: "Đường dẫn trong Recipe, ví dụ layers[0].adjust.saturation"
+                        from: {}
+                        to: {}
+                        label: { type: string }
+                  suggestions:
+                    type: array
+                    items: { type: string }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/jobs/{jobId}:
+    parameters:
+      - { name: jobId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [exports]
+      summary: Trạng thái job (ingest, mask, export)
+      description: Job `ingest`, `auto_edit` và `export` của ảnh của người dùng (job của người khác trả 404). `result` là số đo; với `export` gồm `export_id`, `image_id`, `elapsed_ms`, `decode_ms`, `mask_ms`, `render_ms`, `export_ms`, `peak_memory_bytes` (tiến trình `edp-auto`), `width`, `height`, `bytes`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/exports/{exportId}/download:
+    parameters:
+      - { name: exportId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [exports]
+      summary: Tải kết quả (cookie phiên, không URL ký; GĐ1d5d)
+      description: |
+        Chỉ người sở hữu đang đăng nhập tải được (người khác 404). Truyền tệp từng khúc với `Content-Disposition: attachment` (`filename` ASCII và `filename*` UTF-8),
+        `Content-Length`, `Cache-Control: private, no-store`.
+      responses:
+        "200":
+          description: Tệp (một tệp xuất hoặc `package.zip`)
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: EXPORT_NOT_READY (chưa xong) hoặc EXPORT_FAILED (không ảnh nào xuất được)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "410":
+          description: EXPORT_EXPIRED (quá hạn hoặc đã dọn; xuất lại bằng cấu hình trong `GET /v1/exports/{id}`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/preview/ws:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    get:
+      tags: [recipe]
+      summary: WebSocket preview dự phòng (khi trình duyệt không có WebGPU; chưa cài, dự kiến d6c)
+      description: |
+        **Đổi đường dẫn ở GĐ1d6b** (trước là `/preview`, trùng với `GET /v1/images/{imageId}/preview` trả JPEG): nay là `/preview/ws`.
+        Nâng cấp lên WebSocket. Client gửi tin nhắn JSON `{ "recipe": {...}, "seq": n }`;
+        server trả khung nhị phân WebP của proxy kèm `seq`. Chỉ khung có `seq` lớn nhất
+        còn hiệu lực được render; khung cũ bị bỏ.
+      responses:
+        "101": { description: Switching Protocols }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: edp_session
+  parameters:
+    ImageId:
+      name: imageId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Lỗi
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            Mã lỗi ổn định, ví dụ RAW_UNSUPPORTED, RAW_DECODE_LIMIT, RECIPE_INVALID_REF,
+            REVISION_CONFLICT, EXPORT_TOO_LARGE, EXPORT_OOM, EXPORT_INVALID_COLORSPACE.
+            Xác thực và quản trị (GĐ1d5a): AUTH_REQUIRED (401), AUTH_INVALID (401),
+            PASSWORD_CHANGE_REQUIRED (403), FORBIDDEN (403), CSRF_HEADER_REQUIRED (403),
+            NOT_FOUND (404), EMAIL_EXISTS (409), CANNOT_LOCK_SELF (409), PASSWORD_TOO_WEAK (422),
+            EMAIL_INVALID (422), BAD_QUERY (422), INTERNAL (500).
+            Ảnh (GĐ1d5b): UPLOAD_TOO_LARGE, QUOTA_EXCEEDED, UPLOAD_NOT_RAW, STORAGE_FULL, UPLOAD_ABORTED (trong kết quả từng tệp khi tải lên),
+            UPLOAD_MALFORMED (400), UPLOAD_EMPTY (422), IMAGE_NOT_READY (409), RETRY_NOT_ALLOWED (409), QUOTA_INVALID (422),
+            DELETE_INCOMPLETE (500); ảnh lỗi ingest mang RAW_UNSUPPORTED, RAW_DECODE_LIMIT hoặc INGEST_IO trong `Image.error`.
+            Chủ đề, auto-edit và Recipe (GĐ1d5c): THEME_NOT_FOUND (404), REVISION_NOT_FOUND (404), MODEL_UNAVAILABLE (503),
+            AUTO_EDIT_IN_PROGRESS (409), RECIPE_HAS_MANUAL_EDITS (409, kèm `current_revision`), REVISION_CONFLICT (409, kèm `current`),
+            RECIPE_INVALID (422, kèm `detail`); job auto-edit lỗi mang AUTO_EDIT_FAILED, RAW_UNSUPPORTED, RAW_DECODE_LIMIT hoặc INGEST_IO trong `Job.error`.
+            Xuất (GĐ1d5d): EXPORT_INVALID (422), EXPORT_INVALID_COLORSPACE (422), EXPORT_FORMAT_UNSUPPORTED (422), NO_RECIPE (409, kèm `items`), IMAGE_NOT_READY (409, kèm `items`),
+            GPU_UNAVAILABLE (503), EXPORT_NOT_READY (409), EXPORT_FAILED (409), EXPORT_EXPIRED (410). Xem trước (GĐ1d6b): PREVIEW_SIZE_INVALID (422), NO_RECIPE (409), THEME_NOT_FOUND (404), MODEL_UNAVAILABLE (503). Mã lỗi của mục xuất (`items[].error.code`): EXPORT_TOO_LARGE, EXPORT_OOM, EXPORT_INVALID_COLORSPACE,
+            EXPORT_RECIPE_INVALID, EXPORT_MASK, EXPORT_RENDER, EXPORT_CUBE, EXPORT_TIMEOUT, EXPORT_IO, RAW_UNSUPPORTED, RAW_DECODE_LIMIT, GPU_UNAVAILABLE, MODEL_UNAVAILABLE, EXPORT_FAILED; thông điệp cố định, không chứa đường dẫn.
+        message: { type: string }
+        request_id: { type: string }
+    Me:
+      type: object
+      required: [id, email, is_admin, must_change_password]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        is_admin: { type: boolean }
+        must_change_password: { type: boolean }
+    UserSummary:
+      type: object
+      required: [id, email, is_admin, must_change_password, created_at]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        is_admin: { type: boolean }
+        must_change_password: { type: boolean }
+        disabled_at: { type: [string, "null"] }
+        created_at: { type: string }
+        quota_bytes: { type: [integer, "null"], description: "Hạn mức RAW gốc riêng; null = mặc định (GĐ1d5b)" }
+    AuditEntry:
+      type: object
+      required: [id, action, created_at]
+      properties:
+        id: { type: integer }
+        user_id: { type: [string, "null"] }
+        action:
+          enum: [login, login_failed, logout, account_create, account_lock, account_unlock, password_reset, password_change, upload, export, delete, account_data_delete]
+        target_id: { type: [string, "null"] }
+        created_at: { type: string }
+    Image:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { enum: [queued, processing, ready, failed] }
+        error: { $ref: "#/components/schemas/Error" }
+        filename: { type: string }
+        make: { type: [string, "null"] }
+        model: { type: [string, "null"] }
+        width: { type: [integer, "null"], description: "Sau khi xoay theo hướng của tệp" }
+        height: { type: [integer, "null"] }
+        size_bytes: { type: integer }
+        created_at: { type: string }
+        job_id: { type: string, description: "Job ingest vừa tạo (chỉ trong phản hồi tải lên và thử lại)" }
+        thumbnail_url: { type: string }
+        revision: { type: integer, description: "Revision Recipe mới nhất; 0 = chưa có (GĐ1d5c)" }
+        theme:
+          type: [object, "null"]
+          description: Chủ đề của revision `auto` gần nhất (GĐ1d5c)
+          properties:
+            id: { type: string }
+            version: { type: integer }
+    ThemeSummary:
+      type: object
+      required: [id, version, name]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        name: { type: object, additionalProperties: { type: string } }
+        preview_url: { type: string }
+    RecipeEnvelope:
+      type: object
+      required: [revision, recipe]
+      properties:
+        revision: { type: integer, description: "0 = chưa có Recipe (Recipe rỗng hợp lệ)" }
+        recipe: { $ref: "../specs/recipe.schema.json" }
+        label: { type: string, description: "`auto`, `manual` hoặc `restore:N`" }
+        theme: { type: [object, "null"], properties: { id: { type: string }, version: { type: integer } } }
+        created_at: { type: string }
+    ExportRequest:
+      type: object
+      required: [image_ids, format]
+      properties:
+        image_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string } }
+        format: { enum: [jpeg, png8, png16, webp, tiff16], description: "`linear_dng` và `dng_xmp_cube` chưa hỗ trợ: 422 EXPORT_FORMAT_UNSUPPORTED (d3, d4)" }
+        mode: { enum: [exact], description: "Chỉ `exact`; `approximate` trả 422 EXPORT_FORMAT_UNSUPPORTED" }
+        color_space: { enum: [srgb, display_p3, adobe_rgb, prophoto, rec2020], default: srgb, description: "jpeg, png8, webp chỉ srgb, display_p3, adobe_rgb" }
+        max_long_edge: { type: integer, minimum: 64, maximum: 65535, description: "Thu nhỏ trong không gian tuyến tính; không phóng to" }
+        quality: { type: integer, minimum: 1, maximum: 100, description: "Chỉ jpeg (mặc định 92) và webp (mặc định 90)" }
+        cube: { type: boolean, default: false, description: "Thêm .cube (phần look đã bake) và ảnh nền .base.tif (TIFF 16-bit sRGB)" }
+        cube_size: { type: integer, minimum: 2, maximum: 65, default: 33 }
+    ExportSummary:
+      type: object
+      properties:
+        id: { type: string }
+        status: { enum: [running, packing, done, partial, failed, expired] }
+        created_at: { type: string }
+        expires_at: { type: string }
+        finished_at: { type: [string, "null"] }
+        file_name: { type: [string, "null"] }
+        size_bytes: { type: [integer, "null"] }
+        image_count: { type: integer }
+        config: { type: object }
+    Export:
+      allOf:
+        - { $ref: "#/components/schemas/ExportSummary" }
+        - type: object
+          properties:
+            progress:
+              type: object
+              properties: { done: { type: integer }, failed: { type: integer }, total: { type: integer } }
+            download_url: { type: string }
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  image_id: { type: string }
+                  filename: { type: string }
+                  recipe_revision: { type: integer, description: "Revision đã đóng băng lúc yêu cầu" }
+                  status: { enum: [queued, running, done, failed] }
+                  error: { type: [object, "null"], description: "{code, message} cố định, không chứa đường dẫn" }
+                  files: { type: [array, "null"], items: { type: object, properties: { name: { type: string }, size_bytes: { type: integer } } } }
+                  report: { type: [object, "null"], description: "Kích thước, lớp vùng, thời gian từng bước, mục `cube`" }
+    Batch:
+      type: object
+      required: [id, status, theme_id, items]
+      properties:
+        id: { type: string }
+        status: { enum: [queued, running, done, partial, failed] }
+        theme_id: { type: string }
+        created_at: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            required: [image_id, status]
+            properties:
+              image_id: { type: string }
+              status: { enum: [queued, running, done, failed] }
+              job_id: { type: string }
+              flags:
+                type: array
+                description: Dấu hiệu cần chú ý (ví dụ clipped_highlights, low_wb_confidence).
+                items: { type: string }
+              error: { $ref: "#/components/schemas/Error" }
+    Job:
+      type: object
+      required: [id, kind, status]
+      properties:
+        id: { type: string }
+        kind: { enum: [ingest, auto_edit, mask, export] }
+        status: { enum: [queued, running, done, failed] }
+        progress: { type: number, minimum: 0, maximum: 1 }
+        error: { $ref: "#/components/schemas/Error" }
+        result:
+          type: object
+          description: |
+            Với export gồm export_id và export_report; với mask gồm mask_id.
+            Với auto_edit (GĐ1d5c): `revision` (revision vừa ghi), `analysis`, `rules` (id, status `applied`, `not_matched` hoặc `skipped`),
+            `clamped`, `notes`, `subject` (lớp da và nền), `elapsed_ms`, `decode_ms`, `peak_memory_bytes`, `thumbnail`.

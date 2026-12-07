@@ -62,7 +62,7 @@ interface I18n {
   t: (key: Key, params?: Params) => string
   /** Khóa bất kỳ (ví dụ `error.<mã>` do máy chủ trả về). */
   tk: (key: string, params?: Params) => string
-  tn: (key: 'library.count' | 'selection.count' | 'delete.body', n: number) => string
+  tn: (key: 'library.count' | 'selection.count' | 'delete.body' | 'library.newNotice' | 'library.batch.photos', n: number) => string
   bytes: (n: number) => string
   date: (iso: string) => string
 }

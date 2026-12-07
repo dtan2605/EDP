@@ -68,7 +68,7 @@ async fn run_auto_edit(st: &AppState, c: Claimed, flag: Arc<AtomicBool>, image: 
     let payload: serde_json::Value = serde_json::from_str(&c.payload_json).unwrap_or_default();
     let theme_id = payload["theme_id"].as_str().unwrap_or("").to_string();
     let now = fmt(st.now());
-    let theme = st.themes.iter().find(|t| t.id == theme_id).cloned();
+    let theme = crate::themes::resolve_theme(st, &image.user_id, &theme_id).await.ok().flatten();
     let (Some(theme), Some(skin)) = (theme, st.skin.clone()) else {
         let (code, msg) = if st.skin.is_none() { ("MODEL_UNAVAILABLE", "Mô hình mặt nạ chưa được nạp") } else { ("THEME_NOT_FOUND", "Chủ đề không còn tồn tại") };
         if let Err(e) = st.store.finish_auto_edit_failed(&c.job_id, code, msg, &now).await {
@@ -83,11 +83,17 @@ async fn run_auto_edit(st: &AppState, c: Claimed, flag: Arc<AtomicBool>, image: 
     let res = tokio::task::spawn_blocking(move || autoedit::process(&cfg, &skin, &theme, &uid, &iid, &stored, &jid, &f2)).await;
     let now = fmt(st.now());
     match res {
-        Ok(Ok(done)) => match st.store.finish_auto_edit_ok(&c.job_id, &c.image_id, &done.recipe_json, done.schema_version, &done.theme_id, done.theme_version, &done.result_json, &now).await {
+        Ok(Ok(mut done)) => {
+            // cắt, xoay và xóa vật thể của Recipe đang có được giữ khi áp lại chủ đề (GĐ1d22)
+            if let Ok(Some(old)) = st.store.latest_revision(&c.image_id).await {
+                done.recipe_json = crate::recipes::carry_user_edits(&done.recipe_json, &old.recipe_json);
+            }
+            match st.store.finish_auto_edit_ok(&c.job_id, &c.image_id, &done.recipe_json, done.schema_version, &done.theme_id, done.theme_version, &done.result_json, &now).await {
             Ok(rev) => tracing::info!(job_id = %c.job_id, image_id = %c.image_id, revision = rev, "auto_edit xong"),
             // thường là ảnh đã bị xóa trong lúc chạy (khóa ngoại): không còn gì để ghi
             Err(e) => tracing::warn!(job_id = %c.job_id, "không ghi được revision auto_edit: {e}"),
-        },
+        }
+        }
         Ok(Err(f)) if f.cancelled => {}
         Ok(Err(f)) => {
             tracing::warn!(job_id = %c.job_id, image_id = %c.image_id, code = f.code, "auto_edit lỗi");
@@ -200,6 +206,8 @@ async fn run_export(st: &AppState, c: Claimed, flag: Arc<AtomicBool>, image: cra
         return;
     };
     let mask_ev = payload["mask_ev"].as_f64();
+    // GĐ1d10d: VRAM 4 GB dùng chung với render GPU, dừng mô hình chạy sẵn trước (lượt đang sinh được chờ tối đa 30 giây)
+    crate::llm::stop_resident(st).await;
     let cfg = st.config.clone();
     let raw = storage::original_path(&cfg, &image.user_id, &image.id, &image.stored_name);
     let item_dir = storage::export_item_dir(&cfg, &image.user_id, &export_id, &image.id);

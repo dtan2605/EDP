@@ -34,6 +34,11 @@ beforeEach(() => {
     // không có localStorage: bỏ qua
   }
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'regions' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'regions')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -53,22 +58,28 @@ const estimate: WbEstimate = { applied: true, clamped: false, reason: 'Applied',
 
 interface FakeEngine extends EditorEngine {
   calls: Array<{ recipe: Recipe; half: boolean }>
-  layerMaskCalls: Array<{ recipe: Recipe; id: string }>
+  layerMaskCalls: Array<{ recipe: Recipe; id: string; fast: boolean }>
+  maskGridCalls: boolean[]
 }
 function fakeEngine(maskValue = 1): FakeEngine {
   const calls: FakeEngine['calls'] = []
   const layerMaskCalls: FakeEngine['layerMaskCalls'] = []
+  const maskGridCalls: FakeEngine['maskGridCalls'] = []
   return {
     calls,
     layerMaskCalls,
+    maskGridCalls,
     setImage: vi.fn(),
     setMasks: vi.fn(),
     setSourceSize: vi.fn(),
-    layerMask: (json, id) => {
-      layerMaskCalls.push({ recipe: JSON.parse(json) as Recipe, id })
+    layerMask: (json, id, fast) => {
+      layerMaskCalls.push({ recipe: JSON.parse(json) as Recipe, id, fast: fast === true })
       return new Float32Array(16).fill(maskValue)
     },
-    maskGrid: () => [4, 4],
+    maskGrid: (fast) => {
+      maskGridCalls.push(fast === true)
+      return [4, 4]
+    },
     render: async (json, half) => {
       calls.push({ recipe: JSON.parse(json) as Recipe, half })
       return new Uint8Array(half ? 4 * 3 * 4 : 8 * 6 * 4)
@@ -91,7 +102,7 @@ function fakeSave() {
   return { api, puts }
 }
 
-const masksOf = (person: number): Masks => ({ width: 4, height: 4, skin: new Float32Array(16).fill(person / 2), person: new Float32Array(16).fill(person) })
+const masksOf = (person: number): Masks => ({ width: 4, height: 4, skin: new Float32Array(16).fill(person / 2), person: new Float32Array(16).fill(person), clothes: new Float32Array(16) })
 
 function mount(opts: { recipe?: Recipe; masks?: Partial<MasksApi>; engine?: FakeEngine } = {}) {
   const engine = opts.engine ?? fakeEngine()
@@ -563,6 +574,26 @@ describe('lớp phủ vùng dùng mặt nạ cuối', () => {
     expect(document.querySelector('.region-overlay')).toBeNull()
     expect(screen.getByRole('button', { name: 'Paint' })).toBeInTheDocument()
   })
+
+  it('đang kéo thanh: lớp phủ và render dựng mặt nạ ở lưới thô (fast); thả thì về lưới đầy đủ', async () => {
+    const engine = fakeEngine(1)
+    const r = addStroke(addArea(plain())!.recipe, 'area:area-1', { mode: 'add', radius: 300, hardness: 50, pts: [5, 5] })
+    mount({ engine, recipe: r })
+    await advance(10)
+    choose('Area 1')
+    await advance(10)
+    const before = engine.layerMaskCalls.length
+    drag('Feather', 20)
+    await advance(10)
+    const during = engine.layerMaskCalls.slice(before)
+    expect(during.length).toBeGreaterThan(0)
+    expect(during.every((c) => c.fast), 'lớp phủ dựng lưới thô khi kéo').toBe(true)
+    expect(engine.maskGridCalls.at(-1), 'maskGrid nhận cờ fast').toBe(true)
+    expect(engine.calls.at(-1)!.half, 'render dùng bản tạm khi kéo').toBe(true)
+    release('Feather')
+    await advance(10)
+    expect(engine.layerMaskCalls.at(-1)!.fast, 'thả thì về lưới đầy đủ').toBe(false)
+  })
 })
 
 describe('tự tải mặt nạ AI chỉ khi cần', () => {
@@ -653,11 +684,11 @@ function binaryProxy(w: number, h: number): ArrayBuffer {
 }
 function binaryMasks(w: number, h: number): ArrayBuffer {
   const n = w * h
-  const buf = new ArrayBuffer(32 + 2 * n * 2)
+  const buf = new ArrayBuffer(32 + 3 * n * 2)
   const dv = new DataView(buf)
   'EDPMASKS'.split('').forEach((c, i) => dv.setUint8(i, c.charCodeAt(0)))
-  ;[1, w, h, 2, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
-  for (let i = 0; i < 2 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
+  ;[2, w, h, 3, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
+  for (let i = 0; i < 3 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
   return buf
 }
 const factoryOf = (engine: EditorEngine): EngineFactory => ({ available: () => true, create: async () => engine })

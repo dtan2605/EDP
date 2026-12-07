@@ -64,6 +64,8 @@ async fn run_serve() -> i32 {
             return 2;
         }
     };
+    // GĐ1d15: LaMa thiếu hoặc sai băm chỉ cảnh báo (không thoát), thao tác lama trả 503
+    let lama = edp_api::heal::load_lama(&config.model_dir);
     let listener = match tokio::net::TcpListener::bind(config.bind).await {
         Ok(l) => l,
         Err(e) => {
@@ -72,7 +74,20 @@ async fn run_serve() -> i32 {
         }
     };
     tracing::info!(bind = %config.bind, cookie_secure = config.cookie_secure, "edp-api khởi động");
-    let state = AppState::new(store, Arc::new(config), system_clock()).with_skin(skin);
+    // GĐ1d23: cảnh báo cấu hình xác thực v2 (không in giá trị khóa).
+    if config.jwt_key.is_none() {
+        tracing::warn!("thiếu EDP_JWT_KEY: các endpoint /v1/auth/token* trả 503 AUTH_NOT_CONFIGURED");
+    }
+    if config.mfa_key.is_none() {
+        tracing::warn!("thiếu EDP_MFA_KEY: các endpoint MFA trả 503 AUTH_NOT_CONFIGURED");
+    }
+    if !config.bind.ip().is_loopback() {
+        tracing::warn!("bind không phải loopback và chưa có TLS: MFA không được ép và endpoint MFA/JWT trả 503 AUTH_INSECURE_TRANSPORT");
+    }
+    if config.rate_limit_disabled {
+        tracing::warn!("EDP_RATE_LIMIT_DISABLED đang bật: KHÔNG dùng cho vận hành thật");
+    }
+    let state = AppState::new(store, Arc::new(config), system_clock()).with_skin(skin).with_lama(lama);
     // GĐ1d5d: kiểm GPU trước khi nghe yêu cầu; thiếu GPU không làm `serve` thoát (ingest và auto-edit vẫn chạy), chỉ `/readyz` và xuất báo 503
     let gpu = gpu::refresh(&state).await;
     if gpu.ok {
@@ -87,14 +102,26 @@ async fn run_serve() -> i32 {
             return 2;
         }
     }
+    // GĐ1d19: lô đang chạy khi tắt máy thì chạy tiếp từ pha còn dở
+    if let Err(e) = edp_api::batch_run::recover(&state).await {
+        eprintln!("không khôi phục được lô: {e}");
+        return 2;
+    }
     queue::spawn_workers(&state);
+    edp_api::batch_run::spawn(state.clone());
     tasks::spawn_purge(state.clone());
     tasks::spawn_export_sweep(state.clone());
+    if state.config.llm_base_url.is_none() {
+        tasks::spawn_llm_idle(state.clone());
+    }
     gpu::spawn_probe_loop(state.clone());
     let shutdown = async {
         let _ = tokio::signal::ctrl_c().await;
     };
-    match axum::serve(listener, router(state)).with_graceful_shutdown(shutdown).await {
+    let served = axum::serve(listener, router(state.clone()).into_make_service_with_connect_info::<std::net::SocketAddr>()).with_graceful_shutdown(shutdown).await;
+    // GĐ1d10d: dừng llama-server chạy sẵn khi tắt; nếu tiến trình thoát bất thường, Job Object (KILL_ON_JOB_CLOSE) vẫn giết nó
+    edp_api::llm::stop_resident(&state).await;
+    match served {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("máy chủ dừng vì lỗi: {e}");

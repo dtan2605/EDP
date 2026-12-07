@@ -34,6 +34,11 @@ beforeEach(() => {
     // không có localStorage: bỏ qua
   }
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'adjust' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'adjust')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()

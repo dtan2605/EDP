@@ -25,6 +25,11 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ putImageData })) as unknown as HTMLCanvasElement['getContext'])
   vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })))
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'adjust' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'adjust')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -105,11 +110,12 @@ const last = (e: FakeEngine) => e.calls[e.calls.length - 1]
 const detailOf = (r: Recipe) => (r as Record<string, unknown>).detail
 
 describe('Editor: nhóm thu gọn', () => {
-  it('sáu nhóm: Basic, Tone, Color mở sẵn; HSL, Color grading, Detail đóng sẵn', () => {
+  // GĐ1d16 mục 3.2: chỉ Cơ bản mở sẵn; các nhóm khác đóng sẵn (trước GĐ1d16 Tông và Màu mở sẵn)
+  it('sáu nhóm (GĐ1d16): chỉ Basic mở sẵn; Tone, Color, HSL, Color grading, Detail đóng sẵn', () => {
     const { container } = mount()
     const titles = [...container.querySelectorAll('details.control-group > summary')].map((s) => s.textContent?.replace('has changes', '').trim())
     expect(titles).toEqual(['Basic', 'Tone', 'Color', 'HSL', 'Color grading', 'Detail'])
-    expect(['basic', 'tone', 'color', 'hsl', 'grade', 'detail'].map((g) => group(container, g).open)).toEqual([true, true, true, false, false, false])
+    expect(['basic', 'tone', 'color', 'hsl', 'grade', 'detail'].map((g) => group(container, g).open)).toEqual([true, false, false, false, false, false])
   })
 
   it('bấm tiêu đề mở hoặc đóng và nhớ lại (localStorage) khi dựng lại Editor', () => {
@@ -117,12 +123,12 @@ describe('Editor: nhóm thu gọn', () => {
     toggle(first.container, 'hsl')
     toggle(first.container, 'tone')
     expect(group(first.container, 'hsl').open).toBe(true)
-    expect(group(first.container, 'tone').open).toBe(false)
-    expect(JSON.parse(window.localStorage.getItem('edp.editor.groups') ?? '{}')).toMatchObject({ hsl: true, tone: false, basic: true })
+    expect(group(first.container, 'tone').open).toBe(true)
+    expect(JSON.parse(window.localStorage.getItem('edp.editor.groups') ?? '{}')).toMatchObject({ hsl: true, tone: true, basic: true })
     first.unmount()
     const second = mount()
     expect(group(second.container, 'hsl').open).toBe(true)
-    expect(group(second.container, 'tone').open).toBe(false)
+    expect(group(second.container, 'tone').open).toBe(true)
   })
 
   it('localStorage hỏng hoặc bị chặn: vẫn dùng được với mặc định', () => {

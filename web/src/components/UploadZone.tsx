@@ -2,11 +2,12 @@ import { Upload } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 
-/** Đuôi RAW gợi ý cho hộp chọn tệp (máy chủ vẫn lọc theo nội dung tệp, không tin đuôi). */
-const ACCEPT = '.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef'
+/** Đuôi gợi ý cho hộp chọn tệp (máy chủ vẫn lọc theo nội dung tệp, không tin đuôi). */
+const ACCEPT = '.png,.jpg,.jpeg,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef'
 
 /**
- * Vùng tải lên: nút "Chọn tệp" là cách chính (luôn dùng được bằng bàn phím); kéo thả là cách thêm (WCAG 2.2: kéo thả không được là cách duy nhất).
+ * Dải tải lên (spec GĐ1d21 mục 2.1): thu gọn thành một dòng, phình lên khi kéo tệp vào. Nút "Upload photos" là cách chính
+ * (luôn dùng được bằng bàn phím); kéo thả là cách thêm (WCAG 2.2: kéo thả không được là cách duy nhất).
  */
 export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const { t } = useI18n()
@@ -17,7 +18,7 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   return (
     <section
       className={`upload-zone${dragging ? ' is-dragging' : ''}`}
-      aria-label={t('library.choose')}
+      aria-label={t('library.upload')}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -32,14 +33,14 @@ export function UploadZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         if (files.length) onFiles(files)
       }}
     >
-      <Upload aria-hidden="true" size={28} className="upload-icon" />
+      <Upload aria-hidden="true" size={20} className="upload-icon" />
       <p className="upload-text">{dragging ? t('library.dropActive') : t('library.drop')}</p>
-      <button type="button" className="button button-primary" aria-describedby={helpId} onClick={() => input.current?.click()}>
-        {t('library.choose')}
-      </button>
       <p id={helpId} className="upload-help">
         {t('library.formats')}
       </p>
+      <button type="button" className="button button-primary" aria-describedby={helpId} onClick={() => input.current?.click()}>
+        {t('library.upload')}
+      </button>
       <input
         ref={input}
         type="file"

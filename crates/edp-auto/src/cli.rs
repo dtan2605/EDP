@@ -18,6 +18,7 @@ pub const USAGE: &str = "dùng: edp-auto <ảnh RAW hoặc thư mục>... --them
   --cube-size N                kích thước LUT 2 đến 65 (mặc định 33; chỉ dùng với --cube)
   --no-skin                    không dùng model tỷ lệ da
   --no-layers                  có model da nhưng không thêm lớp vùng tự động (da, nền) theo chủ đề
+  --no-adapt                   không chỉnh thích ứng theo `target` của chủ đề (GĐ1d17)
   --models <thư mục>           thư mục có selfie_multiclass_256x256.onnx (mặc định: models; chỉ định rõ mà nạp lỗi thì dừng)
   --raw-cli <đường dẫn>        edp-raw-cli.exe (mặc định: biến EDP_RAW_CLI, rồi tệp cạnh edp-auto.exe)
   --highlight <chế độ>         clip, rebuild3 đến rebuild9 (mặc định rebuild7)
@@ -40,6 +41,8 @@ pub struct Cli {
     pub use_skin: bool,
     /// `false` khi `--no-layers`: không thêm lớp vùng tự động (GĐ2g).
     pub use_layers: bool,
+    /// `false` khi `--no-adapt`: không chỉnh thích ứng theo `target` của chủ đề (GĐ1d17).
+    pub use_adapt: bool,
     /// `Some(kích thước LUT)` khi `--cube` (GĐ1d2); `None` là không xuất `.cube`.
     pub cube: Option<usize>,
     /// `None` khi `--no-skin`.
@@ -71,6 +74,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, String> {
     let (mut jq, mut wq) = (DEFAULT_JPEG_QUALITY as u32, DEFAULT_WEBP_QUALITY as u32);
     let (mut preview, mut no_preview) = (None::<u32>, false);
     let (mut with_baseline, mut no_skin, mut no_layers, mut overwrite, mut list_themes) = (false, false, false, false, false);
+    let mut no_adapt = false;
     let (mut models, mut raw_cli, mut tmp) = (None::<PathBuf>, None::<PathBuf>, None::<PathBuf>);
     let (mut cube, mut cube_size) = (false, None::<usize>);
     let mut highlight = HighlightMode::rebuild(7).expect("rebuild7 hợp lệ");
@@ -89,6 +93,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, String> {
             "--with-baseline" => with_baseline = true,
             "--no-skin" => no_skin = true,
             "--no-layers" => no_layers = true,
+            "--no-adapt" => no_adapt = true,
             "--cube" => cube = true,
             "--cube-size" => cube_size = Some(num(&val(&mut it, "--cube-size")?, "--cube-size")?),
             "--models" => models = Some(PathBuf::from(val(&mut it, "--models")?)),
@@ -118,6 +123,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, String> {
             with_baseline,
             use_skin: false,
             use_layers: true,
+            use_adapt: true,
             cube: None,
             models_dir: None,
             models_required: false,
@@ -178,6 +184,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, String> {
         with_baseline,
         use_skin: !no_skin,
         use_layers: !no_layers,
+        use_adapt: !no_adapt,
         cube,
         models_dir,
         models_required,

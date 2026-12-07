@@ -6,6 +6,7 @@ use crate::params::{DN_H_CHROMA_MAX, DN_H_LUMA_MAX, DN_PATCH_R, DN_SEARCH_R};
 use crate::reference::tone;
 use crate::reference::{self, detail, lut::Lut3D, RenderOpts};
 use crate::shader::{self, OpSig, Stage};
+use crate::spatial_gpu::{self, Geo};
 use edp_core::{ImageBuf, LayerMasks, Recipe};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -33,6 +34,9 @@ struct Params {
     layer_temp: [[f32; 4]; 48],
     layer_color: [[f32; 4]; 16],
     layer_hsl: [[f32; 4]; 128],
+    fx_n: [u32; 4],
+    fx_par: [[f32; 4]; 12],
+    fx_color: [[f32; 4]; 12],
 }
 
 #[repr(C)]
@@ -80,6 +84,7 @@ pub struct Renderer {
     pipelines: HashMap<(OpSig, Stage), Pipeline>,
     blur: Option<Pipeline>,
     nlm: Option<Pipeline>,
+    spatial: Option<spatial_gpu::SpatialPipelines>,
 }
 
 fn bge(binding: u32, v: &wgpu::TextureView) -> wgpu::BindGroupEntry<'_> {
@@ -101,7 +106,7 @@ fn align_up(v: u32, a: u32) -> u32 {
 
 impl Renderer {
     pub async fn new(selector: &AdapterSelector) -> Result<Renderer, String> {
-        Ok(Renderer { gpu: Gpu::request(selector).await?, pipelines: HashMap::new(), blur: None, nlm: None })
+        Ok(Renderer { gpu: Gpu::request(selector).await?, pipelines: HashMap::new(), blur: None, nlm: None, spatial: None })
     }
 
     pub fn upload(&self, image: &ImageBuf) -> Result<GpuImage, String> {
@@ -148,10 +153,10 @@ impl Renderer {
         wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2Array, multisampled: false }
     }
 
-    /// Tải các mặt nạ của lớp vùng lên một texture mảng (mỗi lớp một mặt phẳng; khác kích thước thì phóng về kích thước lớn nhất bằng lấy mẫu song tuyến tính trên CPU).
-    fn mask_view(&self, layers: &[reference::layers::PreparedLayer]) -> wgpu::TextureView {
-        let (mw, mh) = layers.iter().fold((1u32, 1u32), |a, l| (a.0.max(l.mask.width), a.1.max(l.mask.height)));
-        let n = layers.len().max(1) as u32;
+    /// Tải các mặt nạ (lớp vùng rồi hiệu ứng, mỗi mặt nạ một mặt phẳng; khác kích thước thì phóng về kích thước lớn nhất bằng lấy mẫu song tuyến tính trên CPU).
+    fn mask_view(&self, masks: &[&edp_core::Mask]) -> wgpu::TextureView {
+        let (mw, mh) = masks.iter().fold((1u32, 1u32), |a, m| (a.0.max(m.width), a.1.max(m.height)));
+        let n = masks.len().max(1) as u32;
         let texture = self.gpu.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("edp-masks"),
             size: wgpu::Extent3d { width: mw, height: mh, depth_or_array_layers: n },
@@ -162,14 +167,14 @@ impl Renderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        for (i, l) in layers.iter().enumerate() {
-            let data: Vec<f32> = if l.mask.width == mw && l.mask.height == mh {
-                l.mask.data.clone()
+        for (i, m) in masks.iter().enumerate() {
+            let data: Vec<f32> = if m.width == mw && m.height == mh {
+                m.data.clone()
             } else {
                 let mut d = Vec::with_capacity(mw as usize * mh as usize);
                 for y in 0..mh {
                     for x in 0..mw {
-                        d.push(l.mask.sample((x as f64 + 0.5) / mw as f64, (y as f64 + 0.5) / mh as f64) as f32);
+                        d.push(m.sample((x as f64 + 0.5) / mw as f64, (y as f64 + 0.5) / mh as f64) as f32);
                     }
                 }
                 d
@@ -347,8 +352,47 @@ impl Renderer {
     }
 
     /// Như `dispatch_with` kèm mặt nạ cho lớp vùng (GĐ2g, spec mục 3.3). Recipe có lớp bật mà thiếu mặt nạ thì lỗi `LAYER_MASK_MISSING`.
+    /// Có hiệu ứng lọc không gian (GĐ1d10b) thì render vùng mở rộng rồi chạy chuỗi hiệu ứng và cắt về vùng yêu cầu; không có thì đi đường cũ.
     #[allow(clippy::too_many_arguments)]
     pub fn dispatch_with_masks(&mut self, recipe: &Recipe, lut: Option<&Lut3D>, src: &GpuImage, x: u32, y: u32, w: u32, h: u32, opts: RenderOpts, masks: &LayerMasks) -> Result<GpuOutput, String> {
+        if w == 0 || h == 0 || x + w > src.width || y + h > src.height {
+            return Err(format!("vùng ({x},{y},{w},{h}) không hợp lệ với ảnh {}x{}", src.width, src.height));
+        }
+        let prep = reference::prepare_with_masks(recipe, lut, masks)?;
+        if prep.spatial.is_empty() {
+            return self.dispatch_inner(recipe, lut, src, x, y, w, h, opts, masks);
+        }
+        // halo của hiệu ứng không gian: tổng (spec mục 2.4), cạnh dài của ảnh đầy đủ; vùng mở rộng cắt theo biên ảnh
+        let halo = reference::spatial::spatial_halo(&prep.spatial, src.width.max(src.height) as f64);
+        let (ex0, ey0) = (x.saturating_sub(halo), y.saturating_sub(halo));
+        let (ex1, ey1) = ((x + w + halo).min(src.width), (y + h + halo).min(src.height));
+        let base = self.dispatch_inner(recipe, lut, src, ex0, ey0, ex1 - ex0, ey1 - ey0, opts, masks)?;
+        if self.spatial.is_none() {
+            self.spatial = Some(spatial_gpu::SpatialPipelines::new(&self.gpu.device));
+        }
+        let sp_masks: Vec<&edp_core::Mask> = prep.spatial.iter().map(|f| f.mask).collect();
+        let sp_view = self.mask_view(&sp_masks);
+        let out = self.gpu.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("edp-spatial-out"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba16Float,
+            usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let ctx = spatial_gpu::Ctx { device: &self.gpu.device, queue: &self.gpu.queue, pipes: self.spatial.as_ref().expect("spatial pipelines") };
+        let geo = Geo { origin: (ex0, ey0), size: (ex1 - ex0, ey1 - ey0), full: (src.width, src.height), cofs: (x - ex0, y - ey0), wh: (w, h) };
+        let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("edp-spatial-enc") });
+        spatial_gpu::encode_chain(&ctx, &mut enc, &base.texture, &prep.spatial, &sp_view, geo, &out);
+        self.gpu.queue.submit([enc.finish()]);
+        Ok(GpuOutput { texture: out, width: w, height: h })
+    }
+
+    /// Đường render cũ (không có hiệu ứng không gian): chuẩn bị, lượt clarity/sharpen/khử nhiễu và lượt hợp nhất.
+    #[allow(clippy::too_many_arguments)]
+    fn dispatch_inner(&mut self, recipe: &Recipe, lut: Option<&Lut3D>, src: &GpuImage, x: u32, y: u32, w: u32, h: u32, opts: RenderOpts, masks: &LayerMasks) -> Result<GpuOutput, String> {
         if w == 0 || h == 0 || x + w > src.width || y + h > src.height {
             return Err(format!("vùng ({x},{y},{w},{h}) không hợp lệ với ảnh {}x{}", src.width, src.height));
         }
@@ -367,7 +411,7 @@ impl Renderer {
             clarity: prep.clarity.is_some(),
             sharpen: prep.sharpen.is_some(),
             denoise: prep.denoise.is_some(),
-            layers: !prep.layers.is_empty(),
+            layers: !prep.layers.is_empty() || !prep.fx.is_empty(),
             output: opts.output,
         };
         // halo: tổng bán kính nhân của các phép lân cận; vùng tính mở rộng theo halo (cắt theo biên ảnh)
@@ -436,6 +480,13 @@ impl Renderer {
                 }
             }
         }
+        // hiệu ứng (GĐ1d10a): mặt nạ nối sau các lớp vùng; `fx_par.w` là chỉ số mặt nạ trong mảng
+        let mut fx_par = [[0.0f32; 4]; 12];
+        let mut fx_color = [[0.0f32; 4]; 12];
+        for (k, f) in prep.fx.iter().enumerate() {
+            fx_par[k] = [f.kind as f32, f.a as f32, f.grain_n as f32, (prep.layers.len() + k) as f32];
+            fx_color[k] = [f.color[0] as f32, f.color[1] as f32, f.color[2] as f32, f.follow as f32];
+        }
         let mut params = Params {
             region: [x, y, w, h],
             exposure: prep.exposure_ev as f32,
@@ -457,10 +508,15 @@ impl Renderer {
             layer_temp,
             layer_color,
             layer_hsl,
+            fx_n: [prep.fx.len() as u32, 0, 0, 0],
+            fx_par,
+            fx_color,
         };
         params.rect = [ex0, ey0, ew, eh];
         params.rect0 = [dx0, dy0, dw, dh];
-        let mask_view = if sig.layers { Some(self.mask_view(&prep.layers)) } else { None };
+        let mut mask_refs: Vec<&edp_core::Mask> = prep.layers.iter().map(|l| l.mask).collect();
+        mask_refs.extend(prep.fx.iter().map(|f| f.mask));
+        let mask_view = if sig.layers { Some(self.mask_view(&mask_refs)) } else { None };
         let mask_ref = mask_view.as_ref();
         let curve_buf = self.storage_buffer("edp-curve", &curve_f32);
         let lut_buf = self.storage_buffer("edp-lut", &lut_f32);

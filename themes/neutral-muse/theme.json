@@ -1,29 +1,33 @@
 {
   "id": "neutral-muse",
-  "version": 3,
+  "version": 5,
   "name": { "en": "Neutral Muse", "vi": "Thơ neutral" },
   "base_recipe": {
     "version": 1,
-    "tone": { "contrast": 6, "highlights": -10, "shadows": 12, "whites": 6, "blacks": 0 },
+    "tone": { "contrast": 10, "highlights": -10, "shadows": 12, "whites": 8, "blacks": -2 },
     "color": {
-      "vibrance": 8,
-      "saturation": -4,
+      "vibrance": 12,
+      "saturation": -6,
       "hsl": {
-        "orange": { "sat": -6, "lum": 5 },
-        "green": { "sat": -12, "lum": 3 },
-        "blue": { "sat": -8 }
+        "orange": { "hue": -2, "sat": -4, "lum": 8 },
+        "yellow": { "sat": -10 },
+        "green": { "hue": 8, "sat": -18, "lum": 3 },
+        "aqua": { "hue": -10, "sat": -8 },
+        "blue": { "sat": -14, "lum": -4 }
       },
       "grade": {
-        "shadows": { "hue": 220, "sat": 3 },
-        "highlights": { "hue": 50, "sat": 4 },
-        "blending": 50,
-        "balance": 0
+        "shadows": { "hue": 195, "sat": 10 },
+        "midtones": { "hue": 35, "sat": 3 },
+        "highlights": { "hue": 48, "sat": 10 },
+        "blending": 55,
+        "balance": -8
       }
     },
-    "detail": { "sharpen": { "amount": 55, "radius": 0.9, "masking": 30 }, "clarity": 8, "denoise": { "luma": 15, "chroma": 25 } }
+    "detail": { "sharpen": { "amount": 65, "radius": 0.9, "masking": 25 }, "clarity": 14, "denoise": { "luma": 14, "chroma": 24 } }
   },
-  "normalize": { "exposure": "auto", "exposure_offset": 0.2, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
-  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.28, "skin_ev_range": [0, 1.5], "background_ev": -0.3, "skin_wb": "skin_only" },
+  "normalize": { "exposure": "auto", "exposure_offset": 0.25, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
+  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.30, "skin_ev_range": [0, 1.5], "background_ev": -0.3, "skin_wb": "skin_only" },
+  "target": {"l_median": [0.537, 0.5787], "l_spread": [0.5505, 0.7053], "chroma_mean": [0.03202, 0.05976], "warmth": [0.01582, 0.04621], "clip_hi_max": 0.1127, "noise": {"sigma_lo": 0.003979, "sigma_hi": 0.008223, "denoise_luma_max": 36, "denoise_chroma_max": 50, "sharpen_min": 30}},
   "rules": [
     { "id": "protect-skin", "when": { "metric": "skin_fraction", "op": ">", "value": 0.05 }, "then": { "clamp": { "path": "color.hsl.orange.sat", "min": -10, "max": 5 } } },
     { "id": "already-warm", "when": { "metric": "mean_hue_warmth", "op": ">", "value": 0.6 }, "then": { "set": { "path": "color.grade.highlights.sat", "value": 0 } } },

@@ -134,7 +134,10 @@ fn soft_masks_follow_softmax_of_the_logits() {
     assert!(m.skin.data[1] < 1e-6 && m.person.data[1] < 1e-6);
     assert!(m.skin.data[2] < 1e-6 && m.person.data[2] > 0.999, "quần áo là người nhưng không phải da");
     assert!((m.skin.data[3] - 1.0 / 3.0).abs() < 1e-6 && (m.person.data[3] - 5.0 / 6.0).abs() < 1e-6, "đều nhau: p = 1/6 mỗi lớp");
-    assert!(m.skin.data.iter().chain(m.person.data.iter()).all(|v| (0.0..=1.0).contains(v)));
+    // GĐ1d9a: quần áo = p(lớp 4)
+    assert!(m.clothes.data[2] > 0.99 && m.clothes.data[0] < 1e-6 && m.clothes.data[1] < 1e-6, "lớp 4 → clothes ≈ 1, lớp khác ≈ 0");
+    assert!((m.clothes.data[3] - 1.0 / 6.0).abs() < 1e-6, "đều nhau: p = 1/6");
+    assert!(m.skin.data.iter().chain(m.person.data.iter()).chain(m.clothes.data.iter()).all(|v| (0.0..=1.0).contains(v)));
     // giá trị logit lớn không tràn số (trừ giá trị lớn nhất)
     let mut big = vec![0.0f32; n * CLASSES];
     big[0] = 1.0e4;

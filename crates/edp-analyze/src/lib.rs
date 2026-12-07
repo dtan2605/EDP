@@ -7,6 +7,9 @@ use edp_core::ImageBuf;
 
 mod wb;
 
+mod output;
+pub use output::{noise_sigma, oklab_srgb_linear, output_metrics, OutputMetrics};
+
 pub mod subject;
 pub use subject::{person_fraction, skin_luma, SkinLuma, SKIN_MASK_THRESHOLD, SKIN_MIN_FRACTION};
 

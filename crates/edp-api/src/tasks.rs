@@ -5,11 +5,13 @@ use crate::store::Store;
 use std::time::Duration;
 use time::OffsetDateTime;
 
-/// Trả (số phiên đã xóa, số dòng nhật ký đã xóa).
-pub async fn purge(store: &Store, now: OffsetDateTime, idle_seconds: i64, retention_days: i64) -> Result<(u64, u64), sqlx::Error> {
+/// Trả (số phiên đã xóa, số dòng nhật ký đã xóa, số bản ghi xác thực tạm đã xóa).
+pub async fn purge(store: &Store, now: OffsetDateTime, idle_seconds: i64, retention_days: i64) -> Result<(u64, u64, u64), sqlx::Error> {
     let sessions = store.purge_sessions(&fmt(now - time::Duration::seconds(idle_seconds))).await?;
     let audit = store.purge_audit(&fmt(now - time::Duration::days(retention_days))).await?;
-    Ok((sessions, audit))
+    // GĐ1d23: vé MFA, refresh token và lời mời hết hạn quá 30 ngày (plan Task 5.5).
+    let auth = store.purge_auth(&fmt(now - time::Duration::days(30))).await?;
+    Ok((sessions, audit, auth))
 }
 
 /// Chạy một lần ngay khi khởi động rồi mỗi giờ.
@@ -19,9 +21,20 @@ pub fn spawn_purge(st: AppState) -> tokio::task::JoinHandle<()> {
         loop {
             tick.tick().await;
             match purge(&st.store, st.now(), st.config.session_idle_seconds, st.config.audit_retention_days).await {
-                Ok((s, a)) => tracing::info!(sessions = s, audit = a, "dọn dẹp định kỳ"),
+                Ok((s, a, auth)) => tracing::info!(sessions = s, audit = a, auth = auth, "dọn dẹp định kỳ"),
                 Err(e) => tracing::error!("dọn dẹp định kỳ lỗi: {e}"),
             }
+        }
+    })
+}
+
+/// Dừng mô hình chạy sẵn khi rỗi (GĐ1d10d), mỗi 15 giây. Gọi khi chế độ không phải `EDP_LLM_BASE_URL` (xem `main`).
+pub fn spawn_llm_idle(st: AppState) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(15));
+        loop {
+            tick.tick().await;
+            crate::llm::stop_if_idle(&st).await;
         }
     })
 }

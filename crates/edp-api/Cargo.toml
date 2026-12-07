@@ -23,7 +23,12 @@ edp-analyze = { path = "../edp-analyze" }
 edp-engine = { path = "../edp-engine" }
 edp-theme = { path = "../edp-theme" }
 edp-mask = { path = "../edp-mask" }
+edp-inpaint = { path = "../edp-inpaint" }
 half = { workspace = true }
+base64 = "=0.22.1"
+png = { workspace = true }
+jpeg-decoder = { workspace = true }
+moxcms = { workspace = true }
 sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "sqlite"] }
 argon2 = "=0.6.0"
 tracing = "=0.1.44"
@@ -38,6 +43,11 @@ sha2 = { workspace = true }
 zip = { version = "=9.5.1", default-features = false }
 tokio-stream = { version = "=0.1.19", default-features = false }
 tower-http = { version = "=0.7.1", default-features = false, features = ["fs"] }
+# GĐ1d23 (CR-008): JWT, TOTP, mã hóa secret, SMTP. Giấy phép MIT / Apache-2.0 OR MIT (NFR-016).
+jsonwebtoken = { version = "=12.0.0", default-features = false, features = ["rust_crypto"] }
+totp-rs = { version = "=6.0.0", features = ["otpauth", "gen_secret"] }
+chacha20poly1305 = "=0.11.0"
+lettre = { version = "=0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
 
 [dev-dependencies]
 tower = { version = "=0.5.3", features = ["util"] }

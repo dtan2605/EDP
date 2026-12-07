@@ -5,6 +5,7 @@ pub mod params;
 pub mod reference;
 pub mod render;
 pub mod shader;
+mod spatial_gpu;
 pub mod testutil;
 
 pub use render::{GpuImage, GpuOutput, Renderer};

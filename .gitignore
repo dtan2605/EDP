@@ -55,6 +55,7 @@
 # ---------- Thư mục build và sinh ra (nặng, tạo lại được) ----------
 /target/
 **/*.rs.bk
+/node_modules/
 web/node_modules/
 web/dist/
 web/test-results/
@@ -72,14 +73,20 @@ __pycache__/
 # Dữ liệu so sánh GPU của spike S-2 (khoảng 96 MB)
 /spikes/s2_gpu_parity/data/
 
-# ---------- Mô hình và trọng số ----------
-# Mô hình mặt nạ da/người (15,7 MB, Apache 2.0, ghim SHA-256 ở models/MODEL.md)
-# và các bản trung gian. Tái tạo bằng tools/mask/convert_tflite_to_onnx.py.
-# Muốn đẩy luôn mô hình lên: xóa dòng /models/*.onnx bên dưới.
-/models/*.onnx
+# ---------- Mô hình, checkpoint và runtime AI ----------
+# Không đưa trọng số/mô hình cục bộ vào Git. Tài liệu MODEL.md vẫn được theo dõi
+# để ghi nguồn, checksum và hướng dẫn tải lại.
+/models/**
+!/models/
+!/models/MODEL.md
+*.onnx
 *.tflite
-# Mô hình ngôn ngữ cục bộ cho CR-002 (nếu đặt trong dự án)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
 *.gguf
+*.bin
 
 # ---------- Cục bộ của công cụ và hệ điều hành ----------
 .claude/scheduled_tasks.lock
@@ -92,3 +99,6 @@ desktop.ini
 *.log
 *.err
 *.tmp
+
+# ---------- GĐ1d15: mô hình vá ảnh lớn (208 MB), tải theo models/MODEL.md ----------
+models/lama_fp32.onnx

@@ -6,12 +6,12 @@ use crate::report::{build_report, OutputInfo, PreviewInfo, Status, SummaryRow, T
 use edp_core::{ImageBuf, LayerMasks, Recipe};
 use edp_engine::bake::bake_lut;
 use edp_engine::gpu::AdapterSelector;
-use edp_engine::reference::RenderOpts;
+use edp_engine::reference::{render_for_measure, shrink_for_measure, RenderOpts, MEASURE_LONG_EDGE};
 use edp_engine::Renderer;
 use edp_export::{export, resize_linear, Chroma, ColorSpace, ExportMeta, ExportOptions, Format, Gps};
 use edp_mask::SkinModel;
 use edp_raw::{decode_isolated, DecodeOptions, HighlightMode, Limits, RawInfo};
-use edp_theme::{auto_edit, auto_edit_with_skin, auto_edit_with_subject, Theme, ThemeResult};
+use edp_theme::{adapt, auto_edit, auto_edit_adaptive, auto_edit_with_skin, auto_edit_with_subject, AdaptReport, Theme, ThemeResult};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -69,6 +69,8 @@ pub struct Job {
     pub use_skin: bool,
     /// Thêm lớp vùng tự động theo `theme.subject` khi có model da (GĐ2g).
     pub use_layers: bool,
+    /// Chỉnh thích ứng theo `target` của chủ đề (GĐ1d17); `false` là `--no-adapt`.
+    pub use_adapt: bool,
     /// `Some(kích thước LUT)`: xuất thêm `.cube` và ảnh nền `.base.tif` (GĐ1d2).
     pub cube: Option<usize>,
     pub highlight: HighlightMode,
@@ -100,6 +102,8 @@ struct State {
     source: Option<RawInfo>,
     peak: Option<u64>,
     theme_result: Option<ThemeResult>,
+    /// Báo cáo chỉnh thích ứng; `None` khi `--no-adapt` hoặc ảnh lỗi trước bước phân tích.
+    adapt: Option<AdaptReport>,
     outputs: Vec<OutputInfo>,
     preview: Option<PreviewInfo>,
     baseline: Option<PreviewInfo>,
@@ -217,10 +221,21 @@ impl Session {
         let image = read.map_err(|d| fail("AUTO_IO", d))?;
         st.timings.decode = t.elapsed().as_secs_f64();
         let info = iso.info;
-        // 2. phân tích và chủ đề (tỷ lệ da nếu có model)
+        // 2. phân tích và chủ đề (tỷ lệ da nếu có model), rồi chỉnh thích ứng theo `target` (GĐ1d17) đo trên bản thu nhỏ bằng engine CPU
         let t = Instant::now();
+        let small = shrink_for_measure(&image, MEASURE_LONG_EDGE);
+        let long = image.width.max(image.height);
+        let mut measure = |r: &Recipe, m: &LayerMasks| render_for_measure(r, &small, long, m);
         let use_model = job.use_skin && self.skin.is_some();
-        let mut tr = if use_model && job.use_layers {
+        let mut adapt_report: Option<AdaptReport> = None;
+        let mut tr = if use_model && job.use_layers && job.use_adapt {
+            let m = self.skin.as_ref().expect("đã kiểm có model");
+            auto_edit_adaptive(&image, &job.theme, |i, ev| m.estimate_masks(i, ev).map(|(e, masks)| (e.skin_fraction, masks)).map_err(|e| e.to_string()), &mut measure)
+                .map(|(t, r)| {
+                    adapt_report = Some(r);
+                    t
+                })
+        } else if use_model && job.use_layers {
             let m = self.skin.as_ref().expect("đã kiểm có model");
             auto_edit_with_subject(&image, &job.theme, |i, ev| m.estimate_masks(i, ev).map(|(e, masks)| (e.skin_fraction, masks)).map_err(|e| e.to_string()))
         } else if use_model {
@@ -230,6 +245,10 @@ impl Session {
             auto_edit(&image, &job.theme)
         }
         .map_err(|e| fail("AUTO_ANALYZE", e))?;
+        // các nhánh không có mặt nạ da/nền: chỉnh thích ứng ở đây (không có lớp `subject` để áp lại)
+        if job.use_adapt && adapt_report.is_none() {
+            adapt_report = Some(adapt(&mut tr, &job.theme, &image, None, &mut measure).map_err(|e| fail("AUTO_ANALYZE", e))?);
+        }
         if job.use_skin && !use_model {
             if let Some(n) = &self.skin_note {
                 tr.notes.push(n.clone());
@@ -240,6 +259,7 @@ impl Session {
         let masks = tr.masks.clone();
         let ev = tr.analysis.exposure_ev;
         st.theme_result = Some(tr);
+        st.adapt = adapt_report;
         let recipe_path = output_path(&job.out_dir, stem, &job.theme.id, "recipe.json");
         std::fs::write(&recipe_path, serde_json::to_string_pretty(&recipe).map_err(|e| fail("AUTO_IO", e))?).map_err(|e| fail("AUTO_IO", e))?;
         st.files.push(recipe_path);
@@ -326,7 +346,7 @@ impl Session {
         };
         let err = result.as_ref().err().map(|f| (f.code.as_str(), f.detail.as_str()));
         let layer_ids: Vec<String> = st.theme_result.as_ref().map(|t| t.recipe.layers.iter().map(|l| l.id.clone()).collect()).unwrap_or_default();
-        let report = build_report(&crate::report::ReportInput {
+        let mut report = build_report(&crate::report::ReportInput {
             status,
             theme_id: &job.theme.id,
             theme_version: job.theme.version,
@@ -345,6 +365,8 @@ impl Session {
             cube: st.cube.as_ref(),
             error: err,
         });
+        // khóa `adapt` chỉ thêm vào cuối báo cáo (GĐ1d17): null khi `--no-adapt`
+        report["adapt"] = st.adapt.as_ref().map_or(Value::Null, |a| a.to_json());
         let mut files = st.files.clone();
         let rp = output_path(&job.out_dir, stem, &job.theme.id, "report.json");
         if std::fs::create_dir_all(&job.out_dir).is_ok() && std::fs::write(&rp, serde_json::to_string_pretty(&report).unwrap_or_default()).is_ok() {

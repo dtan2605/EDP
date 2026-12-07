@@ -4,10 +4,10 @@
 |---|---|
 | Project | EDP — công cụ auto-edit ảnh RAW theo chủ đề tone màu |
 | Document type | SRS |
-| Document version | 0.11 |
-| Status | APPROVED |
-| Current phase | Phase 5 — Đã phê duyệt |
-| Last gate passed | G5 |
+| Document version | 0.16 |
+| Status | DRAFT - NOT APPROVED |
+| Current phase | Phase 6 — Thay đổi theo CR-009 |
+| Last gate passed | G5 (v0.15) |
 | Related documents | docs/brd/brd.md, docs/diagrams/diagrams.md |
 | Domain | Not confirmed |
 | Business owner | Chủ dự án (người dùng, kiêm IT phát triển và chủ doanh nghiệp) |
@@ -33,6 +33,15 @@
 | 0.10 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-033, SRC-014): Status APPROVED; NFR-016 chuyển Approved; CR-001 chuyển Implemented; thêm dòng Approval Record cho v0.10 |
 | 0.11 | 2026-11-20 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-002 (DEC-034, SRC-015, SRC-016): thêm FR-038 (tạo chủ đề cá nhân từ câu mô tả tự do bằng mô hình ngôn ngữ cục bộ, Confirmed); thêm luồng thay thế cho UC-008; thêm DEC-034, SRC-015, SRC-016; cập nhật truy vết, độ phủ và CR-002 (Approved); Status DRAFT — NOT APPROVED, chờ G5 |
 | 0.11 | 2026-11-20 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-035, SRC-017): Status APPROVED; FR-038 chuyển Approved; CR-002 chuyển Implemented; thêm dòng Approval Record cho v0.11 |
+| 0.12 | 2026-11-25 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-004 (DEC-037, SRC-019): bỏ xử lý hàng loạt: FR-011, FR-013, UC-004 chuyển Rejected; UC-003 còn auto edit một ảnh; DEC-010 bị thay bởi DEC-037. CR-005 (DEC-038, SRC-019, SRC-020): thêm FR-040 xóa vật thể và bù nền (Confirmed). Cập nhật danh sách chức năng, độ phủ, truy vết; Status DRAFT — NOT APPROVED, chờ G5. Các số liền trước FR-040, DEC-037, SRC-019 để dành cho đề xuất AI đám mây chỉ-văn-bản (đang Proposed, tài liệu riêng, chưa vào baseline) |
+| 0.12 | 2026-11-25 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-039, SRC-021): Status APPROVED; FR-040 và UC-003 chuyển Approved; CR-004 và CR-005 chuyển Implemented; thêm dòng Approval Record cho v0.12 |
+| 0.13 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-006 (DEC-040, SRC-022): thêm FR-041 (chỉnh hàng loạt xử lý riêng từng ảnh theo chủ đề và câu yêu cầu), FR-042 (danh sách kết quả lô), FR-043 (chỉnh theo câu yêu cầu dựa trên hiểu ảnh, có vòng kiểm); FR-010 thêm AC-FR-010-03 (chủ đề là đích kết quả, thích ứng theo tình trạng ảnh); UC-003 mở rộng cho nhiều ảnh và câu yêu cầu; cập nhật danh sách chức năng, độ phủ, truy vết; Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.13 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-041, SRC-023): Status APPROVED; GOAL-007, FR-041, FR-042, FR-043 chuyển Approved; thêm AC-FR-041-05 (lô tối đa 25 ảnh, theo câu trả lời của chủ dự án); CR-006 giữ Approved; thêm dòng Approval Record cho v0.13 |
+| 0.14 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-007 (DEC-042, SRC-024): thêm FR-044 (cắt và xoay ảnh), FR-045 (Thư viện có khu Tiếp tục chỉnh sửa và khu Ảnh mới); cập nhật danh sách chức năng, độ phủ, truy vết; Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.14 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-043, SRC-025): Status APPROVED; GOAL-008, FR-044, FR-045 chuyển Approved; CR-007 giữ Approved; thêm dòng Approval Record cho v0.14 |
+| 0.15 | 2026-12-02 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-008 (SRC-026): sửa FR-002 (giới hạn tần suất nhiều lớp), FR-003 (lời mời), FR-035 (nhật ký thêm hành động), BR-004; thêm FR-046 (lời mời, gửi email qua SMTP và liên kết sao chép), FR-047 (MFA TOTP), FR-048 (JWT cho client ngoài); thêm DEC-044 đến DEC-047, SRC-026; ghi Q-028 đến Q-032; cập nhật UC-001, UC-011, độ phủ, truy vết; Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.15 | 2026-12-02 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-047, SRC-026): Status APPROVED; FR-002, FR-003, FR-035, FR-046, FR-047, FR-048, BR-004 chuyển Approved; CR-008 giữ Approved; thêm dòng Approval Record cho v0.15 |
+| 0.16 | 2026-12-04 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-009 (DEC-048, SRC-027): sửa FR-045 (Thư viện hai tab, gộp ảnh theo lô, thẻ lô mở danh sách lô) và FR-042 (quay lại danh sách ảnh của lô từ ảnh đang mở); cập nhật danh sách chức năng, độ phủ, truy vết; thêm Q-033; Status DRAFT - NOT APPROVED, chờ G5 |
 
 ## 1. Introduction — Giới thiệu
 
@@ -42,7 +51,7 @@
 - **Tài liệu tham chiếu:** `docs/brd/brd.md`, `docs/diagrams/diagrams.md`; tài liệu kỹ thuật bổ sung (kiến trúc, đặc tả Recipe và Theme, bộ chủ đề, color pipeline, xuất file, API, dữ liệu, UI/UX, Mask AI, test plan, triển khai, bảo mật) nằm dưới `docs/`, là **đề xuất kỹ thuật của trợ lý (SRC-004)**, chưa được chủ dự án xác nhận từng yêu cầu.
 - **Thuật ngữ và viết tắt:** xem `docs/brd/brd.md` mục 6.
 
-**Trạng thái:** bản đã phê duyệt v0.9 ở Gate G5 (DEC-031). Mọi UC, BR, FR, NFR, UIR, IR, DR đã `Approved`. Thay đổi sau này đi qua Change Request (Phase 6).
+**Trạng thái:** bản đã phê duyệt v0.9 ở Gate G5 (DEC-031). Mọi UC, BR, FR, NFR, UIR, IR, DR đã `Approved`. Thay đổi sau này đi qua Change Request (Phase 6). **v0.12 (nháp):** CR-004 bỏ xử lý hàng loạt (FR-011, FR-013, UC-004 `Rejected`), CR-005 thêm FR-040; đã duyệt ở G5 (DEC-039). **v0.13:** CR-006 thêm FR-041, FR-042, FR-043 và AC-FR-010-03; đã duyệt ở G5 (DEC-041).
 
 ## 2. High-Level Requirements — Yêu cầu mức độ tổng thể
 
@@ -69,8 +78,13 @@ Nhóm chức năng ứng viên (chưa có FR, chờ Phase 3):
 | Tài khoản | Đăng nhập, giới hạn đăng nhập sai, ngôn ngữ giao diện | FR-001, FR-002, FR-004, FR-036 |
 | Nhập ảnh | Tải một hoặc nhiều ảnh RAW (ưu tiên Canon, Nikon, Sony), xử lý nền | FR-005, FR-006, FR-007, FR-008 |
 | Tự động chỉnh | Chọn chủ đề trong bộ 5 chủ đề, tự chỉnh theo chủ đề | FR-009, FR-010, FR-012 |
-| Hàng loạt | Xử lý nhiều ảnh cùng chủ đề, danh sách ảnh đã chỉnh, chọn ảnh để tinh chỉnh | FR-011, FR-013 |
+| Hàng loạt | **Bỏ khỏi phạm vi (CR-004, DEC-037)**: không áp một chủ đề cho nhiều ảnh trong một thao tác và không có danh sách kết quả lô; xuất nhiều ảnh đã chọn thành ZIP vẫn giữ (FR-031) | FR-011, FR-013 (Rejected) |
 | Tinh chỉnh | Thanh kéo toàn cục, chọn vùng da/nền/chủ thể | FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020 |
+| Xóa vật thể | Tô lên vật thể nhỏ không mong muốn, hệ thống bù nền từ xung quanh, chạy cục bộ, không phá ảnh gốc (CR-005) | FR-040 |
+| Hàng loạt xử lý riêng từng ảnh | Chọn nhiều ảnh, chọn chủ đề và/hoặc nhập câu yêu cầu; mỗi ảnh được phân tích và xử lý riêng; danh sách kết quả có phần "đã hiểu, đã làm" (CR-006) | FR-041, FR-042 |
+| Cắt và xoay ảnh | Cắt (khung tự do hoặc tỷ lệ), xoay 90° và chỉnh nghiêng theo độ, không phá ảnh gốc, áp ở xem trước và mọi tệp xuất (CR-007) | FR-044 |
+| Thư viện hai tab, gộp ảnh theo lô | Tab Chỉnh ảnh (dải tải lên, 5 mục đang chỉnh gần nhất) và tab Tất cả ảnh (Đang chỉnh / Chưa chỉnh); ảnh cùng một lô hiện một thẻ đại diện kèm số ảnh; quay lại lô từ ảnh đang mở (CR-007, CR-009) | FR-045, FR-042 |
+| Chỉnh theo câu yêu cầu, hiểu ảnh | Câu yêu cầu tự do được hiểu cùng nội dung và số đo của ảnh; kiểm kết quả bằng số đo trên ảnh đã render (CR-006) | FR-043 |
 | Lệnh bằng câu chữ | Yêu cầu chỉnh vùng nhỏ bằng câu (ví dụ "da đỏ quá"), tiếng Anh và tiếng Việt, hiểu bằng bộ từ khóa cục bộ (DEC-016) | FR-021, FR-022 |
 | Xuất | JPEG, PNG, WebP, TIFF 16-bit, Linear DNG, DNG gốc kèm XMP và .cube; ưu tiên tương thích Affinity | FR-026, FR-027, FR-028, FR-029, FR-030, FR-031 |
 | Quản lý ảnh | Thư viện, xóa, lịch sử chỉnh | FR-016, FR-032 |
@@ -86,8 +100,8 @@ Sơ đồ use case: DIA-002. Các use case dưới đây là mô hình Phase 2 �
 |---|---|
 | UC-001 Đăng nhập | Người dùng cuối, Quản trị hệ thống |
 | UC-002 Tải ảnh RAW | Người dùng cuối |
-| UC-003 Auto edit theo chủ đề (hàng loạt) | Người dùng cuối |
-| UC-004 Xem danh sách ảnh đã chỉnh | Người dùng cuối |
+| UC-003 Auto edit theo chủ đề và/hoặc câu yêu cầu (một hoặc nhiều ảnh, xử lý riêng từng ảnh; CR-006) | Người dùng cuối |
+| UC-004 Xem danh sách ảnh đã chỉnh (Rejected, CR-004) | Người dùng cuối |
 | UC-005 Tinh chỉnh bằng thanh kéo | Người dùng cuối |
 | UC-006 Chỉnh vùng (da, nền, chủ thể) | Người dùng cuối |
 | UC-007 Chỉnh bằng lệnh câu chữ | Người dùng cuối |
@@ -101,13 +115,13 @@ Sơ đồ use case: DIA-002. Các use case dưới đây là mô hình Phase 2 �
 ### UC-001 — Đăng nhập
 - **Actors:** Người dùng cuối, Quản trị hệ thống
 - **Trigger:** Người dùng mở ứng dụng khi chưa có phiên đăng nhập
-- **Preconditions:** Tài khoản đã được quản trị tạo (BR-004)
-- **Main flow:** 1. Người dùng nhập email và mật khẩu. 2. Hệ thống xác thực. 3. Hệ thống mở thư viện ảnh của người dùng.
-- **Alternate flows:** Người dùng đổi ngôn ngữ giao diện giữa tiếng Anh và tiếng Việt trước hoặc sau khi đăng nhập (UXP-003).
-- **Exception flows:** Sai thông tin: báo lỗi chung, không nêu email hay mật khẩu sai; đăng nhập sai nhiều lần: tạm khóa (5 lần sai trong 15 phút, khóa 15 phút theo FR-002, Đề xuất); tài khoản bị khóa: từ chối.
+- **Preconditions:** Tài khoản đã được quản trị tạo hoặc người dùng đã nhận lời mời hợp lệ và đặt mật khẩu (BR-004, FR-046)
+- **Main flow:** 1. Người dùng nhập email và mật khẩu. 2. Hệ thống xác thực. 3. Nếu tài khoản đã bật MFA, hệ thống yêu cầu mã TOTP. 4. Hệ thống mở thư viện ảnh của người dùng.
+- **Alternate flows:** Người dùng đổi ngôn ngữ giao diện giữa tiếng Anh và tiếng Việt trước hoặc sau khi đăng nhập (UXP-003). Quản trị chưa bật MFA thì bị buộc bật ở lần đăng nhập kế tiếp (FR-047).
+- **Exception flows:** Sai thông tin: báo lỗi chung, không nêu email hay mật khẩu sai; đăng nhập sai nhiều lần: tạm khóa (5 lần sai trong 15 phút, khóa 15 phút theo FR-002, Đề xuất); vượt giới hạn tần suất: 429 kèm `Retry-After` (FR-002); mã MFA sai hoặc dùng lại: từ chối, chưa mở phiên; tài khoản bị khóa: từ chối; máy chủ chưa có TLS mà bind ra mạng: từ chối bước MFA (503 `AUTH_INSECURE_TRANSPORT`).
 - **Postconditions:** Có phiên đăng nhập; chỉ thấy dữ liệu của mình (BR-001).
-- **Related:** BR-001, BR-004
-- **Source:** SRC-006
+- **Related:** BR-001, BR-004, FR-002, FR-047
+- **Source:** SRC-006, SRC-026
 - **Status:** Approved
 
 ### UC-002 — Tải ảnh RAW
@@ -122,17 +136,18 @@ Sơ đồ use case: DIA-002. Các use case dưới đây là mô hình Phase 2 �
 - **Source:** SRC-001, SRC-005, SRC-007
 - **Status:** Approved
 
-### UC-003 — Auto edit theo chủ đề (hàng loạt)
+### UC-003 — Auto edit theo chủ đề (một ảnh)
 - **Actors:** Người dùng cuối
-- **Trigger:** Người dùng chọn một hoặc nhiều ảnh Ready, chọn chủ đề và bấm Auto edit
+- **Trigger:** Người dùng mở một ảnh Ready, hoặc chọn nhiều ảnh Ready trong Thư viện (FR-041); chọn chủ đề và/hoặc nhập câu yêu cầu (FR-043) rồi bấm Auto edit
 - **Preconditions:** Ảnh ở trạng thái Ready; có ít nhất một chủ đề khả dụng (có sẵn hoặc cá nhân)
-- **Main flow:** 1. Hệ thống tạo một job cho mỗi ảnh. 2. Với mỗi ảnh, hệ thống chuẩn hóa phơi sáng và cân bằng trắng rồi áp chủ đề, sinh Recipe mới. 3. Khi xong, hiển thị danh sách ảnh đã chỉnh (UC-004).
+- **Main flow:** 1. Hệ thống tạo một job cho **mỗi** ảnh. 2. Với **từng** ảnh, hệ thống phân tích tình trạng của chính ảnh đó, chuẩn hóa phơi sáng và cân bằng trắng, áp chủ đề như một đích kết quả (FR-010) và hiểu câu yêu cầu với nội dung, số đo của ảnh đó (FR-043), sinh Recipe riêng. 3. Một ảnh: hiển thị kết quả để tinh chỉnh (UC-005); nhiều ảnh: hiển thị danh sách kết quả lô (FR-042).
 - **Alternate flows:** Ảnh đã được chỉnh trước đó: hiển thị cảnh báo rằng áp chủ đề sẽ tạo revision mới, revision cũ vẫn khôi phục được (BR-009).
-- **Exception flows:** Job của một ảnh lỗi: đánh dấu ảnh đó lỗi, các ảnh khác tiếp tục (BR-010).
-- **Postconditions:** Mỗi ảnh thành công có Recipe mới gắn với chủ đề đã dùng.
-- **Related:** BR-007, BR-009, BR-010
-- **Source:** SRC-001, SRC-005
+- **Exception flows:** Job lỗi: đánh dấu lỗi, cho thử lại.
+- **Postconditions:** Ảnh có Recipe mới gắn với chủ đề đã dùng.
+- **Related:** BR-007, BR-009
+- **Source:** SRC-001, SRC-005, SRC-019
 - **Status:** Approved
+- **Change note:** CR-004 (v0.12) bỏ xử lý nhiều ảnh trong một thao tác và bước "hiển thị danh sách ảnh đã chỉnh (UC-004)". CR-006 (v0.13) đưa lại nhiều ảnh nhưng **mỗi ảnh phân tích và xử lý riêng**, thêm câu yêu cầu (FR-041, FR-042, FR-043).
 
 ### UC-004 — Xem danh sách ảnh đã chỉnh
 - **Actors:** Người dùng cuối
@@ -143,8 +158,9 @@ Sơ đồ use case: DIA-002. Các use case dưới đây là mô hình Phase 2 �
 - **Exception flows:** Không có ảnh nào thành công: hiển thị lý do lỗi từng ảnh.
 - **Postconditions:** Không thay đổi dữ liệu nếu người dùng chỉ xem.
 - **Related:** UXP-004
-- **Source:** SRC-005
-- **Status:** Approved
+- **Source:** SRC-005, SRC-019
+- **Status:** Rejected
+- **Change note:** Bỏ khỏi phạm vi bởi CR-004 (DEC-037, v0.12): không còn lô auto edit nên không có danh sách kết quả lô; người dùng mở ảnh từ Thư viện.
 
 ### UC-005 — Tinh chỉnh bằng thanh kéo
 - **Actors:** Người dùng cuối
@@ -220,14 +236,14 @@ Sơ đồ use case: DIA-002. Các use case dưới đây là mô hình Phase 2 �
 
 ### UC-011 — Quản lý tài khoản
 - **Actors:** Quản trị hệ thống
-- **Trigger:** Quản trị tạo, khóa, mở khóa hoặc đặt lại mật khẩu cho một tài khoản
+- **Trigger:** Quản trị tạo, khóa, mở khóa, đặt lại mật khẩu cho một tài khoản hoặc phát lời mời
 - **Preconditions:** Quản trị đã đăng nhập
-- **Main flow:** 1. Quản trị nhập email và thông tin tài khoản. 2. Hệ thống tạo tài khoản và cho người dùng cách đăng nhập lần đầu (Đề xuất: quản trị đặt mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu, FR-003).
-- **Alternate flows:** Khóa tài khoản: người dùng không đăng nhập được nhưng dữ liệu còn. Khi một người rời nhóm, quản trị khóa tài khoản và, khi chủ dự án yêu cầu, xóa dữ liệu của tài khoản đó mà không xem nội dung ảnh (DEC-028, FR-037).
-- **Exception flows:** Email trùng: từ chối.
-- **Postconditions:** Chỉ quản trị tạo được tài khoản (BR-004).
-- **Related:** BR-004
-- **Source:** SRC-006
+- **Main flow:** 1. Quản trị nhập email và thông tin tài khoản, hoặc phát lời mời. 2. Hệ thống tạo tài khoản và cho người dùng cách đăng nhập lần đầu (Đề xuất: quản trị đặt mật khẩu tạm, người dùng phải đổi ở lần đăng nhập đầu, FR-003). Với lời mời: hệ thống gửi liên kết qua SMTP nếu đã cấu hình và luôn trả liên kết để quản trị sao chép; người nhận tự đặt mật khẩu (FR-046).
+- **Alternate flows:** Khóa tài khoản: người dùng không đăng nhập được nhưng dữ liệu còn. Khi một người rời nhóm, quản trị khóa tài khoản và, khi chủ dự án yêu cầu, xóa dữ liệu của tài khoản đó mà không xem nội dung ảnh (DEC-028, FR-037). Quản trị thu hồi lời mời chưa dùng.
+- **Exception flows:** Email trùng: từ chối. Lời mời hết hạn, đã dùng hoặc bị thu hồi: từ chối bằng thông báo chung.
+- **Postconditions:** Chỉ quản trị tạo được tài khoản hoặc phát lời mời (BR-004).
+- **Related:** BR-004, FR-003, FR-046
+- **Source:** SRC-006, SRC-026
 - **Status:** Approved
 
 ### UC-012 — Quản lý chủ đề có sẵn
@@ -264,36 +280,40 @@ Các FR dưới đây do trợ lý soạn từ use case và quyết định đã
 - **Source:** SRC-006, DEC-017, DEC-022
 - **Priority:** Must
 - **Status:** Approved
-- **Related:** UC-001, BR-001, BR-004
+- **Related:** UC-001, BR-001, BR-004, FR-047
 - **Acceptance criteria:**
   - AC-FR-001-01: Given tài khoản hợp lệ, when nhập đúng email và mật khẩu, then hệ thống mở thư viện chỉ gồm ảnh của người dùng đó.
   - AC-FR-001-02: Given thông tin sai, when đăng nhập, then hệ thống từ chối bằng thông báo chung, không cho biết email hay mật khẩu sai.
+  - AC-FR-001-03: Given tài khoản đã bật MFA, when nhập đúng mật khẩu, then hệ thống yêu cầu mã TOTP trước khi mở phiên (FR-047).
 - **Verification:** Test
 
-### FR-002 — Giới hạn đăng nhập sai
-- **Statement:** Hệ thống phải tạm khóa đăng nhập của một tài khoản sau 5 lần sai liên tiếp trong 15 phút (Đề xuất).
-- **Rationale:** Giảm rủi ro đoán mật khẩu.
-- **Source:** SRC-004
+### FR-002 — Giới hạn đăng nhập sai và giới hạn tần suất
+- **Statement:** Hệ thống phải tạm khóa đăng nhập của một tài khoản sau 5 lần sai liên tiếp trong 15 phút (Đề xuất), và phải giới hạn tần suất nhiều lớp theo địa chỉ IP và theo endpoint cho đăng nhập, lời mời, MFA, tải lên, tạo job, xuất và AI; khi vượt ngưỡng trả 429 kèm `Retry-After`. Ngưỡng đã chốt (Q-028): đăng nhập, lời mời và MFA **20 lần/phút/IP**; thao tác ghi **50 lần/phút/người dùng**; AI **10 lần/phút**; xuất **6 lần/phút**.
+- **Rationale:** Giảm rủi ro đoán mật khẩu và chống dò hoặc lạm dụng API phân tán.
+- **Source:** SRC-004, SRC-026, DEC-044
 - **Priority:** Should
 - **Status:** Approved
-- **Related:** UC-001
+- **Related:** UC-001, FR-046, FR-047, NFR-008
 - **Acceptance criteria:**
   - AC-FR-002-01: Given 5 lần đăng nhập sai liên tiếp, when thử lần thứ 6 trong thời gian khóa, then hệ thống từ chối kể cả khi mật khẩu đúng.
   - AC-FR-002-02: Given hết thời gian khóa, when đăng nhập đúng, then hệ thống cho vào.
+  - AC-FR-002-03: Given một địa chỉ IP vượt 20 lần đăng nhập trong một phút, when gửi yêu cầu tiếp theo, then hệ thống trả 429 kèm `Retry-After` và không xử lý mật khẩu.
+  - AC-FR-002-04: Given một người dùng vượt 50 thao tác ghi trong một phút, when gửi thao tác ghi tiếp theo, then hệ thống trả 429; giới hạn tần suất không thay thế khóa đăng nhập sai theo tài khoản.
 - **Verification:** Test
 
 ### FR-003 — Quản lý tài khoản
-- **Statement:** Hệ thống phải cho quản trị tạo, khóa, mở khóa tài khoản và đặt lại mật khẩu, và không cho người dùng tự đăng ký.
-- **Rationale:** Chủ dự án chọn tài khoản cục bộ do mình tạo.
-- **Source:** SRC-006, DEC-017
+- **Statement:** Hệ thống phải cho quản trị tạo, khóa, mở khóa tài khoản, đặt lại mật khẩu, và phát lời mời một lần để người dùng tự đặt mật khẩu; người dùng không tự đăng ký khi không có lời mời hợp lệ.
+- **Rationale:** Chủ dự án chọn tài khoản cục bộ do mình tạo; lời mời cho phép người dùng tự đặt mật khẩu mà vẫn do quản trị kiểm soát.
+- **Source:** SRC-006, DEC-017, SRC-026, DEC-044
 - **Priority:** Must
 - **Status:** Approved
-- **Related:** UC-011, BR-004
+- **Related:** UC-011, BR-004, FR-046
 - **Acceptance criteria:**
   - AC-FR-003-01: Given quản trị đã đăng nhập, when tạo tài khoản với email chưa dùng, then người dùng đó đăng nhập được.
-  - AC-FR-003-02: Given email đã tồn tại, when tạo tài khoản, then hệ thống từ chối.
+  - AC-FR-003-02: Given email đã tồn tại, when tạo tài khoản hoặc phát lời mời, then hệ thống từ chối.
   - AC-FR-003-03: Given tài khoản bị khóa, when người dùng đăng nhập, then bị từ chối nhưng dữ liệu của họ vẫn còn.
   - AC-FR-003-04: Given tài khoản mới được tạo với mật khẩu tạm, when người dùng đăng nhập lần đầu, then hệ thống yêu cầu đổi mật khẩu trước khi vào thư viện (Đề xuất).
+  - AC-FR-003-05: Given quản trị phát lời mời cho email chưa có tài khoản, when người nhận mở liên kết và đặt mật khẩu hợp lệ, then tài khoản hoạt động ngay mà không cần quản trị đặt mật khẩu tạm.
 - **Verification:** Test
 
 ### FR-004 — Ngôn ngữ giao diện
@@ -376,19 +396,22 @@ Các FR dưới đây do trợ lý soạn từ use case và quyết định đã
 - **Acceptance criteria:**
   - AC-FR-010-01: Given ảnh Ready và một chủ đề, when Auto edit, then ảnh có revision Recipe mới ghi chủ đề và phiên bản chủ đề đã dùng.
   - AC-FR-010-02: Given ảnh có tỷ lệ pixel cháy sáng vượt ngưỡng của chủ đề, when Auto edit, then kết quả giữ chi tiết vùng sáng theo quy tắc của chủ đề.
+  - AC-FR-010-03: Given hai ảnh khác tình trạng (ví dụ một ảnh tối và một ảnh sáng, hoặc một ảnh ám ấm và một ảnh ám lạnh) cùng một chủ đề, when Auto edit, then hai Recipe khác nhau và số đo của hai ảnh kết quả (độ sáng trung vị, tương phản, ấm lạnh, bão hòa) nằm trong khoảng đích của chủ đề.
 - **Verification:** Test
+- **Change note:** CR-006 (v0.13) thêm AC-FR-010-03: chủ đề là đích kết quả thích ứng theo tình trạng từng ảnh, không phải bộ thông số cố định.
 
 ### FR-011 — Xử lý hàng loạt
 - **Statement:** Hệ thống phải cho áp một chủ đề cho nhiều ảnh trong một thao tác, xử lý từng ảnh độc lập và hiển thị tiến độ tổng và từng ảnh.
 - **Rationale:** Chủ dự án yêu cầu xử lý hàng loạt.
 - **Source:** SRC-005, DEC-010
 - **Priority:** Must
-- **Status:** Approved
+- **Status:** Rejected
 - **Related:** UC-003, BR-010
 - **Acceptance criteria:**
   - AC-FR-011-01: Given một lô 20 ảnh có 1 ảnh lỗi, when chạy lô, then 19 ảnh thành công và ảnh lỗi được báo riêng.
   - AC-FR-011-02: Given lô đang chạy, when người dùng xem, then thấy tiến độ tổng và trạng thái từng ảnh.
 - **Verification:** Test
+- **Change note:** Bỏ khỏi phạm vi bởi CR-004 (DEC-037, SRC-019, v0.12); chưa từng được cài đặt. Giữ ID, không tái sử dụng.
 
 ### FR-012 — Cảnh báo khi áp lại chủ đề
 - **Statement:** Hệ thống phải cảnh báo khi áp chủ đề lên ảnh đã có chỉnh sửa và phải giữ revision trước đó để khôi phục.
@@ -407,8 +430,9 @@ Các FR dưới đây do trợ lý soạn từ use case và quyết định đã
 - **Rationale:** Chủ dự án muốn chọn ảnh cần tinh chỉnh từ danh sách.
 - **Source:** SRC-005, UXP-004
 - **Priority:** Must
-- **Status:** Approved
+- **Status:** Rejected
 - **Related:** UC-004, GOAL-005
+- **Change note:** Bỏ khỏi phạm vi bởi CR-004 (DEC-037, SRC-019, v0.12) cùng FR-011; chưa từng được cài đặt. Giữ ID, không tái sử dụng.
 - **Acceptance criteria:**
   - AC-FR-013-01: Given lô đã xong, when mở danh sách, then thấy từng ảnh kết quả với chủ đề đã dùng.
   - AC-FR-013-02: Given người dùng chọn một ảnh, when mở, then ảnh vào chế độ tinh chỉnh.
@@ -666,15 +690,16 @@ Các FR dưới đây do trợ lý soạn từ use case và quyết định đã
 - **Verification:** Test
 
 ### FR-035 — Nhật ký hoạt động
-- **Statement:** Hệ thống phải ghi nhật ký các hành động đăng nhập, tải lên, xuất và xóa, không ghi nội dung ảnh, giữ 90 ngày, và chỉ cho quản trị xem (quyền xem là Đề xuất).
+- **Statement:** Hệ thống phải ghi nhật ký các hành động đăng nhập, đăng xuất, tải lên, xuất, xóa, **lời mời (`invite_create`, `invite_email_sent`, `invite_email_failed`, `invite_revoke`, `invite_accept`), MFA (`mfa_enroll`, `mfa_confirm`, `mfa_verify_failed`, `mfa_disable`, `mfa_reset`), token (`token_issue`, `token_refresh`, `token_revoke`) và `rate_limited`**, không ghi nội dung ảnh, không ghi bí mật, mã, token hay liên kết lời mời, giữ 90 ngày, và chỉ cho quản trị xem (quyền xem là Đề xuất). Nhật ký không lưu địa chỉ IP và user-agent (Q-032).
 - **Rationale:** Phục vụ điều tra sự cố mà vẫn bảo vệ riêng tư ảnh.
-- **Source:** SRC-010, DEC-029
+- **Source:** SRC-010, DEC-029, SRC-026
 - **Priority:** Should
 - **Status:** Approved
-- **Related:** UC-001, UC-002, UC-009, UC-010, DR-007
+- **Related:** UC-001, UC-002, UC-009, UC-010, FR-046, FR-047, FR-048, DR-007
 - **Acceptance criteria:**
   - AC-FR-035-01: Given một người dùng tải ảnh lên, when quản trị xem nhật ký, then thấy bản ghi tải lên kèm người dùng và thời điểm nhưng không thấy nội dung ảnh.
   - AC-FR-035-02: Given bản ghi quá 90 ngày, when đến kỳ dọn dẹp, then bản ghi bị xóa.
+  - AC-FR-035-03: Given một lời mời được phát, when quản trị xem nhật ký, then thấy `invite_create` và kết quả gửi email, nhưng không thấy mã lời mời hay liên kết đầy đủ.
 - **Verification:** Test
 
 ### FR-036 — Hết hạn phiên đăng nhập
@@ -717,7 +742,139 @@ Các FR dưới đây do trợ lý soạn từ use case và quyết định đã
 - **Verification:** Test
 - **Change note:** Thêm bởi CR-002 (v0.11). Giới hạn đã chấp nhận (DEC-034): ở spike S-12 mô hình đúng hướng 67% đến 69% với tiếng Việt không dấu (dưới ngưỡng 70% đặt trước); biện pháp giảm thiểu là hiển thị phần "hiểu là" và tham số, chỉ áp khi xác nhận, gợi ý gõ tiếng Việt có dấu. AC-FR-038-04 cần thêm bước kiểm bằng bộ từ khóa cục bộ vì mô hình không luôn tự đánh dấu yêu cầu theo vùng (S-12: ED08, BE03).
 
-## 4. Non-Functional Requirements — Yêu cầu phi chức năng
+### FR-040 — Xóa vật thể và bù nền
+- **Statement:** Hệ thống phải cho người dùng tô (bằng cọ) lên vật thể nhỏ không mong muốn trong một ảnh và thay vùng đã tô bằng nội dung suy ra từ xung quanh, chạy hoàn toàn trên máy chủ, không phá ảnh gốc: thao tác lưu trong Recipe, hoàn tác được, và cho kết quả giống nhau ở xem trước và ở tệp xuất. Điểm ảnh ngoài vùng tô (trừ dải mép làm mềm) không đổi.
+- **Rationale:** Chủ dự án muốn xóa vật thể nhỏ (ví dụ con ruồi trên chân váy) mà không ảnh hưởng ảnh, kể cả ở chỗ khó như tóc, tay, mặt (SRC-019).
+- **Source:** SRC-019, SRC-020, DEC-038, CR-005
+- **Priority:** Should
+- **Status:** Approved
+- **Related:** UC-005, FR-019, FR-020, FR-026, FR-027, FR-029, BR-008, NFR-011, NFR-016
+- **Acceptance criteria:**
+  - AC-FR-040-01: Given vật thể nhỏ trên vùng đồng nhất hoặc có vân (vải, đường, cỏ), when người dùng tô và áp, then vật thể biến mất và chủ dự án không thấy đường nối khi xem 100%.
+  - AC-FR-040-02: Given đã xóa, when so điểm ảnh ngoài vùng tô và ngoài dải mép làm mềm, then không đổi (lệch tối đa 1 bậc 8-bit).
+  - AC-FR-040-03: Given vật thể nhỏ nằm trên hoặc sát tóc, tay, mặt, when xóa, then không có vệt nhòe, lặp mẫu hay đường nét méo thấy được khi xem 100% (chủ dự án duyệt bằng mắt trên bộ ảnh thử).
+  - AC-FR-040-04: Given Recipe có thao tác xóa, when xuất JPEG, PNG, WebP hoặc TIFF 16-bit nguyên độ phân giải, then phần đã xóa giống xem trước; Undo bỏ được thao tác.
+  - AC-FR-040-05: Given máy chủ không có kết nối mạng, when xóa vật thể, then chức năng vẫn chạy và không có dữ liệu ảnh nào rời máy chủ (NFR-011); thành phần mô hình có giấy phép cho dùng nội bộ nghiên cứu và được ghi rõ hạn chế (NFR-016).
+- **Verification:** Test (AC-FR-040-01 và AC-FR-040-03 kèm Demonstration bằng mắt; AC-FR-040-02, AC-FR-040-04, AC-FR-040-05 bằng Test)
+- **Change note:** Thêm bởi CR-005 (v0.12). Spike S-15 (SRC-020): mô hình LaMa float32 (Apache-2.0) cho vùng có cấu trúc và thuật toán Telea cho vùng phẳng, chọn tự động; chạy bằng `tract-onnx` (giữ ADR-012), khoảng 10 đến 16 giây mỗi lần xóa trên CPU. Giới hạn đã nêu: không dựng lại chính xác phần lớn bị che (ví dụ cả con mắt) hay chữ, hình in; điều khoản dữ liệu huấn luyện của mô hình chưa được nguồn nêu (RISK-012).
+
+### FR-041 — Chỉnh hàng loạt xử lý riêng từng ảnh
+- **Statement:** Hệ thống phải cho người dùng chọn nhiều ảnh, chọn một chủ đề và/hoặc nhập một câu yêu cầu, rồi xử lý từng ảnh độc lập: phân tích tình trạng của chính ảnh đó, áp chủ đề như đích kết quả (FR-010) và hiểu câu yêu cầu với nội dung, số đo của ảnh đó (FR-043) để sinh Recipe riêng; không dùng thông số tính từ một ảnh cho các ảnh khác; hiển thị tiến độ tổng và từng ảnh; lỗi của một ảnh không dừng các ảnh khác (BR-010).
+- **Rationale:** Chủ dự án muốn chỉnh nhiều ảnh theo yêu cầu mà mỗi ảnh vẫn đúng với tình trạng riêng (SRC-022).
+- **Source:** SRC-022, DEC-040, CR-006
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-003, FR-010, FR-042, FR-043, BR-009, BR-010, FR-031
+- **Acceptance criteria:**
+  - AC-FR-041-01: Given một lô gồm ảnh tối, ảnh sáng và ảnh ám màu cùng một chủ đề, when chạy lô, then mỗi ảnh có Recipe khác nhau và số đo ảnh kết quả của từng ảnh nằm trong khoảng đích của chủ đề.
+  - AC-FR-041-02: Given một lô có câu yêu cầu (ví dụ "làm da sáng hơn"), when chạy lô, then với mỗi ảnh có người, độ sáng vùng da trên ảnh kết quả tăng so với trước; ảnh không có người được báo "không áp dụng được phần da" thay vì bị chỉnh toàn ảnh.
+  - AC-FR-041-03: Given lô có một ảnh lỗi, when chạy lô, then các ảnh khác hoàn thành và ảnh lỗi được báo riêng.
+  - AC-FR-041-04: Given lô đang chạy, when người dùng xem, then thấy tiến độ tổng và trạng thái từng ảnh.
+  - AC-FR-041-05: Given một lô có hơn 25 ảnh, when người dùng bắt đầu, then hệ thống từ chối cả lô và nêu giới hạn 25 ảnh mỗi lô (DEC-041).
+- **Verification:** Test
+
+### FR-042 — Danh sách kết quả lô
+- **Statement:** Hệ thống phải hiển thị sau mỗi lô từng ảnh kết quả kèm chủ đề và câu yêu cầu đã dùng, phần hệ thống đã hiểu và đã làm với ảnh đó, và dấu hiệu cần chú ý; cho người dùng mở ảnh để tinh chỉnh, chạy lại một ảnh, hoặc xuất cả lô; khi đang xem một ảnh thuộc lô, cho quay lại danh sách ảnh của lô đó để chọn ảnh khác (CR-009).
+- **Rationale:** Người dùng cần thấy từng ảnh được xử lý thế nào và chọn ảnh cần sửa (SRC-022).
+- **Source:** SRC-022, DEC-040, CR-006, CR-009
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-003, FR-041, FR-031, FR-045
+- **Acceptance criteria:**
+  - AC-FR-042-01: Given lô đã xong, when mở danh sách, then thấy từng ảnh kết quả với chủ đề, câu yêu cầu và tóm tắt "đã hiểu, đã làm" của ảnh đó.
+  - AC-FR-042-02: Given người dùng chọn một ảnh trong danh sách, when mở, then ảnh vào Editor để tinh chỉnh.
+  - AC-FR-042-03: Given một ảnh thuộc lô đang mở ở Editor hoặc màn kết quả, when người dùng bấm quay lại lô, then hệ thống về danh sách ảnh của đúng lô đó để chọn ảnh khác (CR-009).
+- **Verification:** Test
+
+### FR-043 — Chỉnh theo câu yêu cầu dựa trên hiểu ảnh
+- **Statement:** Hệ thống phải hiểu câu yêu cầu chỉnh ảnh tự do (tiếng Anh hoặc tiếng Việt) cùng với nội dung ảnh và số đo của ảnh, đề xuất hành động chỉnh cụ thể cho ảnh đó, render thử và kiểm bằng số đo trên ảnh kết quả rằng yêu cầu đã đạt (chưa đạt thì chỉnh thêm tối đa một vòng), hiển thị phần đã hiểu và lý do; mọi mô hình chạy cục bộ trên máy chủ.
+- **Rationale:** Chủ dự án yêu cầu AI "hiểu ngữ cảnh, hiểu hình ảnh, hiểu yêu cầu" và cho đầu ra đúng, không ăn theo từ khóa (SRC-022).
+- **Source:** SRC-022, DEC-040, CR-006
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-003, UC-007, FR-021, FR-022, FR-041, BR-008, NFR-011, NFR-016
+- **Acceptance criteria:**
+  - AC-FR-043-01: Given bộ câu yêu cầu có đáp án đo được (ví dụ "sáng hơn", "da ấm hơn", "nền tối đi", "bớt ám vàng"), when chạy trên ảnh thử, then tỷ lệ ca mà số đo của ảnh kết quả thay đổi đúng chiều và đúng vùng đạt ngưỡng do spec đặt trước (đo trên bộ câu viết trước khi chỉnh prompt).
+  - AC-FR-043-02: Given câu yêu cầu và một ảnh, when xử lý, then hệ thống hiển thị phần đã hiểu, các hành động và kết quả kiểm; ở Editor chỉ áp khi người dùng xác nhận (BR-008).
+  - AC-FR-043-03: Given máy chủ không có kết nối mạng, when xử lý, then chức năng vẫn chạy và không có dữ liệu nào rời máy chủ (NFR-011).
+- **Verification:** Test
+
+### FR-044 — Cắt và xoay ảnh
+- **Statement:** Hệ thống phải cho người dùng cắt ảnh (khung tự do hoặc theo tỷ lệ có sẵn), xoay theo bước 90° và chỉnh nghiêng theo độ trong khoảng −45 đến +45; thao tác không phá ảnh gốc, lưu trong Recipe (có lịch sử và hoàn tác); kết quả hiển thị ở Editor và áp trong ảnh xem trước của máy chủ, ảnh thu nhỏ và mọi tệp xuất.
+- **Rationale:** Chủ dự án yêu cầu thêm cắt và xoay độ (SRC-024).
+- **Source:** SRC-024, DEC-042, CR-007
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-005, FR-031, FR-045
+- **Acceptance criteria:**
+  - AC-FR-044-01: Given ảnh có khung cắt 4:5 và nghiêng 3°, when xuất JPEG, then kích thước tệp đúng kích thước khung cắt và nội dung khớp bản tính độc lập (đối chiếu số).
+  - AC-FR-044-02: Given khung cắt đã đặt, when người dùng bấm Reset ở thẻ cắt, then ảnh trở về nguyên khung và Undo khôi phục khung.
+  - AC-FR-044-03: Given ảnh đã cắt, when mở lại ở phiên khác, then khung cắt còn nguyên (lưu trong Recipe).
+  - AC-FR-044-04: Given khung cắt và độ nghiêng, when hệ thống kiểm tra, then khung không bao giờ chứa vùng trống ngoài ảnh (tự thu nhỏ vừa vặn).
+- **Verification:** Test
+
+### FR-045 — Thư viện hai tab và gộp ảnh theo lô
+- **Statement:** Hệ thống phải hiển thị Thư viện dạng hai tab. Tab **Chỉnh ảnh** là bàn làm việc: dải tải ảnh RAW, tối đa 5 mục đang chỉnh gần nhất (ảnh đã có Recipe, kèm chủ đề đã dùng, thời điểm và cách chỉnh gần nhất: tự động, thủ công, lô) xếp theo lần chỉnh gần nhất, liên kết sang tab thứ hai, và dòng báo khi có ảnh mới xử lý xong. Tab **Tất cả ảnh** chia hai nhóm **Đang chỉnh** (ảnh đã có Recipe) và **Chưa chỉnh**, mỗi nhóm xếp mới nhất trước. Ở cả hai tab, các ảnh thuộc cùng một lô xử lý (FR-041) hiện **một thẻ đại diện kèm số ảnh của lô** thay vì từng ảnh; lô nằm ở nhóm Đang chỉnh khi có ít nhất một ảnh thành viên đã có Recipe; bấm thẻ lô mở danh sách ảnh của lô (FR-042), bấm thẻ ảnh mở ảnh để chỉnh tiếp. Thanh tab chỉ hiện ở hai trang danh sách, không hiện trong Editor hay các màn của một ảnh. Nhóm trống hiện hướng dẫn.
+- **Rationale:** Người dùng cần biết ảnh nào đang chỉnh dở, ảnh nào mới, và không muốn một lô nhiều ảnh làm rối danh sách (SRC-024, SRC-027).
+- **Source:** SRC-024, DEC-042, CR-007, SRC-027, DEC-048, CR-009
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-002, UC-003, FR-041, FR-042, FR-044, GOAL-008
+- **Acceptance criteria:**
+  - AC-FR-045-01: Given Thư viện có ảnh đã áp chủ đề và ảnh chưa áp, when mở Thư viện, then tab "Chỉnh ảnh" hiện tối đa 5 mục đang chỉnh gần nhất (mới chỉnh nằm đầu) cùng liên kết sang tab "Tất cả ảnh"; tab "Tất cả ảnh" chia hai nhóm Đang chỉnh và Chưa chỉnh, mỗi nhóm mới nhất trước.
+  - AC-FR-045-02: Given ảnh ở nhóm Đang chỉnh, when người dùng bấm Mở, then vào Editor với Recipe gần nhất.
+  - AC-FR-045-03: Given chưa có mục nào ở một nhóm, when mở tab, then nhóm đó hiện hướng dẫn thay vì để trống.
+  - AC-FR-045-04: Given một lô N ảnh, when xem tab "Tất cả ảnh" hoặc tab "Chỉnh ảnh", then lô hiện đúng một thẻ kèm số N và một ảnh đại diện, không hiện từng ảnh; bấm thẻ mở danh sách ảnh của lô.
+  - AC-FR-045-05: Given một lô có ít nhất một ảnh đã có Recipe và một ảnh chưa có, when xem, then cả lô nằm ở nhóm Đang chỉnh.
+  - AC-FR-045-06: Given người dùng tải ảnh mới ở tab "Chỉnh ảnh", when ảnh xử lý xong, then tab hiện dòng báo số ảnh mới kèm liên kết sang tab "Tất cả ảnh".
+  - AC-FR-045-07: Given một ảnh thuộc lô, when mở ảnh, then có liên kết quay lại danh sách ảnh của lô (FR-042).
+- **Verification:** Test
+
+### FR-046 — Lời mời tài khoản
+- **Statement:** Hệ thống phải cho quản trị phát lời mời tài khoản theo địa chỉ email; khi đã cấu hình SMTP thì gửi liên kết qua email, và **luôn trả liên kết trong phản hồi để quản trị sao chép gửi riêng**. Lời mời dùng một lần, có hạn 7 ngày, thu hồi được, tối đa 20 lời mời chờ mỗi quản trị; người nhận mở liên kết, đặt mật khẩu theo chính sách hiện có, tài khoản hoạt động ngay. Mã lời mời chỉ lưu dạng băm và đặt trong phần `#` của liên kết; lỗi trả chung, không cho dò email. Ghi nhật ký `invite_create`, `invite_email_sent`, `invite_email_failed`, `invite_revoke`, `invite_accept`.
+- **Rationale:** Cho người dùng tự đặt mật khẩu qua đường do quản trị kiểm soát, không mở đăng ký công khai (DEC-044).
+- **Source:** SRC-026, DEC-044, CR-008
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-011, FR-003, FR-035, BR-004, NFR-011
+- **Acceptance criteria:**
+  - AC-FR-046-01: Given quản trị phát lời mời với SMTP đã cấu hình, when yêu cầu thành công, then phản hồi có `email_sent: true` và liên kết; người nhận mở liên kết, đặt mật khẩu và đăng nhập được.
+  - AC-FR-046-02: Given SMTP chưa cấu hình hoặc gửi lỗi, when quản trị phát lời mời, then lời mời vẫn được tạo, phản hồi có `email_sent: false` và liên kết để sao chép; nhật ký có `invite_email_failed` khi gửi lỗi.
+  - AC-FR-046-03: Given lời mời đã dùng, hết hạn hoặc bị thu hồi, when mở liên kết, then hệ thống từ chối bằng thông báo chung và không tạo tài khoản.
+  - AC-FR-046-04: Given quản trị phát lời mời cho email đã có tài khoản, when gửi yêu cầu, then hệ thống từ chối và không tiết lộ trạng thái tài khoản cho người không phải quản trị.
+  - AC-FR-046-05: Given nhật ký và log máy chủ, when rà sau khi phát lời mời, then không thấy mã lời mời hay liên kết đầy đủ.
+- **Verification:** Test
+
+### FR-047 — Xác thực hai lớp (TOTP)
+- **Statement:** Hệ thống phải hỗ trợ xác thực hai lớp bằng TOTP theo RFC 6238 (30 giây, 6 chữ số, cửa sổ ±1 bước); **quản trị bắt buộc bật ở lần đăng nhập kế tiếp, người dùng thường tùy chọn**. Secret mã hóa khi lưu; chống dùng lại mã trong cùng bước; 10 mã khôi phục dùng một lần; quản trị đặt lại MFA có ghi nhật ký. Đăng nhập đúng mật khẩu nhưng chưa qua MFA chỉ nhận vé tạm ngắn hạn, chưa có phiên. Khi bind ra mạng mà chưa có TLS, hệ thống từ chối bật MFA và từ chối xác thực MFA (503 `AUTH_INSECURE_TRANSPORT`).
+- **Rationale:** Bảo vệ tài khoản quyền cao và dữ liệu ảnh khỏi lộ mật khẩu (DEC-045).
+- **Source:** SRC-026, DEC-045, CR-008
+- **Priority:** Must
+- **Status:** Approved
+- **Related:** UC-001, FR-001, FR-035, NFR-009
+- **Acceptance criteria:**
+  - AC-FR-047-01: Given quản trị đăng nhập lần đầu sau khi bản cập nhật được triển khai, when đúng mật khẩu, then hệ thống buộc bật MFA trước khi mở phiên.
+  - AC-FR-047-02: Given tài khoản đã bật MFA, when nhập đúng mật khẩu và mã TOTP hợp lệ, then hệ thống mở phiên; khi mã sai hoặc dùng lại mã của bước trước, then từ chối.
+  - AC-FR-047-03: Given người dùng mất thiết bị, when nhập một mã khôi phục chưa dùng, then đăng nhập được và mã đó không dùng lại được.
+  - AC-FR-047-04: Given quản trị đặt lại MFA cho một tài khoản, when người dùng đăng nhập, then phải bật lại MFA; nhật ký có `mfa_reset`.
+  - AC-FR-047-05: Given máy chủ bind ra địa chỉ không phải loopback và chưa có TLS, when gọi endpoint bật hoặc xác thực MFA, then trả 503 `AUTH_INSECURE_TRANSPORT`.
+- **Verification:** Test
+
+### FR-048 — JWT cho client ngoài
+- **Statement:** Hệ thống phải cấp JWT cho client ngoài trình duyệt: `POST /v1/auth/token` trả access token ngắn hạn (15 phút) và refresh token xoay vòng (30 ngày); thu hồi khi đăng xuất, đổi mật khẩu, khóa tài khoản hoặc đặt lại mật khẩu; phát hiện dùng lại refresh token thì thu hồi cả họ token. Web tiếp tục dùng cookie phiên `edp_session`. Chỉ cấp JWT khi giao thông an toàn; bind ra mạng mà chưa có TLS thì trả 503 `AUTH_INSECURE_TRANSPORT`.
+- **Rationale:** Cho client ngoài xác thực mà không đổi luồng web hiện có (DEC-046).
+- **Source:** SRC-026, DEC-046, CR-008
+- **Priority:** Should
+- **Status:** Approved
+- **Related:** UC-001, FR-001, FR-035, NFR-009
+- **Acceptance criteria:**
+  - AC-FR-048-01: Given thông tin đăng nhập hợp lệ, when gọi `POST /v1/auth/token`, then nhận access token dùng được cho các API và refresh token.
+  - AC-FR-048-02: Given access token hết hạn, when gọi API, then nhận 401; khi làm mới bằng refresh token hợp lệ, then nhận cặp token mới và refresh cũ không dùng lại được.
+  - AC-FR-048-03: Given refresh token cũ bị dùng lại, when hệ thống phát hiện, then thu hồi cả họ token và trả 401.
+  - AC-FR-048-04: Given người dùng đăng xuất hoặc bị khóa, when gọi API bằng token cũ, then bị từ chối.
+- **Verification:** Test
+
+## 4. Non-Functional Requirements - Yêu cầu phi chức năng
 
 Các khối NFR dưới đây do trợ lý soạn ở Phase 3 và rà ở Phase 4 theo `nfr-checklist.md`. Chỉ tiêu độ chính xác màu đã được chủ dự án chốt (NFR-001, DEC-021). Chỉ tiêu hiệu năng được hoãn đến khi có số đo giai đoạn 0 (Q-009, DEC-018) nên còn `TBD`. Các con số ghi "Đề xuất" (NFR-007, NFR-013, NFR-015, FR-002, FR-024) là mặc định của trợ lý, chờ chủ dự án xác nhận. Hạng mục chưa có chỉ tiêu do chủ dự án đặt: giờ chạy và mức mất dữ liệu tối đa (ASM-013). Khả năng quan sát và hỗ trợ vận hành: chủ dự án vừa là IT vừa là quản trị (ASM-008), xem `docs/ops/deployment.md` mục 8. Các đề xuất kỹ thuật trong `docs/architecture/architecture.md` và `docs/qa/test-plan.md` (SRC-004) chỉ là điểm xuất phát.
 
@@ -988,12 +1145,12 @@ Chưa có yêu cầu tích hợp được xác nhận. Không có tích hợp b�
 - **Verification:** Test
 
 ### BR-004 — Tạo tài khoản
-- **Statement:** Hệ thống phải chỉ cho phép quản trị tạo tài khoản người dùng; người dùng không tự đăng ký.
-- **Rationale:** Chủ dự án chọn tài khoản cục bộ do mình tạo.
-- **Source:** SRC-006, DEC-017
+- **Statement:** Hệ thống chỉ cho phép quản trị tạo tài khoản hoặc phát lời mời; người dùng không tự đăng ký ngoài đường lời mời.
+- **Rationale:** Chủ dự án chọn tài khoản cục bộ do mình tạo; lời mời vẫn nằm dưới quyền quản trị (DEC-044).
+- **Source:** SRC-006, DEC-017, SRC-026, DEC-044
 - **Priority:** Must
 - **Status:** Approved
-- **Related:** UC-001, UC-011
+- **Related:** UC-001, UC-011, FR-003, FR-046
 - **Verification:** Test
 
 ### BR-005 — Hạn lưu tệp xuất
@@ -1047,8 +1204,9 @@ Chưa có yêu cầu tích hợp được xác nhận. Không có tích hợp b�
 - **Source:** SRC-005, DEC-010
 - **Priority:** Must
 - **Status:** Approved
-- **Related:** UC-002, UC-003
+- **Related:** UC-002, FR-031
 - **Verification:** Test
+- **Change note:** CR-004 (v0.12) bỏ auto edit hàng loạt; quy tắc vẫn áp cho tải nhiều tệp (UC-002) và xuất nhiều ảnh (FR-031).
 
 ### Dữ liệu
 
@@ -1164,7 +1322,7 @@ Sơ đồ trạng thái: DIA-004 (ảnh) và DIA-005 (job và tệp xuất). B�
 | Q-012 | Hệ thống dùng nội bộ hay bán dịch vụ? | P0 | Chủ dự án | Answered | Dùng nội bộ (DEC-006). Lưu ý: doanh nghiệp dùng trong hoạt động kinh doanh vẫn có thể được coi là dùng thương mại với giấy phép chỉ cho phi thương mại (RISK-006). Từ v0.10: chủ dự án tuyên bố mục đích là nội bộ nghiên cứu, không thương mại, không đưa ra bên khác (CR-001, DEC-032, SRC-013) |
 | Q-013 | Ngôn ngữ giao diện? | P2 | Chủ dự án | Answered | Tiếng Anh là chính, cho phép chuyển sang tiếng Việt (DEC-009) |
 | Q-014 | Chính sách mặc định với GPS và metadata khi xuất ảnh (giữ, xóa, hỏi)? | P2 | Chủ dự án | Answered | Giữ GPS ở DNG và TIFF; xóa GPS ở JPEG, PNG, WebP (DEC-019) |
-| Q-015 | MVP có cần xử lý hàng loạt? | P1 | Chủ dự án | Answered | Có. Sau khi xử lý, liệt kê danh sách ảnh đã chỉnh để người dùng chọn ảnh cần tinh chỉnh (DEC-010) |
+| Q-015 | MVP có cần xử lý hàng loạt? | P1 | Chủ dự án | Answered | Có. Sau khi xử lý, liệt kê danh sách ảnh đã chỉnh để người dùng chọn ảnh cần tinh chỉnh (DEC-010). **Thay đổi 2026-11-25:** chủ dự án bỏ hoàn toàn xử lý hàng loạt (CR-004, DEC-037) |
 | Q-016 | Có cần chia sẻ hay cộng tác giữa nhiều người dùng trên cùng một ảnh? | P2 | Chủ dự án | Answered | Không (DEC-011) |
 | Q-017 | Chốt chỉ tiêu sai lệch màu bằng con số: đề xuất đo ΔE2000 trên bảng màu 24 patch với trung bình không vượt 2 và 95% patch không vượt 4, so với giá trị tham chiếu của bảng màu. Bạn có bảng màu chuẩn (ví dụ ColorChecker) để hiệu chuẩn không? | P1 | Chủ dự án | Answered | Chấp nhận đề xuất: ΔE2000 trung bình không vượt 2 và 95% patch không vượt 4 (DEC-021). Chưa nói có bảng màu chuẩn hay không: ASM-010 |
 | Q-018 | Máy hiện có (Windows, RTX 3050 4GB) sẽ chỉ để phát triển hay cũng là máy chủ cho khoảng 10 người dùng? Có chạy liên tục không? | P0 | Chủ dự án | Answered | Máy này là máy chủ cho cả nhóm, cắm điện và chạy liên tục (DEC-015) |
@@ -1177,6 +1335,12 @@ Sơ đồ trạng thái: DIA-004 (ảnh) và DIA-005 (job và tệp xuất). B�
 | Q-025 | Phiên bản Affinity (ví dụ Photo 1 hay 2) và Photoshop nhóm đang dùng? Cần để kiểm chứng định dạng xuất ở giai đoạn 0 | P1 | Chủ dự án | Answered | Affinity 3.3. Photoshop: chủ dự án chưa dùng, giao trợ lý chọn bản ổn định phổ biến; ghi là bản hiện hành tại thời điểm kiểm chứng, ưu tiên thấp (DEC-030) |
 | Q-026 | Khi một người rời nhóm, dữ liệu ảnh của họ xử lý thế nào? Đề xuất: khóa tài khoản, và xóa dữ liệu khi chủ dự án yêu cầu | P2 | Chủ dự án | Answered | Theo đề xuất: khóa tài khoản, xóa dữ liệu khi chủ dự án yêu cầu (DEC-028) |
 | Q-027 | Có cần nhật ký hoạt động (đăng nhập, tải lên, xuất, xóa; không ghi nội dung ảnh) và phiên đăng nhập hết hạn sau bao lâu không hoạt động? Đề xuất: ghi nhật ký giữ 90 ngày, phiên hết hạn sau 8 giờ | P2 | Chủ dự án | Answered | Theo đề xuất: nhật ký giữ 90 ngày, không ghi nội dung ảnh; phiên hết hạn sau 8 giờ không hoạt động (DEC-029) |
+| Q-028 | Ngưỡng giới hạn tần suất nhiều lớp: auth 20/phút/IP, ghi 30/phút/người dùng, AI 10/phút, xuất 6/phút — chấp nhận hay đổi? | P1 | Chủ dự án | Answered | Chấp nhận, **nâng thao tác ghi lên 50/phút/người dùng** (SRC-026, FR-002) |
+| Q-029 | Lời mời hạn 7 ngày, tối đa 20 lời mời chờ mỗi quản trị — chấp nhận? | P2 | Chủ dự án | Answered | Chấp nhận (SRC-026, FR-046) |
+| Q-030 | Access JWT 15 phút, refresh 30 ngày, xoay vòng mỗi lần dùng — chấp nhận? | P2 | Chủ dự án | Answered | Chấp nhận (SRC-026, FR-048) |
+| Q-031 | Quản trị bắt buộc MFA ngay lần đăng nhập kế tiếp, không có thời gian ân hạn — chấp nhận? | P1 | Chủ dự án | Answered | Chấp nhận (SRC-026, FR-047) |
+| Q-032 | Nhật ký có lưu địa chỉ IP và user-agent không (dữ liệu cá nhân)? | P2 | Chủ dự án | Answered | **Không lưu IP và user-agent**; chỉ lưu người dùng, hành động, thời điểm, `request_id`, kết quả (SRC-026, FR-035) |
+| Q-033 | Câu duyệt G5 cho v0.16 (CR-009) là "DUYỆT BRD+SRS v0.16" — xác nhận? | P0 | Chủ dự án | Open | Đề xuất: trả lời ở lần phản hồi kế tiếp; không chặn thực thi GĐ1d24 |
 
 ### Decision Log — Nhật ký quyết định
 
@@ -1217,6 +1381,18 @@ Sơ đồ trạng thái: DIA-004 (ảnh) và DIA-005 (job và tệp xuất). B�
 | DEC-033 | 2026-11-08 | Phê duyệt BRD, SRS và Diagrams v0.10 ở Gate G5 (gồm CR-001) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-014, CR-001 |
 | DEC-034 | 2026-11-20 | Duyệt toàn bộ CR-002: tạo chủ đề cá nhân từ câu mô tả tự do bằng mô hình ngôn ngữ chạy cục bộ (Qwen3-4B Q4_K_M, llama.cpp, đầu ra ép bằng JSON schema); mô hình chỉ chọn ý định, hệ thống đổi và kẹp tham số, luật bảo vệ cố định do hệ thống gắn; chấp nhận hạn chế tiếng Việt không dấu đã đo ở S-12 (67% đến 69%, dưới ngưỡng 70% đặt trước) kèm biện pháp giảm thiểu. Ô Command (FR-021) giữ bộ từ khóa theo DEC-016; không trái DEC-002 (mô hình không học từ ảnh và không xem ảnh); NFR-011 giữ nguyên | Chủ dự án (chủ doanh nghiệp, IT) | CR-002, SRC-015, SRC-016, FR-038 |
 | DEC-035 | 2026-11-20 | Phê duyệt BRD, SRS và Diagrams v0.11 ở Gate G5 (gồm CR-002) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-017, CR-002 |
+| DEC-037 | 2026-11-25 | Bỏ hoàn toàn xử lý hàng loạt (thay DEC-010): FR-011, FR-013, UC-004 Rejected; UC-003 còn một ảnh; giữ xuất nhiều ảnh đã chọn thành ZIP (FR-031) và BR-010 cho tải nhiều tệp | Chủ dự án (chủ doanh nghiệp, IT) | SRC-019, CR-004 |
+| DEC-039 | 2026-11-25 | Phê duyệt BRD, SRS và Diagrams v0.12 ở Gate G5 (gồm CR-004, CR-005) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-021, CR-004, CR-005 |
+| DEC-040 | 2026-11-26 | Chủ dự án yêu cầu CR-006: đưa lại chỉnh hàng loạt nhưng xử lý riêng từng ảnh theo chủ đề và câu yêu cầu (FR-041, FR-042), chủ đề thích ứng theo tình trạng ảnh (AC-FR-010-03), chỉnh theo câu yêu cầu dựa trên hiểu ảnh có vòng kiểm (FR-043); thay một phần DEC-037 | Chủ dự án (chủ doanh nghiệp, IT) | SRC-022, CR-006 |
+| DEC-041 | 2026-11-26 | Phê duyệt BRD, SRS và Diagrams v0.13 ở Gate G5 (gồm CR-006); giới hạn lô tối đa 25 ảnh (chủ dự án trả lời "Lô tối đa khoảng 25 hình"; đề xuất của trợ lý là 50) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-023, CR-006 |
+| DEC-042 | 2026-11-26 | Chủ dự án yêu cầu CR-007: thêm cắt và xoay ảnh (FR-044), Thư viện có khu Tiếp tục chỉnh sửa và khu Ảnh mới (FR-045), thiết kế lại Thư viện; chấp nhận thời gian chờ lô khoảng 40 giây mỗi ảnh (câu hỏi mở của CR-006) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-024, CR-007 |
+| DEC-043 | 2026-11-26 | Phê duyệt BRD, SRS và Diagrams v0.14 ở Gate G5 (gồm CR-007); khi chỉnh nghiêng, ảnh phải xoay thật trong Editor (không chỉ vẽ khung nghiêng); thêm tỷ lệ cắt cho story Facebook/Instagram, bài đăng ngang, hình nền máy tính và nền điện thoại (chi tiết thiết kế, không đổi văn bản FR-044); giữ nguyên vầng sáng của chủ đề Dreamy | Chủ dự án (chủ doanh nghiệp, IT) | SRC-025, CR-007 |
+| DEC-044 | 2026-12-02 | "Đăng ký" là lời mời một lần do quản trị phát; hệ thống gửi liên kết qua email (SMTP) khi đã cấu hình và luôn trả liên kết để quản trị sao chép; không mở đăng ký công khai. Bổ sung DEC-017 | Chủ dự án (chủ doanh nghiệp, IT) | SRC-026, CR-008, FR-003, FR-046, BR-004 |
+| DEC-045 | 2026-12-02 | MFA TOTP bắt buộc cho quản trị ở lần đăng nhập kế tiếp, tùy chọn cho người dùng; 10 mã khôi phục; quản trị đặt lại MFA có nhật ký | Chủ dự án (chủ doanh nghiệp, IT) | SRC-026, CR-008, FR-047 |
+| DEC-046 | 2026-12-02 | JWT access/refresh chỉ cho client ngoài; web giữ cookie phiên; chỉ cấp JWT hoặc bật/xác thực MFA khi giao thông an toàn (loopback hoặc TLS) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-026, CR-008, FR-048 |
+| DEC-047 | 2026-12-02 | Phê duyệt BRD, SRS và Diagrams v0.15 ở Gate G5 (gồm CR-008); chấp nhận Q-028 (ghi 50/phút) và Q-029 đến Q-032; nhật ký không lưu IP và user-agent | Chủ dự án (chủ doanh nghiệp, IT) | SRC-026, CR-008 |
+| DEC-038 | 2026-11-25 | Thêm xóa vật thể và bù nền (FR-040): LaMa float32 (Apache-2.0) cho vùng có cấu trúc, Telea cho vùng phẳng, chạy bằng `tract-onnx` (giữ ADR-012, chấp nhận khoảng 10 đến 16 giây mỗi lần xóa trên CPU; không thêm onnxruntime) | Chủ dự án (chủ doanh nghiệp, IT) | SRC-019, SRC-020, CR-005 |
+| DEC-048 | 2026-12-04 | Thư viện dạng hai tab (Chỉnh ảnh / Tất cả ảnh): tab Chỉnh ảnh có dải tải lên và tối đa 5 mục đang chỉnh gần nhất; gộp các ảnh cùng một lô thành một thẻ có số ảnh ở cả hai tab; lô xếp theo ảnh thành viên đã có Recipe; từ ảnh đang mở quay lại được danh sách ảnh của lô; thanh tab chỉ ở hai trang danh sách | Chủ dự án (chủ doanh nghiệp, IT) | SRC-027, CR-009, FR-045, FR-042 |
 
 ### Sources — Nguồn thông tin
 
@@ -1239,6 +1415,15 @@ Sơ đồ trạng thái: DIA-004 (ảnh) và DIA-005 (job và tệp xuất). B�
 | SRC-015 | Other | Hội thoại của chủ dự án 2026-11-20: yêu cầu thêm cách auto-edit nhập chủ đề cho AI tạo (vẫn kéo thanh chỉnh được); chọn dùng từ thoải mái kèm bộ quy định chống lệch; chọn mô hình chạy cục bộ và giao trợ lý chọn model; chọn kết quả là Theme đầy đủ, lưu được, dùng cho nhiều ảnh; duyệt mở CR-002 và chạy spike S-12; nhập "chấp nhận" hạn chế tiếng Việt không dấu | 2026-11-20 | Chủ dự án (chủ doanh nghiệp, IT) | Chọn qua hội thoại; chưa phải cú pháp phê duyệt G5 |
 | SRC-016 | Other | Kết quả spike S-12 (docs/spikes/S-12-results.md): Qwen3-4B Q4_K_M với llama.cpp b12556, đo trên máy này | 2026-11-20 | Trợ lý (số đo từ lệnh đã chạy) | Mẫu nhỏ (28 đến 36 câu), đáp án do trợ lý viết; tiêu chí 3 không đạt ở tiếng Việt không dấu |
 | SRC-017 | Other | Phê duyệt G5 của chủ dự án: chọn "DUYỆT BRD+SRS v0.11" (lựa chọn có nhãn đúng cú pháp phê duyệt, conventions A11) sau một câu "duyệt" chưa nêu phiên bản | 2026-11-20 | Chủ dự án (chủ doanh nghiệp, IT) | Hỏi lại vì câu đầu thiếu số phiên bản |
+| SRC-019 | Meeting | Tin nhắn của chủ dự án 2026-11-25: "bỏ hoàn toàn chỉnh hàng loạt…, tiếp theo làm phần xóa vật thể và bù lại phần xóa đó…, xử lý… ở các vị trí khó… như tóc, tay, mặt cũng không bị lỗi ảnh"; sau đó "giữ tract và duyệt CR-004 và CR-005" | 2026-11-25 | Chủ dự án (chủ doanh nghiệp, IT) | Kèm một ảnh có người (chỉ dùng trên máy, không đưa vào kho) |
+| SRC-020 | Other | Kết quả spike S-15 (docs/spikes/S-15-results.md): so Telea, NS, MI-GAN, LaMa trên ảnh của chủ dự án; giấy phép từ nguồn chính thức; tract-onnx chạy LaMa float32 | 2026-11-25 | Trợ lý (số đo từ lệnh đã chạy) | Một ảnh, vùng tròn nhân tạo; chất lượng đo bằng onnxruntime, tract mới chạy trên ảnh xám thử |
+| SRC-021 | Other | Phê duyệt G5 của chủ dự án: chọn "DUYỆT BRD+SRS v0.12" (lựa chọn có nhãn đúng cú pháp phê duyệt) sau câu "duyệt v0.12" chưa nêu tên tài liệu | 2026-11-25 | Chủ dự án (chủ doanh nghiệp, IT) | Hỏi lại vì câu đầu khác cú pháp |
+| SRC-022 | Meeting | Tin nhắn của chủ dự án 2026-11-26 yêu cầu lại quy trình chỉnh hàng loạt có nhập câu yêu cầu, đọc và xử lý riêng từng ảnh; chủ đề dựa trên tình trạng ảnh; AI hiểu ngữ cảnh, hình ảnh, yêu cầu; dặn tự duyệt spec, plan, thực thi, chỉ dừng khi critical | 2026-11-26 | Chủ dự án (chủ doanh nghiệp, IT) | Nguyên văn ở tài liệu CR-006 trong docs/srs |
+| SRC-023 | Other | Phê duyệt G5 của chủ dự án: "DUYỆT BRD+SRS v0.13" (đúng cú pháp phê duyệt, nêu đúng phiên bản) và "Lô tối đa khoảng 25 hình" (trả lời câu hỏi giới hạn số ảnh mỗi lô của CR-006) | 2026-11-26 | Chủ dự án (chủ doanh nghiệp, IT) | Gửi trong lúc trợ lý đang thực thi GĐ1d18 |
+| SRC-024 | Meeting | Tin nhắn của chủ dự án 2026-11-26: nhận xét chủ đề Studio, Dreamy, Neutral; lỗi AI khi làm da trắng sáng; thời gian chờ chấp nhận được; yêu cầu thêm cắt và xoay độ, sắp xếp giao diện lại, thiết kế lại trang chủ, thêm khu tiếp tục chỉnh ảnh | 2026-11-26 | Chủ dự án (chủ doanh nghiệp, IT) | Nguyên văn ở tài liệu CR-007 trong docs/srs |
+| SRC-025 | Other | Phê duyệt G5 của chủ dự án: "DUYỆT BRD+SRS v0.14" (đúng cú pháp, nêu đúng phiên bản), kèm "tôi cần ảnh xoay thật", "thêm tỷ lệ cắt cho story facebook, instagram, các dạng ngang phù hợp cho bài đăng và hình nền, và tỉ lệ nền điện thoại", "vầng sáng dreamy khá ổn đủ rồi" | 2026-11-26 | Chủ dự án (chủ doanh nghiệp, IT) | Trả lời bốn câu hỏi của báo cáo GĐ1d20 đến GĐ1d22 |
+| SRC-026 | Meeting | Tin nhắn của chủ dự án 2026-12-02: yêu cầu "tính năng đăng ký đăng nhập hoàn chỉnh, với đầy đủ log audit, rate limit, jwt và cả multifactor"; chọn D1 đến D4 (lời mời một lần có gửi email qua SMTP và liên kết sao chép; web giữ cookie, JWT cho client ngoài; MFA bắt buộc quản trị; chỉ loopback đến khi có TLS); trả lời Q-028 đến Q-032; duyệt baseline v0.15 và yêu cầu viết spec, plan rồi thực thi | 2026-12-02 | Chủ dự án (chủ doanh nghiệp, IT) | Nguyên văn quyết định ở CR-008 trong docs/srs |
+| SRC-027 | Meeting | Tin nhắn của chủ dự án 2026-12-04: yêu cầu thanh tab hai mục ở Thư viện (tab Chỉnh ảnh chỉ hiện 5 ảnh đang chỉnh gần nhất, tab Tất cả ảnh chia Đang chỉnh / Chưa chỉnh); trả lời năm câu hỏi: tab 1 có dải tải lên và liên kết sang tab 2, gộp lô thành một thẻ kèm số ảnh ở cả hai tab, quay lại lô từ ảnh đang mở, thanh tab chỉ ở hai trang danh sách, "đang chỉnh" theo Recipe và lô theo ảnh thành viên | 2026-12-04 | Chủ dự án (chủ doanh nghiệp, IT) | Nguyên văn ở tài liệu CR-009 trong docs/srs |
 
 ### Elicitation Coverage — Độ phủ thu thập
 
@@ -1256,10 +1441,11 @@ Sơ đồ trạng thái: DIA-004 (ảnh) và DIA-005 (job và tệp xuất). B�
 | Độ chính xác màu | Answered | Q-010, Q-017, DEC-021; bảng màu chuẩn: ASM-010 |
 | Hạ tầng và phần cứng | Answered | Q-007, Q-018, DEC-015 |
 | Dữ liệu, lưu giữ và xóa | Answered | Q-006, Q-014, DEC-019, DEC-020; tệp xuất và hạn mức: ASM-009, ASM-010 |
-| Bảo mật và xác thực | Answered | Q-005, Q-021, Q-022, DEC-017, DEC-022, DEC-024, ASM-012 |
+| Bảo mật và xác thực | Answered | Q-005, Q-021, Q-022, Q-028 đến Q-032, DEC-017, DEC-022, DEC-024, DEC-044 đến DEC-046, ASM-012, CR-008 |
 | Giấy phép và mục đích thương mại | Answered | Q-012, DEC-006, RISK-006; điều chỉnh bởi CR-001, DEC-032 (v0.10) |
 | Ngôn ngữ giao diện | Answered | Q-013, DEC-009 |
-| Xử lý hàng loạt | Answered | Q-015, DEC-010 |
+| Xử lý hàng loạt | Answered | Q-015, DEC-010; bỏ khỏi phạm vi bởi CR-004, DEC-037; đưa lại dạng xử lý riêng từng ảnh bởi CR-006, DEC-040 |
+| Xóa vật thể và bù nền | Answered | CR-005, DEC-038, SRC-019, SRC-020 |
 | Chia sẻ và cộng tác | Answered | Q-016, DEC-011 |
 | Tương thích trình duyệt và hệ điều hành | Answered | Q-023, DEC-027, NFR-014; hệ điều hành ngoài Windows chưa nêu |
 | Độ sẵn sàng, sao lưu và khôi phục | Answered | Q-024, DEC-026, NFR-008; giờ chạy và mức mất dữ liệu tối đa: ASM-013 |
@@ -1278,10 +1464,18 @@ Chưa có requirement nên chưa truy vết được; mục tiêu ghi nhận đ�
 | GOAL-002 | FR-005, FR-006, FR-007, FR-008 | | AC-FR-008-01 | DIA-004 | Test | | |
 | GOAL-003 | FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-021, FR-022, NFR-002, UIR-001 | | AC-FR-018-01 | DIA-002 | Test | | |
 | GOAL-004 | FR-026, FR-027, FR-028, FR-029, FR-030, IR-001, IR-002, UIR-002 | | AC-FR-027-01 | DIA-003 | Test | | |
-| GOAL-005 | FR-011, FR-013, FR-031, NFR-003, NFR-004 | | AC-FR-011-01 | DIA-003 | Test | | |
+| GOAL-005 (Rejected, CR-004) | FR-011 (Rejected), FR-013 (Rejected); FR-031, NFR-003, NFR-004 giữ, truy vết sang GOAL-004 | | | DIA-003 | Not applicable | | |
+| GOAL-004, DEC-037 | FR-031, NFR-003, NFR-004 | | AC-FR-031-01 | DIA-003 | Test | | |
+| GOAL-003, DEC-038 | FR-040 | | AC-FR-040-01, AC-FR-040-02, AC-FR-040-03, AC-FR-040-04, AC-FR-040-05 | DIA-002, DIA-003 | Test, Demonstration | | |
+| GOAL-007, DEC-040 | FR-041, FR-042, FR-043, FR-010 | | AC-FR-041-01, AC-FR-041-02, AC-FR-041-03, AC-FR-041-04, AC-FR-041-05, AC-FR-042-01, AC-FR-042-02, AC-FR-043-01, AC-FR-043-02, AC-FR-043-03, AC-FR-010-03 | DIA-002, DIA-003 | Test | | |
+| GOAL-008, DEC-042, DEC-048 | FR-044, FR-045, FR-042 | | AC-FR-044-01, AC-FR-044-02, AC-FR-044-03, AC-FR-044-04, AC-FR-045-01, AC-FR-045-02, AC-FR-045-03, AC-FR-045-04, AC-FR-045-05, AC-FR-045-06, AC-FR-045-07, AC-FR-042-03 | DIA-003 | Test | | |
 | GOAL-006 | FR-009, FR-023, FR-024, FR-025, DR-003 | | AC-FR-009-01 | DIA-002 | Demonstration | | |
 | GOAL-006, DEC-034 | FR-038 | | AC-FR-038-01, AC-FR-038-02, AC-FR-038-03, AC-FR-038-04, AC-FR-038-05, AC-FR-038-06 | DIA-002, DIA-003 | Test | | |
 | SRC-006, DEC-017 | FR-001, FR-002, FR-003, DR-004, NFR-009 | | AC-FR-001-01 | DIA-002 | Test | | |
+| SRC-026, DEC-044 | FR-003, FR-046, BR-004 | | AC-FR-046-01, AC-FR-046-02, AC-FR-046-03 | DIA-002, DIA-007 | Test | | |
+| SRC-026, DEC-045 | FR-002, FR-047 | | AC-FR-047-01, AC-FR-047-02, AC-FR-047-03 | DIA-002, DIA-003 | Test | | |
+| SRC-026, DEC-046 | FR-048 | | AC-FR-048-01, AC-FR-048-02, AC-FR-048-03 | DIA-002 | Test | | |
+| GOAL-009, DEC-044, DEC-045, DEC-046 | FR-002, FR-003, FR-046, FR-047, FR-048, BR-004 | | AC-FR-046-01, AC-FR-047-01, AC-FR-048-01 | DIA-002, DIA-007 | Test | | |
 | SRC-005, DEC-009 | FR-004, NFR-012, NFR-013, NFR-014 | | AC-FR-004-01 | DIA-002 | Test | | |
 | SRC-007, DEC-020 | FR-032, DR-001, DR-002, DR-005, DR-006 | | AC-FR-032-01 | DIA-006 | Test | | |
 | SRC-005, DEC-015, SRC-013, DEC-032 | NFR-005, NFR-006, NFR-007, NFR-008, NFR-010, NFR-011, NFR-016 | | | DIA-001 | Inspection | | |
@@ -1296,8 +1490,8 @@ Chưa có requirement nên chưa truy vết được; mục tiêu ghi nhận đ�
 | GOAL-004 | BR-006 | | | DIA-003 | Test | | |
 | GOAL-006, DEC-024 | BR-007 | | | DIA-006 | Test | | |
 | GOAL-003, DEC-016 | BR-008 | | | DIA-002 | Test | | |
-| GOAL-005 | BR-009 | | | DIA-003 | Test | | |
-| GOAL-005, DEC-010 | BR-010 | | | DIA-005 | Test | | |
+| GOAL-001 | BR-009 | | | DIA-003 | Test | | |
+| SRC-005, UC-002 | BR-010 | | | DIA-005 | Test | | |
 
 ### Change Requests — Yêu cầu thay đổi
 
@@ -1341,6 +1535,121 @@ Chưa có requirement nên chưa truy vết được; mục tiêu ghi nhận đ�
 - **Status:** Implemented
 - **Resulting version:** 0.11 (đã duyệt ở G5, DEC-035)
 
+### CR-004 — Bỏ hoàn toàn xử lý hàng loạt
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-11-25
+- **Reason:** Chủ dự án không cần áp một chủ đề cho nhiều ảnh trong một thao tác và danh sách kết quả lô (nguyên văn: "bỏ hoàn toàn chỉnh hàng loạt").
+- **Source:** SRC-019
+- **Affected:** FR-011, FR-013 và AC của chúng (Rejected); UC-003 (còn một ảnh); UC-004 (Rejected); DEC-010 (thay bởi DEC-037); Q-015 (ghi chú); BR-010 (Related); GOAL-005 (BRD, Rejected); bảng chức năng, độ phủ, truy vết; DIA-002, DIA-003. Giữ FR-031 (xuất nhiều ảnh đã chọn thành ZIP) và BR-010 cho tải nhiều tệp
+- **Impact — Scope:** giảm phạm vi; không có mã phải gỡ vì xử lý hàng loạt chưa từng được cài đặt
+- **Impact — UX:** không đổi giao diện hiện có
+- **Impact — Architecture:** không đổi (job auto edit từng ảnh giữ nguyên)
+- **Impact — Security/Privacy:** không đổi
+- **Impact — Testing:** không có test hàng loạt; chỉ cập nhật truy vết
+- **Impact — Cost:** giảm việc phải làm ở giai đoạn hoàn thiện
+- **Impact — Timeline:** giảm
+- **Options:** (1) Approve; (2) Approve một phần (giữ danh sách ảnh đã chỉnh dạng lọc trong Thư viện); (3) Reject; (4) Defer. Chi tiết ở tài liệu đề xuất riêng của hai thay đổi này trong thư mục docs/srs
+- **Decision:** Approve (phương án 1), giữ FR-031 theo đề xuất, qua hội thoại 2026-11-25 ("giữ tract và duyệt CR-004 và CR-005"); ghi DEC-037
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), theo lời người dùng
+- **Status:** Implemented
+- **Resulting version:** 0.12 (đã duyệt ở G5, DEC-039)
+
+### CR-005 — Xóa vật thể và bù nền (inpainting cục bộ)
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-11-25
+- **Reason:** Xóa vật thể nhỏ không mong muốn (ví dụ con ruồi trên chân váy) mà không ảnh hưởng phần còn lại của ảnh, kể cả ở chỗ khó (tóc, tay, mặt).
+- **Source:** SRC-019, SRC-020
+- **Affected:** FR-040 (mới); UC-005; FR-019, FR-020 (cọ, chỉnh vùng); FR-026, FR-027 (xuất phải có phần đã xóa); FR-029 (`.cube` không chứa phần xóa); BR-008; NFR-011, NFR-016; DEC-038 (mới); RISK-012 (BRD, mới); DIA-002, DIA-003; ADR mới cho mô hình vá ảnh (tài liệu kiến trúc, ngoài baseline)
+- **Impact — Scope:** thêm một công cụ trong Editor; không đổi chức năng cũ
+- **Impact — UX:** công cụ xóa: tô vùng bằng cọ, xem trước, Undo; vì chạy chậm (10 đến 16 giây) nên chạy nền và hiển thị tiến trình
+- **Impact — Architecture:** Recipe thêm thao tác xóa (nét cọ vector); máy chủ tính phần bù trên vùng cắt quanh nét bằng mô hình (chỉ native, như `edp-mask`), đệm theo băm nét; Editor nhận phần bù đã tính; xuất nguyên độ phân giải dùng cùng kết quả. Mô hình LaMa float32 ở `models/` ghim SHA-256; runtime `tract-onnx` (ADR-012 giữ nguyên)
+- **Impact — Security/Privacy:** không đổi nguyên tắc: chạy cục bộ, không gửi ảnh ra ngoài; trọng số tải một lần từ nguồn chính thức, kiểm băm
+- **Impact — Testing:** bộ thử có đáp án (che vùng còn nguyên rồi vá, so với ảnh gốc) ở vải, nền, tóc, tay, mặt; kiểm điểm ảnh ngoài vùng không đổi; xem trước khớp xuất; e2e Editor; so `tract` với onnxruntime trên ảnh thật
+- **Impact — Cost:** không tốn tiền theo lượt; mô hình khoảng 208 MB trên đĩa; thời gian xử lý 10 đến 16 giây mỗi lần xóa trên CPU (S-15)
+- **Impact — Timeline:** chưa đánh giá chi tiết (spec và plan sau)
+- **Rủi ro còn lại:** điều khoản dữ liệu huấn luyện (Places2) không được nguồn nêu, chưa có tư vấn pháp lý (RISK-010, RISK-012); không dựng lại chính xác phần lớn bị che hay chữ, hình in; thử trên một ảnh
+- **Options:** (1) Approve với mô hình; (2) Approve chỉ thuật toán không mô hình; (3) Reject; (4) Defer
+- **Decision:** Approve (phương án 1), giữ `tract-onnx` (không thêm onnxruntime), qua hội thoại 2026-11-25; ghi DEC-038
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), theo lời người dùng
+- **Status:** Implemented (tài liệu; mã cài đặt theo GĐ1d15)
+- **Resulting version:** 0.12 (đã duyệt ở G5, DEC-039)
+
+### CR-006 — Chỉnh hàng loạt xử lý riêng từng ảnh, chủ đề thích ứng, AI hiểu ảnh
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-11-26
+- **Reason:** Chủ dự án muốn chỉnh nhiều ảnh có nhập câu yêu cầu mà mỗi ảnh được đọc, phân tích và xử lý riêng; chủ đề phải dựa trên tình trạng ảnh; AI phải hiểu ngữ cảnh, hình ảnh và yêu cầu, không ăn theo từ khóa.
+- **Source:** SRC-022
+- **Affected:** FR-041, FR-042, FR-043 (mới); FR-010 (thêm AC-FR-010-03); UC-003; DEC-037 (thay một phần); GOAL-007, RISK-013 (BRD, mới); DIA-002, DIA-003; FR-011, FR-013 giữ Rejected (không tái sử dụng ID)
+- **Impact — Scope:** thêm lại hàng loạt theo cách xử lý riêng từng ảnh; chủ đề thích ứng; AI hiểu ảnh có vòng kiểm
+- **Impact — UX:** chọn nhiều ảnh ở Thư viện, ô câu yêu cầu, màn hình tiến độ và danh sách kết quả
+- **Impact — Architecture:** job lô gồm các job từng ảnh; đổi câu yêu cầu thành Recipe ở máy chủ; mô hình thị giác cục bộ (spike S-16); chủ đề có đích kết quả trong `theme.json`
+- **Impact — Security/Privacy:** không đổi nguyên tắc: mọi mô hình chạy cục bộ (NFR-011)
+- **Impact — Testing:** bộ ảnh nhiều tình trạng và bộ câu có đáp án đo bằng số đo ảnh kết quả; e2e lô
+- **Impact — Cost:** không tốn tiền theo lượt; thời gian mỗi ảnh khoảng 30 đến 60 giây (chưa đo); VRAM 4 GB dùng chung
+- **Impact — Timeline:** nhiều lát: spike S-16, chủ đề thích ứng, AI máy chủ có vòng kiểm, lô và giao diện
+- **Options:** (1) Approve; (2) Approve không có mô hình thị giác (chỉ số đo và mặt nạ); (3) Defer
+- **Decision:** Approve (phương án 1) theo yêu cầu trực tiếp của chủ dự án 2026-11-26 (dặn tự duyệt spec, plan, thực thi); ghi DEC-040. Nếu spike S-16 không đạt, FR-043 dùng số đo và mặt nạ, khai báo giới hạn
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), theo lời người dùng
+- **Status:** Approved
+- **Resulting version:** 0.13 (đã duyệt ở G5, DEC-041)
+
+### CR-007 — Cắt và xoay ảnh; Thư viện tiếp tục chỉnh sửa
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-11-26
+- **Reason:** Chủ dự án muốn thêm cắt và xoay độ, thiết kế lại Thư viện dễ hiểu và có khu tiếp tục chỉnh ảnh.
+- **Source:** SRC-024
+- **Affected:** FR-044, FR-045 (mới); UC-005 (Editor có thẻ cắt); DIA-003; GOAL-008 (BRD, mới)
+- **Impact — Scope:** thêm cắt và xoay; thêm khu Tiếp tục chỉnh sửa
+- **Impact — UX:** thẻ Crop ở Editor; Thư viện bố cục lại
+- **Impact — Architecture:** `Recipe.geometry`; phép hình học áp sau khi render; API danh sách ảnh thêm `edited_at`, `edit_label`
+- **Impact — Security/Privacy:** không đổi
+- **Impact — Testing:** đối chiếu numpy; xuất kích thước đúng; e2e và axe
+- **Impact — Cost:** không tốn tiền theo lượt
+- **Impact — Timeline:** ba lát d20, d21, d22
+- **Options:** (1) Approve; (2) Defer
+- **Decision:** Approve theo yêu cầu trực tiếp của chủ dự án 2026-11-26; ghi DEC-042
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), theo lời người dùng
+- **Status:** Approved
+- **Resulting version:** 0.14 (đã duyệt ở G5, DEC-043)
+
+### CR-008 — Xác thực v2: lời mời, JWT cho client ngoài, MFA, rate limit
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-12-02
+- **Reason:** Nền xác thực hiện có (GĐ1d5a) mới đủ cho công cụ nội bộ: tài khoản do quản trị tạo, cookie phiên, khóa đăng nhập sai, nhật ký. Yêu cầu mới cần thêm đường tự đặt mật khẩu có kiểm soát, xác thực hai lớp cho tài khoản quyền cao, đường xác thực cho client ngoài trình duyệt, và giới hạn tần suất cho toàn bộ API.
+- **Source:** SRC-026
+- **Affected:** FR-002, FR-003, FR-035, BR-004, UC-001, UC-011; FR-046, FR-047, FR-048 (mới); DEC-044 đến DEC-047; DIA-001, DIA-002, DIA-003, DIA-006, DIA-007 (mới); GOAL-009, RISK-014, RISK-015 (BRD)
+- **Impact — Scope:** thêm lời mời có gửi email, MFA TOTP, JWT cho client ngoài; mở rộng giới hạn tần suất và nhật ký; không đổi engine, Recipe, WASM, xuất file
+- **Impact — UX:** thêm màn hình đăng ký bằng lời mời, bước nhập mã MFA, trang bảo mật tài khoản, trang quản trị lời mời có nút sao chép liên kết
+- **Impact — Architecture:** `edp-api` thêm module giới hạn tần suất, token, MFA, lời mời và SMTP; middleware nhận cookie hoặc Bearer; một migration `0008_auth_v2.sql`; không thêm tiến trình
+- **Impact — Security/Privacy:** tăng bảo mật tài khoản quyền cao và chống dò mật khẩu phân tán. Ngoại lệ NFR-011: khi gửi email, địa chỉ người nhận và liên kết lời mời rời máy chủ tới máy chủ SMTP; không phải dữ liệu ảnh và chỉ xảy ra khi quản trị phát lời mời. Nhật ký không lưu IP và user-agent (Q-032)
+- **Impact — Testing:** giữ nguyên `tools/api/e2e_auth.py` và e2e web hiện có; thêm test vé MFA, dùng lại TOTP, xoay vòng và thu hồi refresh, lời mời hết hạn hoặc dùng lại, 429, SMTP giả lập (gửi được, gửi lỗi, thiếu cấu hình), và kiểm không lộ bí mật hoặc mã trong log
+- **Impact — Cost:** không thêm dịch vụ trả tiền trong mã; SMTP dùng máy chủ sẵn có hoặc dịch vụ nội bộ do chủ dự án cấu hình (chưa chọn)
+- **Impact — Timeline:** năm lát (giới hạn tần suất và nhật ký; JWT; MFA; lời mời kèm SMTP; web, e2e và tài liệu), ước lượng thô 14 ngày làm việc, chưa đo
+- **Options:** (1) Approve; (2) Approve một phần; (3) Reject; (4) Defer
+- **Decision:** Approve (D1 có SMTP và liên kết sao chép; Q-028 ghi 50/phút; Q-029 đến Q-032 chấp nhận)
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), 2026-12-02
+- **Status:** Approved
+- **Resulting version:** 0.15 (đã duyệt ở G5, DEC-047)
+
+### CR-009 — Thư viện hai tab (Chỉnh ảnh / Tất cả ảnh) và gộp ảnh theo lô
+- **Requested by:** Chủ dự án (chủ doanh nghiệp, IT)
+- **Date:** 2026-12-04
+- **Reason:** Thư viện hiện tại (GĐ1d21) trộn hai khu trong một trang và hiện từng ảnh, nên khi một lô có nhiều ảnh thì danh sách dài và khó thấy ảnh đang chỉnh dở. Chủ dự án yêu cầu thanh tab hai mục, tab "Chỉnh ảnh" chỉ hiện 5 mục đang chỉnh gần nhất, tab "Tất cả ảnh" liệt kê tất cả và gộp mỗi lô thành một thẻ kèm số ảnh; khi đang xem một ảnh trong lô thì quay lại được danh sách ảnh của lô.
+- **Source:** SRC-027
+- **Affected:** FR-045 (sửa), FR-042 (sửa); danh sách chức năng; DEC-048; DIA-003; Q-033 (mới); GOAL-008 (BRD, cập nhật nguồn)
+- **Impact — Scope:** chỉ cách hiển thị và cách đọc danh sách Thư viện; không đổi engine, Recipe, WASM, định dạng xuất, quyền hay dữ liệu lưu
+- **Impact — UX:** thanh tab hai mục chỉ ở hai trang danh sách; tab Chỉnh ảnh có dải tải lên, 5 mục đang chỉnh gần nhất, liên kết sang tab Tất cả ảnh và dòng báo ảnh mới; tab Tất cả ảnh có hai nhóm Đang chỉnh / Chưa chỉnh; thẻ lô hiện ảnh đại diện và số ảnh; Editor và màn kết quả có liên kết quay lại lô
+- **Impact — Architecture:** cần trả mục danh sách đã gộp từ máy chủ (ảnh lẻ hoặc lô có ảnh đại diện và tổng số ảnh) để gộp đúng khi còn phân trang; đề xuất thêm endpoint đọc chỉ-đọc `GET /v1/library` với hai nhóm và con trỏ riêng; `GET /v1/images` giữ nguyên cho chọn nhiều ảnh để xuất và cho lô
+- **Impact — Security/Privacy:** không đổi; mọi truy vấn lọc theo người dùng đang đăng nhập (DEC-022); không lộ lô hay ảnh của người khác
+- **Impact — Testing:** test máy chủ cho gộp lô, thứ tự, con trỏ và lọc theo người dùng; Vitest cho thanh tab và thẻ lô; Playwright thật cho hai tab, số ảnh trong thẻ lô và quay lại lô từ Editor; axe cho thanh tab
+- **Impact — Cost:** không thêm gói hay dịch vụ trả tiền
+- **Impact — Timeline:** một lát GĐ1d24 (máy chủ đọc, giao diện, tài liệu, kiểm thử), chưa đo
+- **Options:** (1) Approve; (2) Approve một phần; (3) Reject; (4) Defer
+- **Decision:** Approve (tab Chỉnh ảnh có dải tải lên, 5 mục gần nhất và liên kết sang tab 2; gộp lô ở cả hai tab; thanh tab chỉ ở hai trang danh sách; "đang chỉnh" theo Recipe, lô theo ảnh thành viên; sau khi tải ảnh mới hiện dòng báo sang tab 2)
+- **Decided by:** Chủ dự án (chủ doanh nghiệp, IT), 2026-12-04
+- **Status:** Approved
+- **Resulting version:** 0.16 (chờ G5, Q-033)
+
 ### Approval Record — Hồ sơ phê duyệt
 
 Áp dụng đồng thời cho BRD + SRS + Diagrams (xem `conventions.md` A11).
@@ -1350,3 +1659,7 @@ Chưa có requirement nên chưa truy vết được; mục tiêu ghi nhận đ�
 | 0.9 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-08 | Duyệt đồng thời BRD, SRS và Diagrams v0.9, gồm toàn bộ mục Proposed đã liệt kê khi trình duyệt (UC-013, FR, NFR, UIR, IR, DR, GOAL). Giả định còn Open (ASM-001 đến ASM-005, ASM-007, ASM-008, ASM-010, ASM-011, ASM-013) và Q-009 hoãn (DEC-018) vẫn là điều kiện còn treo |
 | 0.10 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-08 | Duyệt đồng thời BRD, SRS và Diagrams v0.10, gồm CR-001 (DEC-032: mục đích nội bộ nghiên cứu, không thương mại; viết lại NFR-016). Điều kiện còn treo: các giả định Open như ở v0.9, Q-009 hoãn (DEC-018), RISK-006 và RISK-010 (chưa có tư vấn pháp lý) |
 | 0.11 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-20 | Duyệt đồng thời BRD, SRS và Diagrams v0.11, gồm CR-002 (DEC-034: tạo chủ đề cá nhân từ câu mô tả tự do bằng mô hình ngôn ngữ cục bộ, FR-038). Điều kiện còn treo: như v0.10, cộng giới hạn tiếng Việt không dấu đã đo ở S-12 (67% đến 69%, dưới ngưỡng 70%; RISK-011) kèm biện pháp giảm thiểu đã chấp nhận |
+| 0.12 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-25 | Duyệt đồng thời BRD, SRS và Diagrams v0.12, gồm CR-004 (DEC-037: bỏ xử lý hàng loạt; FR-011, FR-013, UC-004 Rejected; giữ FR-031) và CR-005 (DEC-038: FR-040 xóa vật thể và bù nền, LaMa + nội suy điều hòa qua tract-onnx). Điều kiện còn treo: như v0.11, cộng RISK-012 (chất lượng ở chỗ khó, điều khoản dữ liệu huấn luyện của mô hình vá ảnh chưa rõ) |
+| 0.13 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-26 | Duyệt đồng thời BRD, SRS và Diagrams v0.13 bằng câu "DUYỆT BRD+SRS v0.13", gồm CR-006 (DEC-040: chỉnh hàng loạt xử lý riêng từng ảnh FR-041, FR-042; chủ đề là đích kết quả AC-FR-010-03; chỉnh theo câu yêu cầu dựa trên hiểu ảnh FR-043) và giới hạn 25 ảnh mỗi lô (DEC-041). Điều kiện còn treo: như v0.12, cộng RISK-013 (thời gian và tài nguyên của lô và mô hình, chất lượng hiểu câu của mô hình nhỏ) |
+| 0.14 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-11-26 | Duyệt đồng thời BRD, SRS và Diagrams v0.14 bằng câu "DUYỆT BRD+SRS v0.14", gồm CR-007 (DEC-042: cắt và xoay ảnh FR-044; Thư viện tiếp tục chỉnh sửa FR-045) và các quyết định đi kèm ở DEC-043 (ảnh xoay thật trong Editor khi chỉnh nghiêng; thêm tỷ lệ cắt cho story, bài đăng, nền máy tính và nền điện thoại). Điều kiện còn treo: như v0.13 |
+| 0.15 | APPROVE | Chủ dự án (chủ doanh nghiệp, IT) | 2026-12-02 | Duyệt đồng thời BRD, SRS và Diagrams v0.15 theo yêu cầu trực tiếp "duyệt baseline v0.15 viết spec sau đó viết plan rồi duyệt thực thi luôn", gồm CR-008 (DEC-044 lời mời một lần có SMTP và liên kết sao chép; DEC-045 MFA TOTP bắt buộc quản trị; DEC-046 JWT cho client ngoài, web giữ cookie, chỉ cấp khi giao thông an toàn; DEC-047 duyệt v0.15, Q-028 ghi 50/phút, Q-029 đến Q-032 chấp nhận). Điều kiện còn treo: như v0.14, cộng SMTP chưa chọn máy chủ và chưa có TLS nên chỉ chạy trong máy (D4) |

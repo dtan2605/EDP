@@ -24,6 +24,16 @@ pub struct UserRow {
     pub locked_until: Option<String>,
     /// Hạn mức RAW gốc riêng của người dùng (byte); `None` = theo cấu hình mặc định (GĐ1d5b).
     pub quota_bytes: Option<i64>,
+    /// GĐ1d23: claim `ver` của JWT; tăng khi cần thu hồi mọi token.
+    pub token_version: i64,
+    pub mfa_enabled: bool,
+    /// Secret TOTP đã mã hóa (chỉ `store_auth` dùng); không đưa ra ngoài.
+    pub mfa_secret_enc: Option<String>,
+    pub mfa_last_step: Option<i64>,
+    pub mfa_failed_count: i64,
+    /// Đầu cửa sổ đếm mã MFA sai (15 phút, spec 4.3).
+    pub mfa_first_failed_at: Option<String>,
+    pub mfa_locked_until: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -39,6 +49,8 @@ pub struct AuditRow {
     pub user_id: Option<String>,
     pub action: String,
     pub target_id: Option<String>,
+    pub request_id: Option<String>,
+    pub result: String,
     pub created_at: String,
 }
 
@@ -55,6 +67,13 @@ fn user_from(r: &SqliteRow) -> UserRow {
         first_failed_at: r.get("first_failed_at"),
         locked_until: r.get("locked_until"),
         quota_bytes: r.get("quota_bytes"),
+        token_version: r.get("token_version"),
+        mfa_enabled: r.get::<i64, _>("mfa_enabled") != 0,
+        mfa_secret_enc: r.get("mfa_secret_enc"),
+        mfa_last_step: r.get("mfa_last_step"),
+        mfa_failed_count: r.get("mfa_failed_count"),
+        mfa_first_failed_at: r.get("mfa_first_failed_at"),
+        mfa_locked_until: r.get("mfa_locked_until"),
     }
 }
 
@@ -87,6 +106,18 @@ impl Store {
         if v < 4 {
             sqlx::raw_sql(include_str!("../migrations/0004_exports.sql")).execute(&self.pool).await?;
         }
+        if v < 5 {
+            sqlx::raw_sql(include_str!("../migrations/0005_personal_themes.sql")).execute(&self.pool).await?;
+        }
+        if v < 6 {
+            sqlx::raw_sql(include_str!("../migrations/0006_theme_exposure_offset.sql")).execute(&self.pool).await?;
+        }
+        if v < 7 {
+            sqlx::raw_sql(include_str!("../migrations/0007_batches.sql")).execute(&self.pool).await?;
+        }
+        if v < 8 {
+            sqlx::raw_sql(include_str!("../migrations/0008_auth_v2.sql")).execute(&self.pool).await?;
+        }
         Ok(())
     }
 
@@ -97,17 +128,17 @@ impl Store {
     // ----- người dùng -----
 
     pub async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRow>, sqlx::Error> {
-        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes FROM user WHERE email = ?";
+        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes, token_version, mfa_enabled, mfa_secret_enc, mfa_last_step, mfa_failed_count, mfa_first_failed_at, mfa_locked_until FROM user WHERE email = ?";
         Ok(sqlx::query(sql).bind(email).fetch_optional(&self.pool).await?.as_ref().map(user_from))
     }
 
     pub async fn find_user_by_id(&self, id: &str) -> Result<Option<UserRow>, sqlx::Error> {
-        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes FROM user WHERE id = ?";
+        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes, token_version, mfa_enabled, mfa_secret_enc, mfa_last_step, mfa_failed_count, mfa_first_failed_at, mfa_locked_until FROM user WHERE id = ?";
         Ok(sqlx::query(sql).bind(id).fetch_optional(&self.pool).await?.as_ref().map(user_from))
     }
 
     pub async fn list_users(&self) -> Result<Vec<UserRow>, sqlx::Error> {
-        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes FROM user ORDER BY created_at, email";
+        let sql = "SELECT id, email, password_hash, is_admin, created_at, disabled_at, must_change_password, failed_count, first_failed_at, locked_until, quota_bytes, token_version, mfa_enabled, mfa_secret_enc, mfa_last_step, mfa_failed_count, mfa_first_failed_at, mfa_locked_until FROM user ORDER BY created_at, email";
         Ok(sqlx::query(sql).fetch_all(&self.pool).await?.iter().map(user_from).collect())
     }
 
@@ -199,14 +230,22 @@ impl Store {
 
     // ----- nhật ký -----
 
-    pub async fn add_audit(&self, user_id: Option<&str>, action: &str, target_id: Option<&str>, now: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("INSERT INTO audit_log (user_id, action, target_id, created_at) VALUES (?, ?, ?, ?)").bind(user_id).bind(action).bind(target_id).bind(now).execute(&self.pool).await?;
+    pub async fn add_audit(&self, user_id: Option<&str>, action: &str, target_id: Option<&str>, request_id: Option<&str>, result: &str, now: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("INSERT INTO audit_log (user_id, action, target_id, request_id, result, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(user_id)
+            .bind(action)
+            .bind(target_id)
+            .bind(request_id)
+            .bind(result)
+            .bind(now)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
     /// Mới nhất trước. `from` tính cả, `to` không tính (khoảng nửa mở).
     pub async fn list_audit(&self, from: Option<&str>, to: Option<&str>, limit: i64) -> Result<Vec<AuditRow>, sqlx::Error> {
-        let rows = sqlx::query("SELECT id, user_id, action, target_id, created_at FROM audit_log WHERE (? IS NULL OR created_at >= ?) AND (? IS NULL OR created_at < ?) ORDER BY id DESC LIMIT ?")
+        let rows = sqlx::query("SELECT id, user_id, action, target_id, request_id, result, created_at FROM audit_log WHERE (? IS NULL OR created_at >= ?) AND (? IS NULL OR created_at < ?) ORDER BY id DESC LIMIT ?")
             .bind(from)
             .bind(from)
             .bind(to)
@@ -214,7 +253,10 @@ impl Store {
             .bind(limit)
             .fetch_all(&self.pool)
             .await?;
-        Ok(rows.iter().map(|r| AuditRow { id: r.get("id"), user_id: r.get("user_id"), action: r.get("action"), target_id: r.get("target_id"), created_at: r.get("created_at") }).collect())
+        Ok(rows
+            .iter()
+            .map(|r| AuditRow { id: r.get("id"), user_id: r.get("user_id"), action: r.get("action"), target_id: r.get("target_id"), request_id: r.get("request_id"), result: r.get("result"), created_at: r.get("created_at") })
+            .collect())
     }
 
     pub async fn purge_audit(&self, cutoff: &str) -> Result<u64, sqlx::Error> {

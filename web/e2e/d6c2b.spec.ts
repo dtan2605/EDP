@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, expectNoSeriousA11y, openAllPhotos, openTab, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c2b: Color grading (đĩa màu và thanh) và đường cong trên RAW thật, máy chủ thật, chuột thật
 // (spec docs/superpowers/specs/2026-11-20-edp-gd1d6c2b-grading-curve-design.md). RAW thứ nhất.
@@ -12,14 +12,16 @@ const rangeOf = (page: Page, label: string) => page.getByLabel(label, { exact: t
 async function openEditor(page: Page, index: number) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles([rawFiles()[index]])
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
   await expect(toolbarOf(page)).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 120_000 })
+  await openTab(page, 'Adjust') // (GĐ1d11b) Color grading và Đường cong nằm ở thẻ Adjust
 }
 
 const settled = async (page: Page) => {
@@ -177,6 +179,9 @@ test('Color grading và đường cong thật (ảnh có người): đĩa màu v
   expect(g2.blending).toBe(70)
 
   // ---- đường cong: nhấn thêm điểm ở (0,5; 0,8) làm sáng ảnh; kéo xuống (0,5; 0,3) làm tối; Reset curve về ảnh cũ
+  // GĐ1d16: nhóm Tone đóng sẵn; mở trước khi vẽ đường cong
+  const toneGroup = page.locator('details[data-group="tone"]')
+  if (!(await toneGroup.evaluate((e) => (e as HTMLDetailsElement).open))) await toneGroup.locator('> summary').click()
   const plot = page.locator('.curve-plot')
   await plot.scrollIntoViewIfNeeded()
   const pb = (await plot.boundingBox())!

@@ -1,0 +1,8 @@
+{
+  "_note": "Từ khóa để dò chủ đề có sẵn khớp câu mô tả (GĐ1d7c). Đề xuất của trợ lý, chưa duyệt; sửa thoải mái, không đổi kết quả auto-edit. So khớp không phân biệt hoa thường và dấu.",
+  "studio-pro": ["studio", "professional", "product", "products", "catalog", "clean", "accurate color", "true color", "white background", "chuyên nghiệp", "sản phẩm", "nền trắng", "màu chuẩn", "trung thực", "sạch sẽ", "sạch"],
+  "dreamy-muse": ["dreamy", "soft", "airy", "pastel", "fresh", "romantic", "ethereal", "thơ mộng", "mộng mơ", "nhẹ nhàng", "tươi sáng", "nàng thơ", "bay bổng", "tươi"],
+  "neutral-muse": ["neutral", "natural", "crisp", "true to life", "trung tính", "tự nhiên", "rõ nét"],
+  "elegant": ["elegant", "luxury", "luxurious", "classy", "bold", "strong", "powerful", "sophisticated", "corporate", "thanh lịch", "sang trọng", "mạnh mẽ", "doanh nghiệp", "quý phái"],
+  "warm-film": ["warm", "film", "vintage", "retro", "golden", "golden hour", "sunset", "sunny", "nostalgic", "cozy", "amber", "autumn", "fall", "phim", "ảnh phim", "ấm", "ấm áp", "nắng", "nắng chiều", "hoàng hôn", "vàng", "hoài cổ", "cổ điển", "mùa thu"]
+}

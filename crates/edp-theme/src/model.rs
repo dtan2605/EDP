@@ -204,6 +204,40 @@ pub struct Rule {
     pub then: Action,
 }
 
+/// Mục tiêu đo của ảnh KẾT QUẢ cho chủ đề thích ứng (GĐ1d17, spec mục 3.2): mỗi trường là khoảng [thấp, cao] hoặc vắng mặt (không ràng buộc).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Target {
+    #[serde(default)]
+    pub l_median: Option<[f64; 2]>,
+    #[serde(default)]
+    pub l_spread: Option<[f64; 2]>,
+    #[serde(default)]
+    pub chroma_mean: Option<[f64; 2]>,
+    #[serde(default)]
+    pub warmth: Option<[f64; 2]>,
+    #[serde(default)]
+    pub clip_hi_max: Option<f64>,
+    #[serde(default)]
+    pub noise: Option<NoiseTarget>,
+}
+
+/// Điều chỉnh khử nhiễu và làm nét theo mức nhiễu đo được của ảnh vào: σ ≤ `sigma_lo` thì không đổi, σ ≥ `sigma_hi` thì đạt hết mức.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoiseTarget {
+    #[serde(default)]
+    pub sigma_lo: f64,
+    #[serde(default)]
+    pub sigma_hi: f64,
+    #[serde(default)]
+    pub denoise_luma_max: f64,
+    #[serde(default)]
+    pub denoise_chroma_max: f64,
+    #[serde(default)]
+    pub sharpen_min: f64,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     pub id: String,
@@ -215,6 +249,8 @@ pub struct Theme {
     pub preview: Option<String>,
     /// Chỉnh tự động theo người trong ảnh (GĐ2g); `None` thì chủ đề không thêm lớp vùng.
     pub subject: Option<Subject>,
+    /// Mục tiêu đo cho chủ đề thích ứng (GĐ1d17); `None` thì chủ đề không thích ứng và Recipe giữ như trước.
+    pub target: Option<Target>,
 }
 
 #[derive(Deserialize)]
@@ -232,6 +268,8 @@ struct RawTheme {
     preview: Option<String>,
     #[serde(default)]
     subject: Option<Subject>,
+    #[serde(default)]
+    target: Option<Target>,
 }
 
 /// Recipe đầy đủ làm mẫu: mọi trường (kể cả `tone.curve` và `lut`) có mặt để lấy tập khóa và đường dẫn số hợp lệ.
@@ -293,6 +331,37 @@ fn check_subject(s: &Subject, theme: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn check_target(t: &Target, theme: &str) -> Result<(), String> {
+    let range = |name: &str, r: Option<[f64; 2]>, lo: f64, hi: f64| -> Result<(), String> {
+        match r {
+            Some([a, b]) if !(a.is_finite() && b.is_finite() && a <= b && a >= lo && b <= hi) => {
+                Err(format!("chủ đề {theme}: target.{name} [{a}, {b}] không hợp lệ (cần thấp ≤ cao, trong [{lo}, {hi}])"))
+            }
+            _ => Ok(()),
+        }
+    };
+    range("l_median", t.l_median, 0.0, 1.0)?;
+    range("l_spread", t.l_spread, 0.0, 1.0)?;
+    range("chroma_mean", t.chroma_mean, 0.0, 0.5)?;
+    range("warmth", t.warmth, -0.2, 0.2)?;
+    if let Some(c) = t.clip_hi_max {
+        if !(c.is_finite() && (0.0..=1.0).contains(&c)) {
+            return Err(format!("chủ đề {theme}: target.clip_hi_max {c} ngoài [0, 1]"));
+        }
+    }
+    if let Some(n) = &t.noise {
+        if !(n.sigma_lo.is_finite() && n.sigma_hi.is_finite() && n.sigma_lo > 0.0 && n.sigma_lo < n.sigma_hi) {
+            return Err(format!("chủ đề {theme}: target.noise cần 0 < sigma_lo < sigma_hi (có {} và {})", n.sigma_lo, n.sigma_hi));
+        }
+        for (name, v, hi) in [("denoise_luma_max", n.denoise_luma_max, 100.0), ("denoise_chroma_max", n.denoise_chroma_max, 100.0), ("sharpen_min", n.sharpen_min, 150.0)] {
+            if !(v.is_finite() && (0.0..=hi).contains(&v)) {
+                return Err(format!("chủ đề {theme}: target.noise.{name} {v} ngoài [0, {hi}]"));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn check_cond(c: &Cond, rule: &str, theme: &str) -> Result<(), String> {
     match c {
         Cond::Cmp(m) => {
@@ -329,7 +398,8 @@ impl Theme {
         }
         let mut unknown = Vec::new();
         unknown_keys(&raw.base_recipe, &template(), "", &mut unknown);
-        unknown.retain(|k| k != "theme");
+        // GĐ1d20: chủ đề có thể mang hiệu ứng (`effects`, ví dụ Dreamy: glow và soft nhẹ), Recipe::from_json kiểm từng hiệu ứng
+        unknown.retain(|k| k != "theme" && k != "effects");
         if !unknown.is_empty() || raw.base_recipe.get("theme").is_some() {
             return Err(format!("chủ đề {t}: base_recipe có trường lạ hoặc không được phép: {}", if unknown.is_empty() { "theme".to_string() } else { unknown.join(", ") }));
         }
@@ -346,6 +416,9 @@ impl Theme {
         }
         if let Some(s) = &raw.subject {
             check_subject(s, t)?;
+        }
+        if let Some(tg) = &raw.target {
+            check_target(tg, t)?;
         }
         let paths = rule_paths();
         let mut seen = BTreeSet::new();
@@ -375,6 +448,6 @@ impl Theme {
                 return Err(format!("chủ đề {t}, quy tắc {}: giá trị hành động không hữu hạn", r.id));
             }
         }
-        Ok(Theme { id: raw.id, version: raw.version, name: raw.name, base_recipe, normalize: raw.normalize, rules: raw.rules, preview: raw.preview, subject: raw.subject })
+        Ok(Theme { id: raw.id, version: raw.version, name: raw.name, base_recipe, normalize: raw.normalize, rules: raw.rules, preview: raw.preview, subject: raw.subject, target: raw.target })
     }
 }

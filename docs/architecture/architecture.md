@@ -18,6 +18,7 @@ Tài liệu này chi tiết hóa mục 2–3 của spec. Các số đo (độ tr
  │   ├─ edp-raw      LibRaw → ảnh linear                   │
  │   ├─ edp-analyze  thống kê ảnh + chọn tham số Theme     │
  │   ├─ edp-mask     tract-onnx (CPU, ADR-012)             │
+ │   ├─ edp-inpaint  LaMa + harmonic (CPU, ADR-013)        │
  │   ├─ edp-auto     CLI auto-edit trọn gói (GĐ2e)         │
  │   ├─ edp-engine   wgpu/WGSL (native, headless)          │
  │   └─ edp-export   encoder + DNG + XMP + .cube           │
@@ -175,7 +176,7 @@ render(recipe: Recipe, image: ImageBuf, opts: RenderOpts) -> ImageBuf
 - **Hệ quả:** quy trình triển khai khác tài liệu `docs/ops/deployment.md` mục 2 và 3 (xem mục 3A); VRAM 4GB nên bắt buộc render theo tile và không chạy mask AI cùng lúc với render; nếu sau này chuyển sang máy chủ Linux, chỉ đổi cách đóng gói, không đổi engine.
 - **Kiểm chứng GĐ0 (S-2a, 2026-11-08):** adapter dùng làm chuẩn so sánh là NVIDIA GeForce RTX 3050 Laptop GPU qua Vulkan. Cả hai backend NVIDIA chạy được và giống hệt nhau (ΔE2000 0, 8-bit 0); kernel 26 MP × 3 kênh float32 (gồm ghi/đọc lại buffer 312 MB, suy ra từ 26 MP × 3 kênh × 4 byte) trung vị 357.44 ms trên Vulkan và 493.76 ms trên D3D12. Lưu ý NVIDIA D3D12 báo shader-f16 "không" còn Vulkan báo "có", nên thử nghiệm hoặc triển khai dùng f16 trên GPU phải ghim Vulkan. Thăm dò ngoài plan (không phải spike, 2026-11-08; xem `docs/spikes/00-amd-vulkan-oom-probe.md`): khi cấp phát buffer 312 MB chỉ AMD Radeon qua Vulkan báo "Not enough memory left", AMD qua D3D12 và cả hai backend NVIDIA chạy được; đây không phải phép đo dung lượng tối đa, và S-2a chạy parity với buffer nhỏ hơn nên AMD Vulkan vẫn chạy được ở đó. Giới hạn: chỉ thử kernel đơn giản; chưa thử tile. Trạng thái ADR giữ nguyên, việc chọn backend cuối cùng do chủ dự án quyết. Xem `docs/spikes/S-2-native-results.md`.
 
-### ADR-010 — Xử lý hàng loạt là một job `auto_edit` cho mỗi ảnh, gom thành `batch`
+### ADR-010 — Xử lý hàng loạt là một job `auto_edit` cho mỗi ảnh, gom thành `batch` (**Superseded**: chủ dự án bỏ xử lý hàng loạt, CR-004, DEC-037, 2026-11-25)
 - **Trạng thái:** Proposed
 - **Bối cảnh:** người dùng cần chọn nhiều ảnh, áp một chủ đề, rồi xem danh sách ảnh đã chỉnh để chọn ảnh tinh chỉnh (DEC-010).
 - **Quyết định:** mỗi ảnh một job độc lập trong hàng đợi hiện có; `batch` chỉ là nhóm và nơi suy ra trạng thái tổng; lỗi một ảnh không dừng cả lô.
@@ -192,3 +193,9 @@ render(recipe: Recipe, image: ImageBuf, opts: RenderOpts) -> ImageBuf
 - **Bối cảnh:** model MediaPipe chỉ có dạng `.tflite`; `tract-tflite` 0.23.10 không có toán tử `TRANSPOSE_CONV` (spike S-6: BLOCKED); `ort` (ONNX Runtime) có bản dựng sẵn nhắm MSVC trong khi dự án dùng `x86_64-pc-windows-gnu` và chưa được kiểm.
 - **Quyết định:** chuyển `.tflite` sang ONNX một lần (`tf2onnx`, công cụ ngoài sản phẩm) và chạy bằng `tract-onnx` (thuần Rust, CPU) trong crate `edp-mask` chỉ native; tệp model ở `models/`, ghim SHA-256 trong mã và kiểm khi nạp.
 - **Hệ quả:** không cần DLL ngoài; độ trễ CPU khoảng 0,27 giây mỗi lần suy luận 256 × 256 (S-6); GPU và trình duyệt chưa có (khi cần GPU xét lại `ort` và kiểm toolchain GNU); công cụ tái tạo dùng TensorFlow 2.22.0rc0 (bản ứng viên); `edp-analyze` và `edp-theme` vẫn CPU thuần, build được wasm32 (số liệu do nơi gọi cung cấp qua `auto_edit_with_skin`).
+
+### ADR-013 — Xóa vật thể: LaMa float32 qua tract-onnx, nội suy điều hòa cho vùng phẳng
+- **Trạng thái:** Accepted (chủ dự án duyệt CR-005 và chọn giữ `tract` 2026-11-25, DEC-038; spike S-15)
+- **Bối cảnh:** FR-040 cần bù nền cho vật thể nhỏ, kể cả ở tóc, tay, mặt. S-15: LaMa tốt nhất ở chỗ có cấu trúc, MI-GAN để lại vệt; bản LaMa của OpenCV lượng tử hóa theo khối nên tract không chạy; bản float32 `Carve/LaMa-ONNX` (Apache-2.0) chạy được và khớp onnxruntime ≤ 1 bậc 8-bit; onnxruntime nhanh hơn khoảng 3 lần nhưng cần DLL và toolchain MSVC (lý do của ADR-012).
+- **Quyết định:** crate `edp-inpaint` chỉ native: `lama` (LaMa float32 qua `tract-onnx`, ghim SHA-256, tệp ở thư mục mô hình, không vào git) cho vùng có cấu trúc; `smooth` (nội suy điều hòa tự cài, không OpenCV) cho vùng phẳng; phương pháp chọn khi tạo thao tác và lưu trong Recipe; xóa áp lên ảnh nguồn tuyến tính trước mọi chỉnh sửa nên engine, WGSL và `edp-wasm` không đổi; Editor nhận proxy đã xóa từ máy chủ.
+- **Hệ quả:** khoảng 9–10 s mỗi thao tác `lama` trên CPU (chạy lại khi xuất nguyên độ phân giải); tệp mô hình 208 MB phải cài riêng; điều khoản dữ liệu huấn luyện chưa rõ (RISK-012); nếu cần nhanh hơn thì xét lại onnxruntime hoặc GPU (đổi ADR).

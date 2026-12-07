@@ -370,17 +370,17 @@ async fn masks_are_f16_soft_masks_cached_by_mask_ev() {
     let r = get(&e.app, &format!("/v1/images/{id}/masks"), &tok).await;
     assert_eq!(r.status, StatusCode::OK, "{:?}", String::from_utf8_lossy(&r.bytes));
     assert_eq!(r.headers[header::CONTENT_TYPE], "application/octet-stream");
-    let (w, h, skin, person) = edp_api::preview::decode_masks(&r.bytes).expect("nhị phân hợp lệ");
+    let (w, h, skin, person, clothes) = edp_api::preview::decode_masks(&r.bytes).expect("nhị phân hợp lệ");
     assert_eq!((w, h), (256, 256));
-    assert_eq!(r.bytes.len(), 32 + 2 * 256 * 256 * 2);
+    assert_eq!(r.bytes.len(), 32 + 3 * 256 * 256 * 2);
     assert_eq!(&r.bytes[..8], b"EDPMASKS");
-    assert!(skin.iter().chain(person.iter()).all(|v| (0.0..=1.0).contains(v)), "giá trị trong [0, 1]");
+    assert!(skin.iter().chain(person.iter()).chain(clothes.iter()).all(|v| (0.0..=1.0).contains(v)), "giá trị trong [0, 1]");
     // `mask_ev` = base.exposure 0,5 (revision `manual` không có mask_ev): khóa đệm theo mask_ev, không theo revision
-    assert_eq!(r.headers[header::ETAG], "\"masks-ev0.500000\"");
-    assert_eq!(cache_files(&e, &uid, &id), vec!["masks-ev0.500000.bin".to_string()]);
+    assert_eq!(r.headers[header::ETAG], "\"masks-v2-ev0.500000\"");
+    assert_eq!(cache_files(&e, &uid, &id), vec!["masks-v2-ev0.500000.bin".to_string()]);
     let again = get(&e.app, &format!("/v1/images/{id}/masks"), &tok).await;
     assert_eq!(again.bytes, r.bytes, "lần hai từ đệm");
-    let nm = call(&e.app, Method::GET, &format!("/v1/images/{id}/masks"), Some(&tok), None, Some("\"masks-ev0.500000\"")).await;
+    let nm = call(&e.app, Method::GET, &format!("/v1/images/{id}/masks"), Some(&tok), None, Some("\"masks-v2-ev0.500000\"")).await;
     assert_eq!(nm.status, StatusCode::NOT_MODIFIED);
     assert!(nm.bytes.is_empty());
     // revision mới có cùng mask_ev: không tính lại, không thêm tệp đệm
@@ -445,15 +445,15 @@ async fn masks_force_computes_for_a_recipe_without_layers() {
     let r = get(&e.app, &format!("/v1/images/{plain}/masks?force=1"), &tok).await;
     assert_eq!(r.status, StatusCode::OK, "{:?}", String::from_utf8_lossy(&r.bytes));
     assert_eq!(r.headers[header::CONTENT_TYPE], "application/octet-stream");
-    let (w, h, skin, person) = edp_api::preview::decode_masks(&r.bytes).expect("nhị phân hợp lệ");
+    let (w, h, skin, person, clothes) = edp_api::preview::decode_masks(&r.bytes).expect("nhị phân hợp lệ");
     assert_eq!((w, h), (256, 256));
-    assert!(skin.iter().chain(person.iter()).all(|v| (0.0..=1.0).contains(v)));
-    assert_eq!(r.headers[header::ETAG], "\"masks-ev0.500000\"");
-    assert_eq!(cache_files(&e, &uid, &plain), vec!["masks-ev0.500000.bin".to_string()]);
+    assert!(skin.iter().chain(person.iter()).chain(clothes.iter()).all(|v| (0.0..=1.0).contains(v)));
+    assert_eq!(r.headers[header::ETAG], "\"masks-v2-ev0.500000\"");
+    assert_eq!(cache_files(&e, &uid, &plain), vec!["masks-v2-ev0.500000.bin".to_string()]);
     // lần hai từ đệm, và 304 theo ETag
     let again = get(&e.app, &format!("/v1/images/{plain}/masks?force=1"), &tok).await;
     assert_eq!(again.bytes, r.bytes);
-    let nm = call(&e.app, Method::GET, &format!("/v1/images/{plain}/masks?force=1"), Some(&tok), None, Some("\"masks-ev0.500000\"")).await;
+    let nm = call(&e.app, Method::GET, &format!("/v1/images/{plain}/masks?force=1"), Some(&tok), None, Some("\"masks-v2-ev0.500000\"")).await;
     assert_eq!(nm.status, StatusCode::NOT_MODIFIED);
     // không `force`: vẫn 204 dù đã có đệm
     assert_eq!(get(&e.app, &format!("/v1/images/{plain}/masks"), &tok).await.status, StatusCode::NO_CONTENT);
@@ -512,6 +512,86 @@ async fn a_brush_only_recipe_previews_without_the_model_but_an_ai_layer_still_ne
     let layered = seed(&e, &uid, true, Some(RECIPE_LAYERED)).await;
     let r = get(&e.app, &format!("/v1/images/{layered}/preview?size=160"), &tok).await;
     assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("MODEL_UNAVAILABLE")));
+}
+
+const RECIPE_RADIAL: &str = r#"{"version":1,"base":{"exposure":0.5},"effects":[{"id":"f1","type":"radial","intensity":80}]}"#;
+const RECIPE_RIM: &str = r#"{"version":1,"base":{"exposure":0.5},"effects":[{"id":"r1","type":"rim","intensity":60}]}"#;
+
+// GĐ1d10a: hiệu ứng không lớp. Radial không cần người nên xem trước và /masks không cần mô hình; Rim cần mô hình như lớp AI.
+#[tokio::test]
+async fn a_radial_effect_previews_without_the_model_and_changes_the_picture() {
+    let e = env(&[], false).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let plain = seed(&e, &uid, true, Some(RECIPE_PLAIN)).await;
+    let radial = seed(&e, &uid, true, Some(RECIPE_RADIAL)).await;
+    let a = get(&e.app, &format!("/v1/images/{plain}/preview?size=160"), &tok).await;
+    let b = get(&e.app, &format!("/v1/images/{radial}/preview?size=160"), &tok).await;
+    assert_eq!((a.status, b.status), (StatusCode::OK, StatusCode::OK), "{:?}", String::from_utf8_lossy(&b.bytes));
+    assert_ne!(a.bytes, b.bytes, "hiệu ứng radial phải đổi ảnh xem trước");
+    // không cần người nên /masks vẫn 204 (không chạy mô hình)
+    assert_eq!(get(&e.app, &format!("/v1/images/{radial}/masks"), &tok).await.status, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn a_rim_effect_without_the_model_is_a_clear_error_like_an_ai_layer() {
+    let e = env(&[], false).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let rim = seed(&e, &uid, true, Some(RECIPE_RIM)).await;
+    let r = get(&e.app, &format!("/v1/images/{rim}/preview?size=160"), &tok).await;
+    assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("MODEL_UNAVAILABLE")));
+    let m = get(&e.app, &format!("/v1/images/{rim}/masks"), &tok).await;
+    assert_eq!((m.status, m.json()["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("MODEL_UNAVAILABLE")));
+}
+
+// GĐ1d10b: hiệu ứng không gian. `glow` không cần người nên xem trước không cần mô hình; `blur` trên Nền cần mô hình như `rim`.
+// `threshold` 0 để mọi điểm sáng tham gia (ảnh tổng hợp không đủ sáng cho ngưỡng mặc định 60).
+const RECIPE_GLOW: &str = r#"{"version":1,"base":{"exposure":0.5},"effects":[{"id":"g1","type":"glow","intensity":80,"shape":{"threshold":0}}]}"#;
+const RECIPE_BLUR_BG: &str = r#"{"version":1,"base":{"exposure":0.5},"effects":[{"id":"b1","type":"blur","intensity":100,"mask":{"type":"background"}}]}"#;
+
+#[tokio::test]
+async fn a_glow_effect_previews_without_the_model_and_a_new_revision_changes_the_picture() {
+    let e = env(&[], false).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let id = seed(&e, &uid, true, Some(RECIPE_PLAIN)).await;
+    let plain = get(&e.app, &format!("/v1/images/{id}/preview?size=160"), &tok).await;
+    assert_eq!(plain.status, StatusCode::OK);
+    let glow = edp_core::Recipe::from_json(RECIPE_GLOW).unwrap();
+    let put = call(&e.app, Method::PUT, &format!("/v1/images/{id}/recipe"), Some(&tok), Some(json!({"recipe": serde_json::to_value(&glow).unwrap(), "base_revision": 1})), None).await;
+    assert_eq!(put.status, StatusCode::OK, "{:?}", String::from_utf8_lossy(&put.bytes));
+    let g = get(&e.app, &format!("/v1/images/{id}/preview?size=160"), &tok).await;
+    assert_eq!((g.status, g.headers[header::ETAG].to_str().unwrap()), (StatusCode::OK, "\"preview-r2-160\""), "{:?}", String::from_utf8_lossy(&g.bytes));
+    assert_ne!(plain.bytes, g.bytes, "hiệu ứng glow phải đổi ảnh xem trước");
+}
+
+#[tokio::test]
+async fn a_blur_on_the_background_is_a_clear_error_without_the_model_and_changes_the_picture_with_it() {
+    let e = env(&[], false).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let blur = seed(&e, &uid, true, Some(RECIPE_BLUR_BG)).await;
+    let r = get(&e.app, &format!("/v1/images/{blur}/preview?size=160"), &tok).await;
+    assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("MODEL_UNAVAILABLE")));
+
+    let e = env(&[], true).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let plain = seed(&e, &uid, true, Some(RECIPE_PLAIN)).await;
+    let blur = seed(&e, &uid, true, Some(RECIPE_BLUR_BG)).await;
+    let a = get(&e.app, &format!("/v1/images/{plain}/preview?size=160"), &tok).await;
+    let b = get(&e.app, &format!("/v1/images/{blur}/preview?size=160"), &tok).await;
+    assert_eq!((a.status, b.status), (StatusCode::OK, StatusCode::OK), "{:?}", String::from_utf8_lossy(&b.bytes));
+    assert_ne!(a.bytes, b.bytes, "làm mờ nền phải đổi ảnh xem trước");
+}
+
+// GĐ1d10a: /masks trả 200 khi chỉ có `rim` (cần mô hình, nạp từ `models/`; test không cần RAW hay GPU)
+#[tokio::test]
+async fn masks_are_served_for_a_rim_effect_only_and_radial_alone_is_204() {
+    let e = env(&[], true).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let rim = seed(&e, &uid, true, Some(RECIPE_RIM)).await;
+    let r = get(&e.app, &format!("/v1/images/{rim}/masks"), &tok).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", String::from_utf8_lossy(&r.bytes));
+    assert!(r.bytes.starts_with(b"EDPMASKS"));
+    let radial = seed(&e, &uid, true, Some(RECIPE_RADIAL)).await;
+    assert_eq!(get(&e.app, &format!("/v1/images/{radial}/masks"), &tok).await.status, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]
@@ -614,20 +694,63 @@ async fn masks_share_the_preview_semaphore() {
 #[test]
 fn masks_binary_round_trips_and_clamps() {
     use edp_core::{Mask, SubjectMasks};
-    let m = SubjectMasks { skin: Mask { width: 3, height: 2, data: vec![0.0, 0.25, 0.5, 0.75, 1.0, 1.5] }, person: Mask { width: 3, height: 2, data: vec![1.0, -0.5, 0.125, 0.5, 0.0, 0.875] } };
+    let m = SubjectMasks {
+        skin: Mask { width: 3, height: 2, data: vec![0.0, 0.25, 0.5, 0.75, 1.0, 1.5] },
+        person: Mask { width: 3, height: 2, data: vec![1.0, -0.5, 0.125, 0.5, 0.0, 0.875] },
+        clothes: Mask { width: 3, height: 2, data: vec![0.5, 2.0, -1.0, 0.25, 0.75, 0.0] },
+    };
     let b = edp_api::preview::encode_masks(&m).unwrap();
-    assert_eq!(b.len(), 32 + 2 * 6 * 2);
-    let (w, h, s, p) = edp_api::preview::decode_masks(&b).unwrap();
+    assert_eq!(b.len(), 32 + 3 * 6 * 2);
+    assert_eq!(&b[8..12], &2u32.to_le_bytes(), "version 2");
+    assert_eq!(&b[20..24], &3u32.to_le_bytes(), "ba mặt phẳng");
+    let (w, h, s, p, c) = edp_api::preview::decode_masks(&b).unwrap();
     assert_eq!((w, h), (3, 2));
     assert_eq!(s, vec![0.0, 0.25, 0.5, 0.75, 1.0, 1.0]);
     assert_eq!(p, vec![1.0, 0.0, 0.125, 0.5, 0.0, 0.875]);
+    assert_eq!(c, vec![0.5, 1.0, 0.0, 0.25, 0.75, 0.0]);
     // hỏng: sai magic, cụt, sai kích thước
     let mut bad = b.clone();
     bad[0] = b'X';
     assert!(edp_api::preview::decode_masks(&bad).is_none());
     assert!(edp_api::preview::decode_masks(&b[..b.len() - 2]).is_none());
     assert!(edp_api::preview::decode_masks(&b[..10]).is_none());
-    // hai mặt nạ khác kích thước thì không mã hóa
-    let odd = SubjectMasks { skin: Mask { width: 2, height: 2, data: vec![0.0; 4] }, person: Mask { width: 3, height: 2, data: vec![0.0; 6] } };
+    // version 1 và version 3 (bốn mặt phẳng, bản d9b) bị từ chối
+    let mut v1 = b.clone();
+    v1[8..12].copy_from_slice(&1u32.to_le_bytes());
+    v1[20..24].copy_from_slice(&2u32.to_le_bytes());
+    assert!(edp_api::preview::decode_masks(&v1).is_none());
+    let mut v3 = b.clone();
+    v3[8..12].copy_from_slice(&3u32.to_le_bytes());
+    v3[20..24].copy_from_slice(&4u32.to_le_bytes());
+    assert!(edp_api::preview::decode_masks(&v3).is_none(), "version 3 bị từ chối");
+    // các mặt nạ khác kích thước thì không mã hóa
+    let odd = SubjectMasks {
+        skin: Mask { width: 2, height: 2, data: vec![0.0; 4] },
+        person: Mask { width: 3, height: 2, data: vec![0.0; 6] },
+        clothes: Mask { width: 2, height: 2, data: vec![0.0; 4] },
+    };
     assert!(edp_api::preview::encode_masks(&odd).is_err());
+}
+
+/// GĐ1d22: khung 0,5 × 0,6 nghiêng 3° trên ảnh 200 × 125: xem trước đã lưu và "Trước" đều ra đúng kích thước tính trước;
+/// Recipe không có khung thì vẫn 200 × 125.
+#[tokio::test]
+async fn geometry_crops_the_saved_and_before_previews_and_plain_recipes_are_not_cropped() {
+    let e = env(&[], true).await;
+    let (tok, uid) = user_session(&e, "a@example.com").await;
+    let geo = r#"{"version":1,"geometry":{"rotate90":0,"angle":3,"crop":{"cx":0.5,"cy":0.5,"w":0.5,"h":0.6}}}"#;
+    let id = seed(&e, &uid, true, Some(geo)).await;
+    let want = {
+        let g = edp_core::Recipe::from_json(geo).unwrap().geometry.unwrap();
+        edp_core::geometry::output_size(&edp_core::geometry::fit_crop(&g, 200, 125), 200, 125)
+    };
+    assert_eq!(want, (100, 75));
+    let r = get(&e.app, &format!("/v1/images/{id}/preview?size=200"), &tok).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(jpeg_size(&r.bytes), Some(want), "xem trước đã lưu cắt theo khung");
+    let b = get(&e.app, &format!("/v1/images/{id}/preview?size=200&base=1"), &tok).await;
+    assert_eq!(jpeg_size(&b.bytes), Some(want), "Trước mang cùng khung");
+    let plain_id = seed(&e, &uid, true, Some(RECIPE_A)).await;
+    let plain = get(&e.app, &format!("/v1/images/{plain_id}/preview?size=200"), &tok).await;
+    assert_eq!(jpeg_size(&plain.bytes), Some((200, 125)), "không có geometry thì không cắt");
 }

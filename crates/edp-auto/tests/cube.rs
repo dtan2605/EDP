@@ -27,6 +27,15 @@ fn groups_follow_what_the_recipe_actually_sets() {
 }
 
 #[test]
+fn active_effects_are_skipped_by_the_cube_like_layers() {
+    let r = Recipe::from_json(r#"{"effects":[{"id":"f1","type":"radial","intensity":80},{"id":"f2","type":"radial","enabled":false}]}"#).unwrap();
+    let (_, baked, skipped) = cube_groups(&r);
+    assert!(baked.is_empty());
+    assert_eq!(skipped.len(), 1, "chỉ hiệu ứng đang bật được báo bỏ qua: {skipped:?}");
+    assert_eq!(skipped[0].0, "effects");
+}
+
+#[test]
 fn clipped_fraction_counts_pixels_with_max_channel_at_or_above_the_level() {
     // 4 điểm: kênh lớn nhất 1.0, 0.999, 0.998, 0.2
     let img = ImageBuf::new(4, 1, vec![1.0, 0.0, 0.0, 0.1, 0.999, 0.1, 0.998, 0.5, 0.5, 0.2, 0.2, 0.2]).unwrap();

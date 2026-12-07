@@ -233,7 +233,7 @@ describe('vùng tự vẽ', () => {
   it('danh sách vùng theo thứ tự mảng kèm tên; đổi tên cắt khoảng trắng, rỗng thì bỏ tên', () => {
     let r = addArea(plain())!.recipe
     r = addArea(r)!.recipe
-    expect(areasOf(r)).toEqual([{ id: 'area-1', name: '' }, { id: 'area-2', name: '' }])
+    expect(areasOf(r)).toEqual([{ id: 'area-1', name: '', object: false }, { id: 'area-2', name: '', object: false }])
     r = renameArea(r, 'area-2', '  Áo sơ mi  ')
     expect(areasOf(r)[1].name).toBe('Áo sơ mi')
     r = renameArea(r, 'area-2', '   ')
@@ -245,6 +245,17 @@ describe('vùng tự vẽ', () => {
     expect(isArea('area:x')).toBe(true)
     expect(isArea('skin')).toBe(false)
     expect(areaId(areaScope('abc'))).toBe('abc')
+  })
+
+  it('object mask của SAM 3 (CR-012) hiện như một vùng chỉnh được, không phải vùng AI cố định', () => {
+    const r: Recipe = { ...plain(), layers: [{ id: 'object-stone', name: 'Stone', enabled: true, opacity: 100, mask: { type: 'object', semantic: 'stone', ref: 'object:stone' }, adjust: {} }] }
+    expect(areasOf(r)).toEqual([{ id: 'object-stone', name: 'Stone', object: true }])
+    const t = areaScope('object-stone')
+    expect(findRegionLayer(r, t)?.id).toBe('object-stone')
+    const adjusted = setRegionValue(r, t, 'exposure', 0.5)
+    expect(getRegionValue(adjusted, t, 'exposure')).toBe(0.5)
+    expect(regionModified(adjusted, t)).toBe(true)
+    expect(removeRegionLayer(adjusted, t).layers).toBeUndefined()
   })
 })
 
@@ -376,12 +387,12 @@ describe('tọa độ con trỏ', () => {
 })
 
 describe('mặt nạ', () => {
-  const masks = (person: number[], skin: number[] = person.map(() => 0)): Masks => ({ width: person.length, height: 1, skin: Float32Array.from(skin), person: Float32Array.from(person) })
+  const masks = (person: number[], skin: number[] = person.map(() => 0)): Masks => ({ width: person.length, height: 1, skin: Float32Array.from(skin), person: Float32Array.from(person), clothes: new Float32Array(person.length) })
 
   it('tỷ lệ người = số ô person ≥ 0,5 trên tổng số ô', () => {
     expect(personFraction(masks([1, 0.5, 0.49, 0]))).toBe(0.5)
     expect(personFraction(masks([0, 0, 0, 0]))).toBe(0)
-    expect(personFraction({ width: 0, height: 0, skin: new Float32Array(), person: new Float32Array() })).toBe(0)
+    expect(personFraction({ width: 0, height: 0, skin: new Float32Array(), person: new Float32Array(), clothes: new Float32Array() })).toBe(0)
     expect(NO_PERSON_LIMIT).toBe(0.05)
   })
 

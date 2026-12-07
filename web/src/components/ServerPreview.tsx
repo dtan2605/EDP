@@ -5,6 +5,7 @@ import { thumbnailUrl, type ImageItem } from '../api/images'
 import { previewUrl } from '../api/previews'
 import { useI18n } from '../i18n'
 import { SLOW_MS } from './ThemeCard'
+import { BatchBackLink } from '../library/BatchBackLink'
 
 /**
  * Khung ảnh lớn của máy chủ: thumbnail làm ảnh tạm, trạng thái chờ, lỗi. Trạng thái `phase` thuộc về khung này và được đặt lại bằng `key={src}` ở nơi dùng
@@ -75,6 +76,7 @@ export function ServerPreview({ image, themeLabel, notice }: { image: ImageItem;
         </dl>
         <p className="hint">{t('result.note')}</p>
         <div className="side-actions">
+          <BatchBackLink image={image} />
           <Link to={`/images/${encodeURIComponent(image.id)}/theme`} className="button">
             <Palette aria-hidden="true" size={16} />
             {t('result.change')}

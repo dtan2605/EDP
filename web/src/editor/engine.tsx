@@ -4,16 +4,17 @@ import type { WbEstimate } from './wb'
 /** Giao diện của động cơ render trong trình duyệt (bao `Editor` của `edp-wasm`); tách ra để test dùng bản giả (spec GĐ1d6c1 mục 4.2 và 4.5). */
 export interface EditorEngine {
   setImage(width: number, height: number, data: Float32Array): void
-  setMasks(width: number, height: number, skin: Float32Array, person: Float32Array): void
+  setMasks(width: number, height: number, skin: Float32Array, person: Float32Array, clothes: Float32Array): void
+  setObjectMask?(semantic: string, width: number, height: number, data: Float32Array): void
   /** Kích thước ảnh GỐC: lưới mặt nạ cuối của cọ, Expand và Feather theo tỷ lệ này (spec GĐ1d6c3b mục 5). */
   setSourceSize(width: number, height: number): void
-  /** Mặt nạ cuối (trước `invert` và `opacity`, theo `maskGrid`) của lớp `layerId` trong Recipe, để vẽ lớp phủ. */
-  layerMask(recipeJson: string, layerId: string): Float32Array
-  /** `[w, h]` của lưới mặt nạ cuối. */
-  maskGrid(): number[]
-  /** RGBA8 sRGB của ảnh dùng (bản thu nửa khi `half`); kích thước lấy từ `imageSizes`. */
+  /** Mặt nạ cuối (trước `invert` và `opacity`, theo `maskGrid`) của lớp `layerId` trong Recipe, để vẽ lớp phủ. `fast`: lưới thô của khung tạm khi kéo. */
+  layerMask(recipeJson: string, layerId: string, fast?: boolean): Float32Array
+  /** `[w, h]` của lưới mặt nạ cuối. `fast`: lưới thô của khung tạm khi kéo. */
+  maskGrid(fast?: boolean): number[]
+  /** RGBA8 sRGB của ảnh dùng (bản thu nhỏ khi `half`); kích thước lấy từ `imageSizes`. */
   render(recipeJson: string, half: boolean, fullLongEdge: number): Promise<Uint8Array>
-  /** `[w, h, halfW, halfH]`, rỗng nếu chưa có ảnh. */
+  /** `[w, h, fastW, fastH]`, rỗng nếu chưa có ảnh. */
   imageSizes(): number[]
   estimateWb(ev: number): WbEstimate
   dispose(): void
@@ -28,10 +29,11 @@ export interface EngineFactory {
 /** Phần của `Editor` (wasm-bindgen) mà vỏ bọc dùng; tách ra để test bằng bản giả. */
 export interface EditorHandle {
   set_image(width: number, height: number, data: Float32Array): void
-  set_masks(width: number, height: number, skin: Float32Array, person: Float32Array): void
+  set_masks(width: number, height: number, skin: Float32Array, person: Float32Array, clothes: Float32Array): void
+  set_object_mask?(semantic: string, width: number, height: number, data: Float32Array): void
   set_source_size(width: number, height: number): void
-  layer_mask(recipeJson: string, layerId: string): Float32Array
-  mask_grid(): Uint32Array
+  layer_mask(recipeJson: string, layerId: string, fast?: boolean): Float32Array
+  mask_grid(fast?: boolean): Uint32Array
   render(recipeJson: string, half: boolean, fullLongEdge: number): Promise<Uint8Array>
   image_sizes(): Uint32Array
   estimate_wb(ev: number): string
@@ -59,10 +61,11 @@ export function wrapEditor(ed: EditorHandle): EditorEngine {
   }
   return {
     setImage: (w, h, d) => ed.set_image(w, h, d),
-    setMasks: (w, h, s, p) => ed.set_masks(w, h, s, p),
+    setMasks: (w, h, s, p, c) => ed.set_masks(w, h, s, p, c),
+    setObjectMask: (semantic, w, h, data) => ed.set_object_mask?.(semantic, w, h, data),
     setSourceSize: (w, h) => ed.set_source_size(w, h),
-    layerMask: (r, id) => ed.layer_mask(r, id),
-    maskGrid: () => Array.from(ed.mask_grid()),
+    layerMask: (r, id, fast) => ed.layer_mask(r, id, fast),
+    maskGrid: (fast) => Array.from(ed.mask_grid(fast)),
     render: (r, half, long) => {
       if (disposed) return Promise.reject(new Error('ENGINE_DISPOSED'))
       const p = ed.render(r, half, long)

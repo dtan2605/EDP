@@ -106,6 +106,13 @@ pub fn raw_family(head: &[u8]) -> Option<&'static str> {
     None
 }
 
+/// Nhận diện nội dung đầu vào trước khi chọn đường LibRaw hoặc raster.
+pub fn input_family(head: &[u8]) -> Option<&'static str> {
+    if head.starts_with(b"\x89PNG\r\n\x1a\n") { return Some("png"); }
+    if head.len() >= 3 && head[..3] == [0xff, 0xd8, 0xff] { return Some("jpg"); }
+    raw_family(head)
+}
+
 /// Tên hiển thị: bỏ thành phần đường dẫn và ký tự điều khiển, cắt còn tối đa 255 ký tự; rỗng thì `image`.
 pub fn sanitize_filename(raw: &str) -> String {
     let last = raw.rsplit(['/', '\\']).next().unwrap_or("");
@@ -122,6 +129,12 @@ pub fn sanitize_filename(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn input_family_detects_raster_before_raw() {
+        assert_eq!(input_family(b"\x89PNG\r\n\x1a\n"), Some("png"));
+        assert_eq!(input_family(&[0xff, 0xd8, 0xff]), Some("jpg"));
+    }
 
     #[test]
     fn family_detects_tiff_and_cr3_and_rejects_others() {

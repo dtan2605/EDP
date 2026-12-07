@@ -4,8 +4,9 @@
 //!
 //! Thứ tự: (1) mặt nạ gốc lấy mẫu song tuyến tính về lưới; (2) nét theo thứ tự mảng (`add`: `max(m, a)`; `erase`: `m × (1 − a)`); (3) Expand; (4) Feather.
 //! Chỉ dùng `+ − × /`, so sánh và `sqrt` (không lượng giác, không `mul_add`) để kết quả giống nhau ở WASM và native.
+use crate::effects::{shape_on_grid, Effect};
 use crate::image::ImageBuf;
-use crate::layers::{Layer, LayerMasks, Mask, MaskType, Stroke, StrokeMode};
+use crate::layers::{Layer, LayerAdjust, LayerMask, LayerMasks, Mask, MaskType, Stroke, StrokeMode};
 use crate::recipe::Recipe;
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -33,12 +34,14 @@ fn ai_key(kind: MaskType) -> Option<&'static str> {
         MaskType::Skin => Some("skin"),
         MaskType::Background => Some("background"),
         MaskType::Subject => Some("person"),
+        MaskType::Clothes => Some("clothes"),
         MaskType::Brush => None,
+        MaskType::Object => None,
     }
 }
 
 /// Lấy mẫu song tuyến tính mặt nạ gốc tại tâm các ô của lưới `gw × gh`.
-fn resample(m: &Mask, gw: usize, gh: usize) -> Vec<f32> {
+pub(crate) fn resample(m: &Mask, gw: usize, gh: usize) -> Vec<f32> {
     let mut out = Vec::with_capacity(gw * gh);
     for j in 0..gh {
         let v = (j as f64 + 0.5) / gh as f64;
@@ -65,7 +68,7 @@ pub struct StrokeCov {
 
 /// Độ phủ `a(d)` theo khoảng cách `d` từ tâm ô đến đường gấp khúc: 1 khi `d ≤ R − w`, giảm theo `1 − s²(3 − 2s)` với `s = (d − (R − w)) / w`, 0 khi `d ≥ R`;
 /// `w = max(R × (1 − hardness), 1)` ô. Nét là hợp (max) các đoạn của nó.
-fn stroke_cov(gw: usize, gh: usize, st: &Stroke) -> Option<StrokeCov> {
+fn stroke_cov(gw: usize, gh: usize, st: &Stroke, need_dist: bool) -> Option<StrokeCov> {
     let long = gw.max(gh) as f32;
     let r = st.radius as f32 / 10000.0 * long;
     let hard = (st.hardness as f32 / 100.0).clamp(0.0, 1.0);
@@ -91,7 +94,8 @@ fn stroke_cov(gw: usize, gh: usize, st: &Stroke) -> Option<StrokeCov> {
     }
     let bw = x1 - x0;
     let mut cov = vec![0f32; bw * (y1 - y0)];
-    let mut dist = vec![f32::MAX; bw * (y1 - y0)];
+    // `dist` chỉ cọ thông minh cần (snap_stroke): bỏ khi vẽ nét thường (khoảng 2 lần nhanh hơn)
+    let mut dist = if need_dist { vec![f32::MAX; bw * (y1 - y0)] } else { Vec::new() };
     let n_seg = if pts.len() == 1 { 1 } else { pts.len() - 1 };
     for k in 0..n_seg {
         let a = pts[k];
@@ -111,7 +115,7 @@ fn stroke_cov(gw: usize, gh: usize, st: &Stroke) -> Option<StrokeCov> {
                 let (ex, ey) = (cx - px, cy - py);
                 let d = (ex * ex + ey * ey).sqrt();
                 let at = (j - y0) * bw + (i - x0);
-                if d < dist[at] {
+                if need_dist && d < dist[at] {
                     dist[at] = d;
                 }
                 if d >= r {
@@ -156,7 +160,7 @@ fn blend(m: &mut [f32], gw: usize, c: &StrokeCov, mode: StrokeMode) {
 
 /// Áp một nét **thường** lên mặt nạ `m` (`gw × gh`, hàng trước); `snap` bị bỏ qua (nét thông minh đi qua `Guide`, xem `resolve_layer_mask_on_grid`).
 pub fn apply_stroke(m: &mut [f32], gw: usize, gh: usize, st: &Stroke) {
-    if let Some(c) = stroke_cov(gw, gh, st) {
+    if let Some(c) = stroke_cov(gw, gh, st, false) {
         blend(m, gw, &c, st.mode);
     }
 }
@@ -520,7 +524,7 @@ fn smooth3(m: &[f32], cw: usize, ch: usize) -> Vec<f32> {
 
 /// Cắt dấu cọ của nét thông minh theo biên vật thể (spec mục 4.2). Trả độ phủ `cov × m`; không có hạt giống tiền cảnh hay nền thì trả độ phủ thường.
 fn snap_stroke(feat: &[f32], gw: usize, gh: usize, st: &Stroke) -> Option<StrokeCov> {
-    let sc = stroke_cov(gw, gh, st)?;
+    let sc = stroke_cov(gw, gh, st, true)?;
     let (ox, oy) = (sc.x0.saturating_sub(1), sc.y0.saturating_sub(1));
     let (ex, ey) = ((sc.x0 + sc.bw + 1).min(gw), (sc.y0 + sc.bh + 1).min(gh));
     let (cw, ch) = (ex - ox, ey - oy);
@@ -584,7 +588,15 @@ pub fn resolve_layer_mask_on_grid(layer: &Layer, base: &LayerMasks, guide: Optio
             let b = base.get(key).ok_or_else(|| format!("LAYER_MASK_MISSING: {}", layer.id))?;
             resample(b, w, h)
         }
-        None => vec![0f32; w * h],
+        None => match layer.mask.kind {
+            MaskType::Brush => vec![0f32; w * h],
+            MaskType::Object => {
+                let key = layer.mask_key();
+                let b = base.get(&key).ok_or_else(|| format!("LAYER_MASK_MISSING: {}", layer.id))?;
+                resample(b, w, h)
+            }
+            _ => vec![0f32; w * h],
+        },
     };
     for st in &layer.mask.strokes {
         if st.snap > 0.0 {
@@ -621,6 +633,38 @@ pub fn resolve_layer_masks(recipe: &Recipe, base: &LayerMasks, guide: Option<&Gu
     for l in recipe.layers.iter().filter(|l| l.enabled && l.has_mask_edits()) {
         out.insert(l.mask_key(), resolve_layer_mask(l, base, guide, width, height)?);
     }
+    let (gw, gh) = grid_size(width, height);
+    for (key, m) in resolve_effect_masks(&recipe.effects, base, guide, gw, gh)? {
+        out.insert(key, m);
+    }
+    Ok(out)
+}
+
+/// Mặt nạ cuối của từng hiệu ứng **đang hoạt động** (GĐ1d10a, spec mục 4): hình dạng × mặt nạ vùng giới hạn (đảo nếu `invert`), khóa `layer:fx-<id>`.
+/// `grain` và `uniform` có hình dạng bằng 1. Thiếu mặt nạ Người hay AI thì lỗi `LAYER_MASK_MISSING: fx-<id>`.
+pub fn resolve_effect_masks(effects: &[Effect], base: &LayerMasks, guide: Option<&Guide>, gw: u32, gh: u32) -> Result<Vec<(String, Mask)>, String> {
+    let (w, h) = (gw as usize, gh as usize);
+    let mut out = Vec::new();
+    for e in effects.iter().filter(|e| e.is_active()) {
+        let mut data = shape_on_grid(e, base, w, h)?;
+        if let Some(m) = &e.mask {
+            // Vùng giới hạn dựng bằng đường của lớp vùng (feather, expand, mặt nạ AI); `invert` áp ở đây vì engine không biết `invert` của hiệu ứng.
+            let tmp = Layer {
+                id: format!("fx-{}", e.id),
+                name: None,
+                enabled: true,
+                opacity: 100.0,
+                mask: LayerMask { kind: m.kind, reference: None, semantic: None, feather: m.feather, expand: m.expand, invert: false, strokes: Vec::new() },
+                adjust: LayerAdjust::default(),
+            };
+            let area = resolve_layer_mask_on_grid(&tmp, base, guide, gw, gh)?;
+            for (d, a) in data.iter_mut().zip(&area.data) {
+                let a = if m.invert { 1.0 - *a } else { *a };
+                *d = (*d * a).clamp(0.0, 1.0);
+            }
+        }
+        out.push((e.mask_key(), Mask::new(gw, gh, data)?));
+    }
     Ok(out)
 }
 
@@ -630,7 +674,7 @@ mod tests {
     use crate::layers::{LayerAdjust, LayerMask};
 
     fn layer(id: &str, kind: MaskType) -> Layer {
-        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust::default() }
+        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, semantic: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust::default() }
     }
     fn stroke(mode: StrokeMode, radius: u32, hardness: f64, pts: &[u32]) -> Stroke {
         Stroke { mode, radius, hardness, snap: 0.0, pts: pts.to_vec() }

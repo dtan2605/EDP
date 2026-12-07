@@ -81,7 +81,7 @@ describe('CommandBox', () => {
     expect(screen.getByRole('button', { name: 'Apply (1)' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Apply (1)' }))
     expect(onApply).toHaveBeenCalledTimes(1)
-    expect(onApply).toHaveBeenCalledWith([{ scope: 'skin', key: 'hsl-red-sat', to: -40 }])
+    expect(onApply).toHaveBeenCalledWith([{ scope: 'skin', key: 'hsl-red-sat', to: -40 }], [])
     expect(screen.queryByText(/Proposed changes/)).toBeNull()
     expect(screen.getByLabelText('Command')).toHaveValue('')
   })
@@ -209,6 +209,8 @@ const masksOf = (person: number): MasksApi => ({ status: 'ready', data: { width:
 function mountEditor(recipe: Recipe, person = 1) {
   const engine = fakeEngine()
   const save = fakeSave()
+  // GĐ1d11b vòng 2 và GĐ1d16: ô Command nằm trong "Quick command" (cuối thẻ Ask AI, thu gọn): mở thẻ và mở mục đó trước khi thao tác
+  window.localStorage.setItem('edp.editor.tab', 'ask')
   render(
     <I18nProvider initial="en">
       <MemoryRouter>
@@ -218,9 +220,10 @@ function mountEditor(recipe: Recipe, person = 1) {
       </MemoryRouter>
     </I18nProvider>,
   )
+  fireEvent.click(screen.getByText('Quick command (works offline)'))
   return { engine, save }
 }
-const last = (e: ReturnType<typeof fakeEngine>) => e.calls[e.calls.length - 1].recipe
+const last =(e: ReturnType<typeof fakeEngine>) => e.calls[e.calls.length - 1].recipe
 const ask = (text: string) => {
   fireEvent.change(screen.getByLabelText('Command'), { target: { value: text } })
   fireEvent.click(screen.getByRole('button', { name: 'Interpret' }))

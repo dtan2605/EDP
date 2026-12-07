@@ -44,7 +44,7 @@ export function ControlsPanel({ recipe, estimate, disabled, wbNotice, onDrag, on
     return <Slider key={id} spec={spec} label={text ?? t(label(id))} value={value} disabled={disabled} onDrag={(v) => onDrag(id, v)} onCommit={onCommit} onSet={(v) => onSet(id, v)} onReset={() => onReset(id)} />
   }
   /** Một nhóm thu gọn: bấm tiêu đề (hoặc Enter, Space) để mở hay đóng; chấm khi nhóm có giá trị khác mặc định. */
-  const group = (id: Exclude<GroupId, 'regionHsl'>, title: string, children: ReactNode) => (
+  const group = (id: Exclude<GroupId, 'regionHsl'>, title: string, desc: string, children: ReactNode) => (
     <details open={groups[id]} className="control-group" data-group={id}>
       <summary
         onClick={(e) => {
@@ -60,14 +60,19 @@ export function ControlsPanel({ recipe, estimate, disabled, wbNotice, onDrag, on
           </>
         ) : null}
       </summary>
+      {/* một dòng mô tả khi nhóm đang mở (GĐ1d16 mục 3.2) */}
+      {groups[id] ? <p className="field-hint group-desc">{desc}</p> : null}
       {children}
     </details>
   )
+  // Essentials (mở sẵn: Cơ bản, Tông, Màu) và More (đóng sẵn: HSL, Color grading, Chi tiết). Hiệu ứng nằm ở thẻ Effects (spec GĐ1d11b mục 3.2).
   return (
     <div className="controls">
+      <p className="field-hint">{t('editor.essentials.hint')}</p>
       {group(
         'basic',
         t('editor.group.basic'),
+        t('editor.group.basic.desc'),
         <>
           {slider('exposure')}
           <fieldset className="wb" disabled={disabled}>
@@ -93,16 +98,19 @@ export function ControlsPanel({ recipe, estimate, disabled, wbNotice, onDrag, on
       {group(
         'tone',
         t('editor.group.tone'),
+        t('editor.group.tone.desc'),
         <>
           {(['contrast', 'highlights', 'shadows', 'whites', 'blacks'] as ControlId[]).map((id) => slider(id))}
           <CurveEditor recipe={recipe} disabled={disabled} onCurve={onCurve} onCommit={onCommit} />
         </>,
       )}
-      {group('color', t('editor.group.color'), <>{(['vibrance', 'saturation'] as ControlId[]).map((id) => slider(id))}</>)}
-      {group('hsl', t('editor.group.hsl'), <HslPicker recipe={recipe} disabled={disabled} renderSlider={(id, text) => slider(id, text)} />)}
+      {group('color', t('editor.group.color'), t('editor.group.color.desc'), <>{(['vibrance', 'saturation'] as ControlId[]).map((id) => slider(id))}</>)}
+      <p className="more-title">{t('editor.more')}</p>
+      {group('hsl', t('editor.group.hsl'), t('editor.group.hsl.desc'), <HslPicker recipe={recipe} disabled={disabled} renderSlider={(id, text) => slider(id, text)} />)}
       {group(
         'grade',
         t('editor.group.grade'),
+        t('editor.group.grade.desc'),
         <GradingGroup
           recipe={recipe}
           disabled={disabled}
@@ -116,6 +124,7 @@ export function ControlsPanel({ recipe, estimate, disabled, wbNotice, onDrag, on
       {group(
         'detail',
         t('editor.group.detail'),
+        t('editor.group.detail.desc'),
         <>
           {slider('clarity')}
           <fieldset className="sub-group" disabled={disabled}>

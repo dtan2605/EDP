@@ -300,8 +300,11 @@ async fn admin_creates_users_duplicates_conflict_and_no_self_registration() {
     for item in list.json()["items"].as_array().unwrap() {
         assert!(item.get("password_hash").is_none());
     }
-    // không có đường tự đăng ký
-    for uri in ["/v1/auth/register", "/v1/users", "/v1/auth/signup"] {
+    // Không có đường tự đăng ký công khai: chỉ nhận lời mời (GĐ1d23, FR-046).
+    let reg = post(&e.app, "/v1/auth/register", None, json!({"token": "khong-hop-le", "password": PW})).await;
+    assert_eq!(reg.status, StatusCode::UNPROCESSABLE_ENTITY, "lời mời không hợp lệ bị từ chối");
+    assert_eq!(reg.json()["code"], "INVITE_INVALID");
+    for uri in ["/v1/users", "/v1/auth/signup"] {
         let r = post(&e.app, uri, None, json!({"email": "x@example.com", "password": PW})).await;
         assert_eq!(r.status, StatusCode::NOT_FOUND, "{uri}");
     }
@@ -417,10 +420,10 @@ async fn audit_records_actions_without_secrets_and_purges_by_age() {
     let none = get(&e.app, "/v1/admin/audit?to=2000-01-01T00:00:00Z", Some(&adm)).await;
     assert_eq!(none.json()["items"].as_array().unwrap().len(), 0);
     // dọn: sau 89 ngày còn, sau 91 ngày mất; phiên quá hạn bị xóa
-    let (sessions, gone) = edp_api::tasks::purge(&e.state.store, e.now() + time::Duration::days(89), 28800, 90).await.unwrap();
+    let (sessions, gone, _auth) = edp_api::tasks::purge(&e.state.store, e.now() + time::Duration::days(89), 28800, 90).await.unwrap();
     assert_eq!(gone, 0, "89 ngày chưa quá hạn nhật ký");
     assert!(sessions > 0, "phiên không hoạt động quá 8 giờ bị xóa");
-    let (_, gone) = edp_api::tasks::purge(&e.state.store, e.now() + time::Duration::days(91), 28800, 90).await.unwrap();
+    let (_, gone, _auth) = edp_api::tasks::purge(&e.state.store, e.now() + time::Duration::days(91), 28800, 90).await.unwrap();
     assert!(gone > 0, "91 ngày quá hạn nhật ký 90 ngày");
 }
 

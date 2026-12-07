@@ -24,6 +24,11 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ putImageData })) as unknown as HTMLCanvasElement['getContext'])
   vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })))
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'adjust' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'adjust')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()

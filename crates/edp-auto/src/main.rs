@@ -83,6 +83,7 @@ fn main() -> ExitCode {
         overwrite: cli.overwrite,
         use_skin: cli.use_skin,
         use_layers: cli.use_layers,
+        use_adapt: cli.use_adapt,
         cube: cli.cube,
         highlight: cli.highlight,
         tile: cli.tile,

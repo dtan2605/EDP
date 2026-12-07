@@ -51,6 +51,7 @@ fn job(out: &Path, formats: &str, preview: Option<u32>, baseline: bool) -> Job {
         overwrite: false,
         use_skin: true,
         use_layers: true,
+        use_adapt: true,
         cube: None,
         highlight: HighlightMode::rebuild(7).unwrap(),
         tile: 2048,
@@ -60,6 +61,21 @@ fn job(out: &Path, formats: &str, preview: Option<u32>, baseline: bool) -> Job {
 
 fn read_json(p: &Path) -> Value {
     serde_json::from_str(&std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))).unwrap()
+}
+
+#[test]
+fn adapt_reports_rounds_and_no_adapt_skips_it() {
+    // GĐ1d17: neutral-muse (version 4) có `target`: báo cáo có `adapt.rounds` (ít nhất một lần đo); --no-adapt thì `adapt` là null
+    let (out_a, out_b, tmp) = (fresh("adapt_on"), fresh("adapt_off"), fresh("adapt_tmp"));
+    let mut s = session(&tmp);
+    let mut off = job(&out_b, "jpeg", None, false);
+    off.use_adapt = false;
+    let a = s.process(&sample(), &job(&out_a, "jpeg", None, false));
+    assert_eq!(a.status, Status::Ok, "{}", a.report);
+    let b = s.process(&sample(), &off);
+    assert_eq!(b.status, Status::Ok, "{}", b.report);
+    assert!(read_json(&out_b.join("DSC_0995.neutral-muse.report.json"))["adapt"].is_null());
+    assert!(!read_json(&out_a.join("DSC_0995.neutral-muse.report.json"))["adapt"]["rounds"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -145,7 +161,7 @@ fn cube_and_base_image_are_written_and_reported() {
     assert_eq!(o.summary.cube, "ok");
     let cube = std::fs::read_to_string(out.join("DSC_0995.neutral-muse.cube")).unwrap();
     let lines: Vec<&str> = cube.lines().collect();
-    assert_eq!(&lines[..4], ["TITLE \"EDP neutral-muse v3\"", "LUT_3D_SIZE 17", "DOMAIN_MIN 0.0 0.0 0.0", "DOMAIN_MAX 1.0 1.0 1.0"]);
+    assert_eq!(&lines[..4], ["TITLE \"EDP neutral-muse v5\"", "LUT_3D_SIZE 17", "DOMAIN_MIN 0.0 0.0 0.0", "DOMAIN_MAX 1.0 1.0 1.0"]);
     assert_eq!(lines.len(), 4 + 17 * 17 * 17);
     let base = out.join("DSC_0995.neutral-muse.base.tif");
     assert!(base.is_file() && std::fs::metadata(&base).unwrap().len() > 0);

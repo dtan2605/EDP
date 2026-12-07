@@ -36,11 +36,34 @@ $env:EDP_E2E_FILES = ConvertTo-Json -Compress -InputObject $three
 $Data = "$Out\data"
 $env:EDP_DATA_DIR = $Data
 $env:EDP_BIND = "127.0.0.1:$Port"
+# GD1d23: bat MFA + JWT cho luong xac thuc v2 (khoa chi de kiem thu, KHONG dung khi van hanh).
+$env:EDP_JWT_KEY = "ZWRwLWUyZS1qd3Qta2V5LTAxMjM0NTY3ODlhYmNkZWY="
+$env:EDP_MFA_KEY = "ZWRwLWUyZS1tZmEta2V5LTAxMjM0NTY3ODlhYmNkZWY="
+$env:EDP_PUBLIC_BASE_URL = "http://127.0.0.1:$Port"
+$env:EDP_E2E_TOTP_FILE = "$Out\admin.totp"
+# Bộ e2e web đăng nhập nhiều lần (mỗi trình duyệt 3 bài × nhiều bước MFA); trần thật 20/phút
+# được kiểm riêng ở `tools/api/e2e_auth_v2.py` (pha B), nên ở đây nới trần auth.
+$env:EDP_RATE_AUTH_PER_MINUTE = "300"
 $env:EDP_WEB_DIR = "$Root\web\dist"
 if (-not $env:EDP_RAW_CLI) { $env:EDP_RAW_CLI = Join-Path $Root "target\release\edp-raw-cli.exe" }
 if (-not $env:EDP_AUTO_CLI) { $env:EDP_AUTO_CLI = Join-Path $Root "target\release\edp-auto.exe" }
 if (-not $env:EDP_MODEL_DIR) { $env:EDP_MODEL_DIR = Join-Path $Root "models" }
 if ($Jobs -gt 0) { $env:EDP_MAX_DECODE_JOBS = "$Jobs" }
+# GĐ1d7b: mô hình ngôn ngữ cục bộ cho bài d7b (chỉ đặt khi cả hai tệp có mặt)
+$llamaExe = "E:\tools\llm\llama\llama-server.exe"
+$llamaModel = "E:\tools\llm\Qwen3-4B-Q4_K_M.gguf"
+if ((Test-Path $llamaExe) -and (Test-Path $llamaModel)) {
+    $env:EDP_LLAMA_SERVER = $llamaExe
+    $env:EDP_LLM_MODEL = $llamaModel
+    Log "llm: dat EDP_LLAMA_SERVER va EDP_LLM_MODEL"
+    # GD1d18: mo hinh thi giac (mo ta anh) cho ai-plan va lo; thieu thi bo qua (scene null)
+    $vlm = "E:\tools\models\s16\Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+    $mmproj = "E:\tools\models\s16\mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+    if ((Test-Path $vlm) -and (Test-Path $mmproj)) { $env:EDP_VLM_MODEL = $vlm; $env:EDP_VLM_MMPROJ = $mmproj; Log "vlm: dat EDP_VLM_MODEL va EDP_VLM_MMPROJ" }
+} else {
+    Write-Warning "Thieu llama-server hoac model: khong dat EDP_LLAMA_SERVER/EDP_LLM_MODEL (bai d7b se loi)"
+    Log "CANH BAO llm: thieu llama-server hoac model"
+}
 $env:EDP_E2E_ADMIN_PASSWORD = "mat-khau-manh-123"
 & "$Target\debug\examples\e2e_admin.exe" admin@example.com 2>&1 | ForEach-Object { Log "e2e_admin: ok" }
 $srv = Start-Process -FilePath "$Target\debug\edp-api.exe" -ArgumentList "serve" -RedirectStandardOutput "$Out\server.out" -RedirectStandardError "$Out\server.err" -PassThru -WindowStyle Hidden

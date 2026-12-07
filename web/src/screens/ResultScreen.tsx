@@ -78,6 +78,8 @@ export function ResultScreen() {
   const themeLabel = image?.theme ? (theme ? themeName(theme, lang) : image.theme.id) : ''
 
   let body = null
+  /** Editor đang hiện: khung toàn màn hình, không có tiêu đề trang (spec GĐ1d11b mục 3.1). */
+  let editing = false
   if (img.status === 'loading') body = <p role="status">{t('common.loading')}</p>
   else if (img.status === 'error')
     body = (
@@ -127,6 +129,7 @@ export function ResultScreen() {
         />
       )
     } else if (session.status === 'ready' && env) {
+      editing = true
       body = <EditorWorkspace key={image.id} image={image} initial={env} themeLabel={themeLabel} engine={session.engine} estimate={session.estimate} masks={session.masks} />
     } else {
       body = (
@@ -139,11 +142,13 @@ export function ResultScreen() {
   }
 
   return (
-    <AppShell email={email} current={3} steps={stepsForImage(image)}>
-      <div className="page-head">
-        <h1 className="page-title">{t('result.title')}</h1>
-        {image ? <span className="page-count">{image.filename}</span> : null}
-      </div>
+    <AppShell email={email} current={3} steps={stepsForImage(image)} compact={editing}>
+      {editing ? null : (
+        <div className="page-head">
+          <h1 className="page-title">{t('result.title')}</h1>
+          {image ? <span className="page-count">{image.filename}</span> : null}
+        </div>
+      )}
       {body}
     </AppShell>
   )

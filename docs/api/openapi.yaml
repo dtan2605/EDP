@@ -8,6 +8,10 @@ info:
     Xác thực (GĐ1d5a, DEC-017): tài khoản cục bộ do quản trị tạo, cookie phiên `edp_session`
     (HttpOnly, SameSite=Strict; cờ Secure theo cấu hình). Mọi yêu cầu thay đổi dữ liệu
     (khác GET, HEAD, OPTIONS) bắt buộc tiêu đề `X-EDP-Request: 1` (chống CSRF).
+    GĐ1d23 (CR-008) thêm: lời mời một lần do quản trị phát, MFA TOTP (bắt buộc với quản trị),
+    JWT access/refresh cho client ngoài (`Authorization: Bearer`, miễn `X-EDP-Request`) và
+    rate limit bốn lớp (429 kèm `Retry-After`). MFA và JWT chỉ bật được khi bind loopback
+    (chưa có HTTPS): bind ra mạng trả 503 `AUTH_INSECURE_TRANSPORT`.
     Mọi lỗi dùng `{code, message, request_id}`.
 servers:
   - url: http://localhost:8080
@@ -44,11 +48,15 @@ paths:
   /v1/auth/login:
     post:
       tags: [auth]
-      summary: Đăng nhập (đặt cookie phiên)
+      summary: Đăng nhập (đặt cookie phiên, hoặc trả vé MFA)
       description: |
         Mọi thất bại (không có tài khoản, sai mật khẩu, đang khóa tạm, tài khoản bị khóa)
         trả cùng một lỗi AUTH_INVALID với cùng thông điệp (FR-001). 5 lần sai liên tiếp trong 15 phút
         thì khóa 15 phút, kể cả khi mật khẩu đúng (FR-002).
+        GĐ1d23: khi bind loopback và đã đặt `EDP_MFA_KEY`, tài khoản đã bật MFA nhận
+        `{mfa_required, ticket, expires_in}` (chưa đặt cookie); quản trị chưa bật MFA nhận
+        `{mfa_setup_required, ticket, expires_in}` và phải gọi `/v1/auth/mfa/enroll` rồi
+        `/v1/auth/mfa/enroll/confirm`. Vé sống `EDP_MFA_TICKET_SECONDS` (mặc định 300) và dùng một lần.
       security: []
       requestBody:
         required: true
@@ -65,9 +73,13 @@ paths:
           description: Đã đăng nhập; đặt cookie `edp_session`
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Me" }
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Me"
+                  - $ref: "#/components/schemas/MfaChallenge"
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /v1/auth/logout:
     post:
       tags: [auth]
@@ -108,6 +120,213 @@ paths:
         "204": { description: Đã đổi }
         "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /v1/auth/register:
+    post:
+      tags: [auth]
+      summary: Nhận lời mời, đặt mật khẩu, mở phiên (GĐ1d23, FR-046)
+      description: |
+        Mã lời mời 43 ký tự base64url; chỉ dùng được một lần, hết hạn sau `EDP_INVITE_TTL_HOURS` (mặc định 168 giờ).
+        Mã sai, đã dùng, đã thu hồi, hết hạn hoặc email đã có tài khoản đều trả cùng `INVITE_INVALID` (422).
+        Mật khẩu 10 đến 128 ký tự. Tài khoản tạo ra là người dùng thường (không có đăng ký công khai, BR-004).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Đã tạo tài khoản và đăng nhập; đặt cookie `edp_session`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/auth/mfa/enroll:
+    post:
+      tags: [auth]
+      summary: Bước 1 bật MFA — sinh secret, liên kết otpauth và 10 mã khôi phục (FR-047)
+      description: |
+        Gọi bằng vé `enroll` (quản trị ở lần đăng nhập đầu) hoặc bằng phiên đã đăng nhập (người dùng thường tự bật).
+        Trả secret và mã khôi phục **một lần duy nhất**; vé chưa bị tiêu. Gọi lại thì sinh bộ mới và thay bộ cũ.
+        Chỉ chạy khi bind loopback (503 `AUTH_INSECURE_TRANSPORT`) và đã đặt `EDP_MFA_KEY` (503 `AUTH_NOT_CONFIGURED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ticket: { type: string, description: "Vé `enroll`; bỏ trống khi dùng phiên" }
+      responses:
+        "200":
+          description: Đã sinh
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauth_url, recovery_codes]
+                properties:
+                  secret: { type: string, description: "Base32; chỉ trả lần này" }
+                  otpauth_url: { type: string }
+                  recovery_codes:
+                    type: array
+                    minItems: 10
+                    maxItems: 10
+                    items: { type: string, description: "Dạng XXXXX-XXXXX, mỗi mã dùng một lần" }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /v1/auth/mfa/enroll/confirm:
+    post:
+      tags: [auth]
+      summary: Bước 2 bật MFA — xác nhận TOTP và mở phiên
+      description: Xác nhận bằng mã 6 chữ số của bước hiện tại (lệch ±1 bước); mã phải có bước lớn hơn `mfa_last_step`. Thành công thì bật MFA, tiêu vé (nếu có) và đặt cookie phiên.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties:
+                ticket: { type: string }
+                otp: { type: string }
+      responses:
+        "200":
+          description: Đã bật MFA và đăng nhập
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /v1/auth/mfa/verify:
+    post:
+      tags: [auth]
+      summary: Bước hai khi đăng nhập — mã TOTP hoặc mã khôi phục
+      description: |
+        Nhận mã 6 chữ số hoặc một mã khôi phục `XXXXX-XXXXX`. Đúng thì tiêu vé và đặt cookie phiên.
+        5 lần sai trong 15 phút thì khóa MFA 15 phút (`MFA_LOCKED`). Mã TOTP phải thuộc bước lớn hơn bước đã dùng.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket, otp]
+              properties:
+                ticket: { type: string }
+                otp: { type: string }
+      responses:
+        "200":
+          description: Đã xác minh và đăng nhập
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/auth/mfa/disable:
+    post:
+      tags: [auth]
+      summary: Tắt MFA (người dùng thường; cần mật khẩu và mã TOTP)
+      description: Quản trị không tắt được (`MFA_REQUIRED_FOR_ADMIN`, 403). Tắt xong tăng `token_version` nên mọi JWT cũ mất hiệu lực.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, otp]
+              properties:
+                password: { type: string }
+                otp: { type: string }
+      responses:
+        "204": { description: Đã tắt }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /v1/auth/token:
+    post:
+      tags: [auth]
+      summary: Cấp access token và refresh token cho client ngoài (FR-048)
+      description: |
+        Hai cách: `{email, password}` hoặc `{ticket, otp}` khi tài khoản có MFA. Nếu cần bước MFA, trả 200
+        `{mfa_required|mfa_setup_required, ticket, expires_in}` như `/v1/auth/login`. Không đặt cookie.
+        Chỉ chạy khi bind loopback (503 `AUTH_INSECURE_TRANSPORT`) và đã đặt `EDP_JWT_KEY` (503 `AUTH_NOT_CONFIGURED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+                ticket: { type: string }
+                otp: { type: string }
+      responses:
+        "200":
+          description: Token, hoặc thử thách MFA
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/TokenPair"
+                  - $ref: "#/components/schemas/MfaChallenge"
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/auth/token/refresh:
+    post:
+      tags: [auth]
+      summary: Xoay vòng refresh token
+      description: |
+        Refresh token dùng một lần. Dùng lại token đã dùng thì **thu hồi cả họ** và tăng `token_version`
+        (401 `TOKEN_REUSED`). Token hết hạn hoặc đã thu hồi trả 401 `TOKEN_INVALID`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        "200":
+          description: Cặp token mới
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /v1/auth/token/revoke:
+    post:
+      tags: [auth]
+      summary: Thu hồi cả họ refresh token và mọi access token
+      description: Luôn trả 204 (không tiết lộ token có tồn tại hay không).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        "204": { description: Đã thu hồi }
+        "503": { $ref: "#/components/responses/Error" }
   /v1/admin/users:
     get:
       tags: [admin]
@@ -206,6 +425,75 @@ paths:
         "204": { description: Đã đặt }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /v1/admin/users/{id}/mfa-reset:
+    post:
+      tags: [admin]
+      summary: Đặt lại MFA của một người dùng (GĐ1d23)
+      description: |
+        Xóa secret và mã khôi phục, tăng `token_version`, thu hồi mọi phiên của người đó. Lần đăng nhập sau
+        của quản trị sẽ buộc bật lại MFA. Không cho tự đặt lại của mình (409 `CANNOT_RESET_SELF_MFA`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Đã đặt lại }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/admin/invites:
+    get:
+      tags: [admin]
+      summary: Danh sách lời mời (mới nhất trước; tối đa 1000)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Invite" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin]
+      summary: Phát lời mời một lần (FR-046)
+      description: |
+        Hạn `EDP_INVITE_TTL_HOURS` (mặc định 168 giờ); tối đa `EDP_INVITE_MAX_PENDING` lời mời chờ của một quản trị
+        (409 `INVITE_LIMIT`); email đã có tài khoản → 409 `EMAIL_EXISTS`. Có cấu hình SMTP thì gửi thư; thiếu hoặc
+        gửi hỏng thì `email_sent: false` và **liên kết vẫn trả về** để quản trị tự sao chép.
+        Liên kết dựng từ `EDP_PUBLIC_BASE_URL` và mang mã trong `#` (không lên máy chủ).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+      responses:
+        "201":
+          description: Đã tạo lời mời
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Invite"
+                  - type: object
+                    properties:
+                      link: { type: string, description: "Liên kết đầy đủ; mã nằm sau `#`" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/admin/invites/{id}:
+    delete:
+      tags: [admin]
+      summary: Thu hồi lời mời chưa dùng
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Đã thu hồi }
+        "404": { $ref: "#/components/responses/Error" }
   /v1/admin/audit:
     get:
       tags: [admin]
@@ -313,6 +601,23 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "500":
           description: DELETE_INCOMPLETE (đã xóa bản ghi nhưng chưa xóa hết tệp)
+  /v1/library:
+    get:
+      tags: [images]
+      summary: Library two groups merged by batch (GĐ1d24, CR-009)
+      description: Returns edited and fresh groups with independent cursors; invalid cursors return 422 BAD_QUERY.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: edited_cursor, in: query, schema: { type: string } }
+        - { name: fresh_cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Merged edited and fresh library groups
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /v1/images/{imageId}/retry:
     parameters:
       - { $ref: "#/components/parameters/ImageId" }
@@ -450,15 +755,77 @@ paths:
     get:
       tags: [images]
       summary: Tải proxy linear f16 (cho preview WASM)
-      description: Dữ liệu nhị phân `EDPPROXY` (tiêu đề 32 byte rồi RGB f16), cạnh dài 1800 px; định dạng ở docs/data/data-model.md mục 4.
+      description: Dữ liệu nhị phân `EDPPROXY` (tiêu đề 32 byte rồi RGB f16), cạnh dài 1800 px; định dạng ở docs/data/data-model.md mục 4. GĐ1d15 thêm `?heal=1`.
+      parameters:
+        - name: heal
+          in: query
+          required: false
+          description: "`1` (GĐ1d15): proxy đã áp mọi thao tác xóa vật thể bật của revision mới nhất (`Recipe.heal`), mỗi thao tác là `smooth` hoặc `lama`, theo thứ tự mảng. Không có thao tác bật thì trả như không có tham số. Đệm `images/<id>/cache/heal-<khóa 16 ký tự>.f16` theo tiền tố thao tác (khóa băm nối tiếp JSON các thao tác và `mask_ev`); `ETag` là `\"heal-<khóa>\"`, `If-None-Match` khớp thì `304`. Thao tác `lama` khi máy chủ chưa nạp `lama_fp32.onnx` trả `503 INPAINT_MODEL_UNAVAILABLE`."
+          schema: { type: string, enum: ["1"] }
       responses:
         "200":
           description: Proxy
+          headers:
+            ETag:
+              description: Chỉ có khi có `heal=1` và có thao tác bật.
+              schema: { type: string }
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+        "304":
+          description: "If-None-Match khớp ETag (chỉ với heal=1)"
         "409":
           description: Ảnh chưa xử lý xong
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`INPAINT_MODEL_UNAVAILABLE`: có thao tác `lama` nhưng chưa nạp `lama_fp32.onnx` (`EDP_MODEL_DIR`)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/images/{imageId}/heal/method:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [images]
+      summary: Gợi ý phương pháp xóa vật thể cho nét vừa tô (GĐ1d15, FR-040)
+      description: "Chọn `smooth` (vùng phẳng) hoặc `lama` (vùng có cấu trúc) từ độ lệch chuẩn luma của vành quanh vùng tô trên proxy (ngưỡng 6 trên thang 8 bit, đề xuất của trợ lý). Không lưu gì; người dùng có thể đổi trong Recipe. Cần `X-EDP-Request: 1`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [strokes]
+              properties:
+                strokes:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { type: object, description: "Nét cọ như `Recipe.layers[].mask.strokes`, chỉ `mode: add`" }
+      responses:
+        "200":
+          description: Phương pháp gợi ý
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [method]
+                properties:
+                  method: { type: string, enum: [lama, smooth] }
+        "404":
+          description: Không có ảnh này (hoặc của người khác)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Ảnh chưa xử lý xong
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`RECIPE_INVALID`: nét không hợp lệ (mode khác add, số điểm, bán kính)"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -487,8 +854,9 @@ paths:
               type: object
               required: [name, recipe]
               properties:
-                name: { type: string, minLength: 1, maxLength: 80 }
+                name: { type: string, minLength: 1, maxLength: 60 }
                 recipe: { $ref: "../specs/recipe.schema.json" }
+                exposure_offset: { type: number, minimum: -2, maximum: 2, default: 0, description: "EV cộng thêm sau chuẩn hóa; ngoài khoảng thì 422 THEME_OFFSET_INVALID (GĐ1d7b)" }
       responses:
         "201":
           description: Đã tạo
@@ -496,6 +864,73 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ThemeSummary" }
         "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/themes/generate:
+    post:
+      tags: [themes]
+      summary: Sinh ý định chủ đề từ câu mô tả bằng mô hình ngôn ngữ cục bộ (FR-038, GĐ1d7b)
+      description: >-
+        Không lưu gì; người dùng bấm Lưu mới thành chủ đề cá nhân (POST /v1/themes/personal). Chỉ hoạt động khi máy chủ có
+        EDP_LLAMA_SERVER và EDP_LLM_MODEL (llama-server chạy sẵn trên 127.0.0.1, dùng lại giữa các yêu cầu, dừng khi rỗi EDP_LLM_IDLE_SECONDS, khi job export bắt đầu, hoặc khi lỗi; GĐ1d10d) hoặc EDP_LLM_BASE_URL (máy chủ đã chạy sẵn, để test).
+        Recipe chỉ có phần toàn cục, đã kẹp biên và kiểm schema. Mã lỗi: LLM_UNAVAILABLE (503, chưa cấu hình hoặc băm mô hình sai),
+        LLM_BUSY (503, hết 60 giây chờ GPU hoặc lượt khác), LLM_TIMEOUT (504, EDP_LLM_TIMEOUT_SECONDS, mặc định 240),
+        LLM_BAD_OUTPUT (502, mô hình trả sai khuôn). Câu mô tả không được ghi vào nhật ký.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        "200":
+          description: Ý định đã đổi thành Recipe (có thể neutral = true, khi không có gì áp dụng được)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeGenerated" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /v1/themes/match:
+    post:
+      tags: [themes]
+      summary: Dò chủ đề đã có khớp câu mô tả (GĐ1d7c)
+      description: >-
+        Dùng trước POST /v1/themes/generate: nếu một chủ đề có sẵn hoặc của chính người dùng đã diễn đạt đúng ý thì dùng nó, không tạo mới.
+        Tất định, không dùng mô hình ngôn ngữ (chạy được khi chưa cấu hình EDP_LLAMA_SERVER). Khớp khi chủ đề giải thích được ít nhất 3/4 số từ có nghĩa
+        của câu (từ khóa ở themes/theme-keywords.json cho chủ đề có sẵn, tên cho chủ đề cá nhân); hai ứng viên ngang nhau thì không khớp
+        (trừ chủ đề cá nhân thắng chủ đề có sẵn khi ngang nhau). Không khớp thì match là null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description]
+              properties:
+                description: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        "200":
+          description: Chủ đề khớp (kèm covered và total là số từ được giải thích trên tổng số từ có nghĩa) hoặc null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match:
+                    nullable: true
+                    allOf:
+                      - { $ref: "#/components/schemas/ThemeSummary" }
+                      - type: object
+                        properties:
+                          covered: { type: integer }
+                          total: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
   /v1/themes/personal/{themeId}:
     parameters:
@@ -510,15 +945,18 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, minLength: 1, maxLength: 80 }
+                name: { type: string, minLength: 1, maxLength: 60 }
                 recipe: { $ref: "../specs/recipe.schema.json" }
+                exposure_offset: { type: number, minimum: -2, maximum: 2, description: "Vắng thì giữ nguyên (GĐ1d7b)" }
       responses:
         "200":
-          description: Đã cập nhật
+          description: Đã cập nhật (đổi recipe hoặc exposure_offset thì version tăng 1; đổi tên thì không)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ThemeSummary" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
     delete:
       tags: [themes]
       summary: Xóa chủ đề cá nhân
@@ -569,6 +1007,55 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "503":
           description: MODEL_UNAVAILABLE (chỉ khi máy chủ chạy không qua `edp-api serve`)
+  /v1/images/{imageId}/ai-edit:
+    parameters:
+      - { $ref: "#/components/parameters/ImageId" }
+    post:
+      tags: [editor]
+      summary: Đọc lệnh chỉnh ảnh bằng mô hình cục bộ, trả mức thay đổi cho thanh kéo (GĐ1d8a)
+      description: >-
+        Đồng bộ (không job, không lưu). Mô hình không đặt số: mỗi đề xuất là một thanh (`param`, với `band` và `channel` nếu là `hsl`)
+        của một phạm vi (`scope`) với mức −3…+3; trình duyệt đổi mức thành bước của thanh và đưa vào bảng cho người dùng bấm Apply.
+        Mô hình chỉ thấy câu lệnh, giá trị thanh hiện tại (`current`) và trạng thái ảnh dạng chữ (`photo`) đo từ proxy, không thấy điểm ảnh.
+        Phạm vi `skin`, `background`, `subject` chỉ nhận `exposure`, `temp`, `saturation`, `vibrance` và `hsl` kênh `sat`. Câu lệnh nhằm đổi
+        quy tắc hoặc không phải lệnh chỉnh ảnh cho `neutral: true` và không gọi mô hình (câu tiêm lệnh). Câu lệnh không ghi vào nhật ký.
+        Chỉ `engine: "local"` (mặc định); `"cloud"` bị từ chối AI_ENGINE_UNAVAILABLE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [command]
+              properties:
+                command: { type: string, minLength: 1, maxLength: 300 }
+                current:
+                  type: object
+                  description: "Giá trị thanh toàn ảnh: exposure, kelvin, tint, contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity; khóa lạ hoặc không phải số bị bỏ; tối đa 16 khóa"
+                  additionalProperties: { type: number }
+                engine: { type: string, enum: [local], default: local }
+      responses:
+        "200":
+          description: Đề xuất (có thể neutral = true)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiEditResult" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: IMAGE_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: COMMAND_INVALID (lệnh rỗng hoặc quá 300 ký tự) hoặc AI_ENGINE_UNAVAILABLE
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503":
+          description: LLM_UNAVAILABLE (chưa cấu hình mô hình) hoặc LLM_BUSY (hết 60 giây chờ GPU hoặc lượt khác)
+        "504": { $ref: "#/components/responses/Error" }
   /v1/images/{imageId}/recipe:
     parameters:
       - { $ref: "#/components/parameters/ImageId" }
@@ -699,13 +1186,13 @@ paths:
       description: |
         Editor trong trình duyệt cần cùng mặt nạ mà xem trước và xuất file dùng để áp lớp vùng. Máy chủ chạy mô hình mặt nạ trên `proxy.f16` với `mask_ev` của revision mới nhất
         (`recipe_revision.mask_ev`, không có thì `recipe.base.exposure`; cùng quy tắc với `preview` và xuất file) rồi trả hai mặt phẳng.
-        `204` khi Recipe không có lớp vùng (`layers` rỗng): không cần mặt nạ và không chạy mô hình. **Tham số `force=1` (GĐ1d6c3a):** luôn tính mặt nạ, không trả 204 khi Recipe chưa có lớp
+        `204` khi Recipe không có lớp vùng (`layers` rỗng) **và** không có hiệu ứng cần mặt nạ AI (GĐ1d10a: `rim` hoặc `halo` đang bật, hoặc vùng AI của hiệu ứng): không cần mặt nạ và không chạy mô hình. Hiệu ứng `rim` hoặc `halo` (và vùng AI) cần mô hình, thiếu thì 503 `MODEL_UNAVAILABLE` như lớp AI. **Tham số `force=1` (GĐ1d6c3a):** luôn tính mặt nạ, không trả 204 khi Recipe chưa có lớp
         (Editor cần mặt nạ để thêm lớp vùng đầu tiên khi người dùng chọn Da, Nền hoặc Người); giá trị khác `1` hoặc vắng thì hành vi như trên. Cùng khóa đệm với không `force`.
 
-        Định dạng `application/octet-stream` (little-endian): đầu 32 byte `EDPMASKS` (8 byte), `version` u32 = 1, `width` u32, `height` u32 (cả hai 256),
-        `count` u32 = 2, `dtype` u32 = 1 (f16), `reserved` u32 = 0; rồi mặt phẳng `skin` (da, p2 + p3) rồi `person` (người, 1 − p0), mỗi mặt phẳng `width × height` giá trị f16 theo hàng,
-        giá trị trong [0, 1]. Mặt nạ `background` không gửi: engine WASM tự lấy `1 − person` (như `edp-theme`).
-        Kết quả đệm ở `images/<id>/cache/masks-ev<mask_ev>.bin` (`mask_ev` làm tròn 6 chữ số), có `ETag` theo khóa đệm; `If-None-Match` khớp thì 304 không thân.
+        Định dạng `application/octet-stream` (little-endian), **version 2 (GĐ1d9a)**: đầu 32 byte `EDPMASKS` (8 byte), `version` u32 = 2, `width` u32, `height` u32 (cả hai 256),
+        `count` u32 = 3, `dtype` u32 = 1 (f16), `reserved` u32 = 0; rồi mặt phẳng `skin` (da, p2 + p3), `person` (người, 1 − p0), `clothes` (quần áo, p4), mỗi mặt phẳng `width × height` giá trị f16 theo hàng,
+        giá trị trong [0, 1]. Version 1 và 3 không còn được đọc (version 3 là bản GĐ1d9b, đã gỡ cùng vùng Tóc). Mặt nạ `background` không gửi: engine WASM tự lấy `1 − person` (như `edp-theme`).
+        Kết quả đệm ở `images/<id>/cache/masks-v2-ev<mask_ev>.bin` (`mask_ev` làm tròn 6 chữ số; tiền tố `v2` để không đọc nhầm đệm version 1), có `ETag` theo khóa đệm; `If-None-Match` khớp thì 304 không thân.
         Dùng chung semaphore `EDP_MAX_PREVIEW_JOBS` với xem trước; mô hình chạy trên CPU nên lần đầu mất khoảng vài giây.
       responses:
         "200":
@@ -998,6 +1485,13 @@ components:
       type: apiKey
       in: cookie
       name: edp_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token cấp bởi `POST /v1/auth/token` (HS256, 15 phút). Có Bearer hợp lệ thì không cần
+        cookie và không cần `X-EDP-Request`; token sai/hết hạn/sai `typ` trả 401 `TOKEN_INVALID`. GĐ1d23.
   parameters:
     ImageId:
       name: imageId
@@ -1033,24 +1527,57 @@ components:
             Xuất (GĐ1d5d): EXPORT_INVALID (422), EXPORT_INVALID_COLORSPACE (422), EXPORT_FORMAT_UNSUPPORTED (422), NO_RECIPE (409, kèm `items`), IMAGE_NOT_READY (409, kèm `items`),
             GPU_UNAVAILABLE (503), EXPORT_NOT_READY (409), EXPORT_FAILED (409), EXPORT_EXPIRED (410). Xem trước (GĐ1d6b): PREVIEW_SIZE_INVALID (422), NO_RECIPE (409), THEME_NOT_FOUND (404), MODEL_UNAVAILABLE (503). Mã lỗi của mục xuất (`items[].error.code`): EXPORT_TOO_LARGE, EXPORT_OOM, EXPORT_INVALID_COLORSPACE,
             EXPORT_RECIPE_INVALID, EXPORT_MASK, EXPORT_RENDER, EXPORT_CUBE, EXPORT_TIMEOUT, EXPORT_IO, RAW_UNSUPPORTED, RAW_DECODE_LIMIT, GPU_UNAVAILABLE, MODEL_UNAVAILABLE, EXPORT_FAILED; thông điệp cố định, không chứa đường dẫn.
+            Xác thực v2 (GĐ1d23): MFA_TICKET_INVALID (401), MFA_INVALID (401), MFA_LOCKED (401), MFA_REQUIRED_FOR_ADMIN (403),
+            TOKEN_INVALID (401), TOKEN_REUSED (401), INVITE_INVALID (422), INVITE_LIMIT (409), CANNOT_RESET_SELF_MFA (409),
+            AUTH_NOT_CONFIGURED (503), AUTH_INSECURE_TRANSPORT (503), RATE_LIMITED (429, kèm `retry_after` và tiêu đề `Retry-After`).
         message: { type: string }
         request_id: { type: string }
     Me:
       type: object
-      required: [id, email, is_admin, must_change_password]
+      required: [id, email, is_admin, must_change_password, mfa_enabled]
       properties:
         id: { type: string }
         email: { type: string }
         is_admin: { type: boolean }
         must_change_password: { type: boolean }
+        mfa_enabled: { type: boolean, description: "GĐ1d23" }
+    MfaChallenge:
+      type: object
+      description: Thử thách MFA thay cho phiên/token (GĐ1d23)
+      required: [ticket, expires_in]
+      properties:
+        mfa_required: { type: boolean, description: "true khi tài khoản đã bật MFA" }
+        mfa_setup_required: { type: boolean, description: "true khi quản trị chưa bật MFA (lần đăng nhập đầu)" }
+        ticket: { type: string, description: "Vé dùng một lần cho `/v1/auth/mfa/enroll`, `.../enroll/confirm` hoặc `.../verify`" }
+        expires_in: { type: integer, description: "Giây còn hạn (mặc định 300)" }
+    TokenPair:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, refresh_expires_in]
+      properties:
+        access_token: { type: string, description: "JWT HS256; dùng ở `Authorization: Bearer`" }
+        token_type: { type: string, enum: [Bearer] }
+        expires_in: { type: integer, description: "Hạn access token (mặc định 900 giây)" }
+        refresh_token: { type: string, description: "Chuỗi đục, dùng một lần, xoay vòng" }
+        refresh_expires_in: { type: integer, description: "Hạn refresh token (mặc định 30 ngày)" }
+    Invite:
+      type: object
+      required: [id, email, expires_at, email_sent]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        created_at: { type: string }
+        expires_at: { type: string }
+        status: { type: string, enum: [pending, used, expired, revoked], description: "Chỉ có trong danh sách" }
+        email_sent: { type: boolean, description: "false khi chưa cấu hình SMTP hoặc gửi hỏng" }
     UserSummary:
       type: object
-      required: [id, email, is_admin, must_change_password, created_at]
+      required: [id, email, is_admin, must_change_password, mfa_enabled, created_at]
       properties:
         id: { type: string }
         email: { type: string }
         is_admin: { type: boolean }
         must_change_password: { type: boolean }
+        mfa_enabled: { type: boolean, description: "GĐ1d23" }
         disabled_at: { type: [string, "null"] }
         created_at: { type: string }
         quota_bytes: { type: [integer, "null"], description: "Hạn mức RAW gốc riêng; null = mặc định (GĐ1d5b)" }
@@ -1061,8 +1588,36 @@ components:
         id: { type: integer }
         user_id: { type: [string, "null"] }
         action:
-          enum: [login, login_failed, logout, account_create, account_lock, account_unlock, password_reset, password_change, upload, export, delete, account_data_delete]
+          enum:
+            - login
+            - login_failed
+            - logout
+            - account_create
+            - account_lock
+            - account_unlock
+            - password_reset
+            - password_change
+            - upload
+            - export
+            - delete
+            - account_data_delete
+            - invite_create
+            - invite_email_sent
+            - invite_email_failed
+            - invite_revoke
+            - invite_accept
+            - mfa_enroll_start
+            - mfa_enroll
+            - mfa_verify_failed
+            - mfa_disable
+            - mfa_reset
+            - token_issue
+            - token_refresh
+            - token_revoke
+            - rate_limited
         target_id: { type: [string, "null"] }
+        request_id: { type: [string, "null"], description: "Mã yêu cầu để đối chiếu log (GĐ1d23)" }
+        result: { type: string, description: "ok | denied | reuse_detected | recovery (GĐ1d23)" }
         created_at: { type: string }
     Image:
       type: object
@@ -1072,6 +1627,7 @@ components:
         status: { enum: [queued, processing, ready, failed] }
         error: { $ref: "#/components/schemas/Error" }
         filename: { type: string }
+        source: { type: string, enum: [png, jpg, raw, cr3], description: "Họ định dạng nguồn đã nhận diện từ nội dung tệp" }
         make: { type: [string, "null"] }
         model: { type: [string, "null"] }
         width: { type: [integer, "null"], description: "Sau khi xoay theo hướng của tệp" }
@@ -1087,6 +1643,55 @@ components:
           properties:
             id: { type: string }
             version: { type: integer }
+        batch:
+          oneOf:
+            - { $ref: "#/components/schemas/ImageBatchRef" }
+            - { type: "null" }
+          description: Latest batch containing the image; returned by GET /v1/images/{imageId} (GĐ1d24)
+    ImageBatchRef:
+      type: object
+      required: [id, total, status]
+      properties:
+        id: { type: string }
+        total: { type: integer }
+        status: { enum: [queued, running, done, cancelled, failed] }
+    LibraryResponse:
+      type: object
+      required: [edited, fresh]
+      properties:
+        edited: { $ref: "#/components/schemas/LibraryGroup" }
+        fresh: { $ref: "#/components/schemas/LibraryGroup" }
+    LibraryGroup:
+      type: object
+      required: [total_items, total_images, items, next_cursor]
+      properties:
+        total_items: { type: integer }
+        total_images: { type: integer }
+        next_cursor: { type: [string, "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LibraryItem" }
+    LibraryItem:
+      type: object
+      required: [kind, image, image_ids, batch]
+      properties:
+        kind: { type: string, enum: [image, batch] }
+        image: { $ref: "#/components/schemas/Image" }
+        image_ids: { type: array, items: { type: string } }
+        batch:
+          oneOf:
+            - { $ref: "#/components/schemas/LibraryBatch" }
+            - { type: "null" }
+    LibraryBatch:
+      type: object
+      required: [id, total, done, failed, status, created_at]
+      properties:
+        id: { type: string }
+        total: { type: integer }
+        done: { type: integer }
+        failed: { type: integer }
+        status: { enum: [queued, running, done, cancelled, failed] }
+        created_at: { type: string, format: date-time }
     ThemeSummary:
       type: object
       required: [id, version, name]
@@ -1095,6 +1700,65 @@ components:
         version: { type: integer }
         name: { type: object, additionalProperties: { type: string } }
         preview_url: { type: string }
+        kind: { type: string, enum: [builtin, personal] }
+        exposure_offset: { type: number, minimum: -2, maximum: 2, description: "Chỉ chủ đề cá nhân: độ lệch phơi sáng EV (GĐ1d7b)" }
+        dropped: { type: array, items: { type: string, enum: [base, layers, lut] }, description: "Chỉ có khi tạo hoặc sửa chủ đề cá nhân: các phần per-ảnh đã bỏ" }
+    AiEditResult:
+      type: object
+      required: [analysis, edits, unsupported, neutral, photo, elapsed_ms]
+      properties:
+        analysis: { type: string, maxLength: 200, description: "Một câu tiếng Anh: mô hình hiểu lệnh là gì" }
+        edits:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            required: [scope, param, band, channel, level]
+            properties:
+              scope: { type: string, enum: [whole, skin, background, subject] }
+              param: { type: string, enum: [exposure, temp, tint, contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity, hsl] }
+              band: { type: string, nullable: true, enum: [red, orange, yellow, green, aqua, blue, purple, magenta], description: "Chỉ có với hsl, còn lại null" }
+              channel: { type: string, nullable: true, enum: [hue, sat, lum], description: "Chỉ có với hsl, còn lại null" }
+              level: { type: integer, minimum: -3, maximum: 3, description: "Khác 0; +1 nhẹ, +2 vừa, +3 mạnh" }
+        effects:
+          type: array
+          maxItems: 4
+          description: "Chỉ có khi máy chủ chạy prompt v2 hoặc v3 (`EDP_AI_EDIT_PROMPT_VERSION=1` để quay về v1, khi đó không có khóa này). Mỗi mục là một thao tác hiệu ứng ánh sáng; trình duyệt dựng hiệu ứng, máy chủ không dựng. v2 có 10 mẫu; v3 (từ GĐ1d10d, prompt và schema v3 ngắn hơn) có 20 mẫu, thêm glow, soft, halation, bgblur, rays, chroma, mist, goldenhour, moody, bluehour; v4 (GĐ1d11a) giữ 20 mẫu; v5 (GĐ1d12) có 21 mẫu, thêm backlight (ngược sáng: viền sáng bám người, quầng sáng và glow; `from` là phía nguồn sáng); v6 (GĐ1d14, mặc định) có 24 mẫu, thêm shafts (tia nắng tỏa từ mặt trời), dapple (nắng xuyên tán lá) và window (nắng xuyên cửa sổ); `rays` vẫn có trong enum để tương thích nhưng prompt v6 không nhắc. Mặc định là v6 (kiểm hồi quy 2026-11-25); đặt `EDP_AI_EDIT_PROMPT_VERSION=5` để quay lại v5."
+          items:
+            type: object
+            required: [preset, action, color, from, amount]
+            properties:
+              preset: { type: string, enum: [sunlight, rim, halo, spotlight, leak, flare, vignette, fade, gradient, grain, glow, soft, halation, bgblur, rays, chroma, mist, goldenhour, moody, bluehour, backlight, shafts, dapple, window], description: "v2 chỉ nhận 10 mẫu đầu; v3 và v4 nhận 20; v5 nhận 21 (có backlight); v6 nhận đủ 24 (có shafts, dapple, window)" }
+              action: { type: string, enum: [add, remove, stronger, weaker] }
+              color: { type: string, enum: [none, warm, cool, yellow, orange, pink, blue, green, red, purple] }
+              from: { type: string, enum: [none, top, top_right, right, bottom_right, bottom, bottom_left, left, top_left], description: "Hướng nguồn sáng đến từ" }
+              amount: { type: string, enum: [slight, moderate, strong] }
+        unsupported: { type: array, maxItems: 6, items: { type: string, maxLength: 80 }, description: "Phần lệnh không áp được (tiếng Anh)" }
+        neutral: { type: boolean, description: "true khi không có đề xuất nào (không thanh và không hiệu ứng)" }
+        photo:
+          type: object
+          description: "Trạng thái ảnh dạng chữ đo từ proxy ở phơi sáng hiện tại"
+          properties:
+            brightness: { type: string, enum: [dark, normal, bright] }
+            contrast: { type: string, enum: [low, normal, high] }
+            highlights_clipped: { type: boolean }
+            shadows_clipped: { type: boolean }
+            saturation: { type: string, enum: [low, normal, high] }
+            cast: { type: string, enum: [warm, neutral, cool] }
+        elapsed_ms: { type: integer }
+    ThemeGenerated:
+      type: object
+      required: [understood, name, levels, recipe, exposure_offset, neutral, unsupported, cached, elapsed_ms]
+      properties:
+        understood: { type: string, description: "Mô tả ngắn mô hình hiểu câu mô tả (hiện cho người dùng)" }
+        name: { type: object, required: [en, vi], properties: { en: { type: string }, vi: { type: string } } }
+        levels: { type: object, description: "Mức ý định của mô hình: exposure −2…2; các trường khác −3…3 (fade 0…3); hsl là mảng {band, hue, sat, lum}" }
+        recipe: { $ref: "../specs/recipe.schema.json" }
+        exposure_offset: { type: number, minimum: -2, maximum: 2, description: "EV cộng thêm sau chuẩn hóa khi lưu thành chủ đề" }
+        neutral: { type: boolean, description: "true khi không có thay đổi nào áp dụng được (AC-FR-038-03)" }
+        unsupported: { type: array, items: { type: string }, description: "Hiệu ứng mô hình nêu mà EDP chưa biểu đạt" }
+        cached: { type: boolean }
+        elapsed_ms: { type: integer }
     RecipeEnvelope:
       type: object
       required: [revision, recipe]

@@ -25,6 +25,16 @@ function mockFetch(handler: Handler) {
 
 const me = { id: 'u1', email: 'an@example.com', is_admin: false, must_change_password: false }
 
+const libraryResponse = (items: any[]) => {
+  const wrap = (image: any) => ({ kind: 'image', image, image_ids: [image.id], batch: null })
+  const edited = items.filter((image) => image.revision >= 1).map(wrap)
+  const fresh = items.filter((image) => image.revision < 1).map(wrap)
+  return {
+    edited: { total_images: edited.length, total_items: edited.length, items: edited, next_cursor: null },
+    fresh: { total_images: fresh.length, total_items: fresh.length, items: fresh, next_cursor: null },
+  }
+}
+
 function mount(path: string) {
   return render(
     <I18nProvider initial="en">
@@ -81,15 +91,15 @@ describe('đăng nhập', () => {
         authed = true
         return { status: 200, body: me }
       }
-      if (url.startsWith('/v1/images?')) return { status: 200, body: { items: [], next_cursor: null } }
+      if (url.startsWith('/v1/library')) return { status: 200, body: libraryResponse([]) }
     })
     mount('/library')
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Email'), 'an@example.com')
     await user.type(screen.getByLabelText('Password'), 'mat-khau-dung-123')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument()
-    expect(await screen.findByText('No photos yet')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your photos' })).toBeInTheDocument()
+    expect(await screen.findByText('Nothing in progress yet. Choose a theme for a new photo to start.')).toBeInTheDocument()
   })
 
   it('mật khẩu tạm: bị ép sang màn đổi mật khẩu, không vào được Thư viện', async () => {
@@ -97,7 +107,7 @@ describe('đăng nhập', () => {
     mount('/library')
     expect(await screen.findByRole('heading', { name: 'Set a new password' })).toBeInTheDocument()
     expect(screen.getByText('Your password is temporary. Choose a new one to continue.')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Library' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Your photos' })).toBeNull()
   })
 })
 
@@ -119,7 +129,7 @@ describe('đổi mật khẩu', () => {
     mockFetch((url) => {
       if (url === '/v1/auth/me') return { status: 200, body: { ...me, must_change_password: true } }
       if (url === '/v1/auth/password') return weak ? { status: 422, body: { code: 'PASSWORD_TOO_WEAK' } } : { status: 204 }
-      if (url.startsWith('/v1/images?')) return { status: 200, body: { items: [], next_cursor: null } }
+      if (url.startsWith('/v1/library')) return { status: 200, body: libraryResponse([]) }
     })
     mount('/change-password')
     const user = userEvent.setup()
@@ -131,7 +141,7 @@ describe('đổi mật khẩu', () => {
     expect(screen.getByLabelText('New password')).toHaveAttribute('aria-invalid', 'true')
     weak = false
     await user.click(screen.getByRole('button', { name: 'Save password' }))
-    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your photos' })).toBeInTheDocument()
   })
 })
 
@@ -144,11 +154,11 @@ describe('Thư viện', () => {
   it('hiện lưới ảnh với trạng thái; ảnh lỗi có nút Thử lại gọi POST /retry', async () => {
     const calls = mockFetch((url, init) => {
       if (url === '/v1/auth/me') return { status: 200, body: me }
-      if (url.startsWith('/v1/images?')) return { status: 200, body: { items: photos, next_cursor: null } }
+      if (url.startsWith('/v1/library')) return { status: 200, body: libraryResponse(photos) }
       if (url === '/v1/images/b/retry' && init.method === 'POST') return { status: 202, body: { ...photos[1], status: 'queued', error: undefined } }
     })
-    mount('/library')
-    const grid = await screen.findByRole('list', { name: 'Photos' })
+    mount('/library/all')
+    const grid = await screen.findByRole('list', { name: 'Not edited yet' })
     expect(within(grid).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByText('2 photos')).toBeInTheDocument()
     expect(screen.getByText('This file could not be read (camera: Nikon Z 30).')).toBeInTheDocument()
@@ -160,10 +170,10 @@ describe('Thư viện', () => {
   it('xóa: bấm Delete mở hộp xác nhận (không xóa ngay); xác nhận mới gọi DELETE và báo kết quả', async () => {
     const calls = mockFetch((url, init) => {
       if (url === '/v1/auth/me') return { status: 200, body: me }
-      if (url.startsWith('/v1/images?')) return { status: 200, body: { items: photos, next_cursor: null } }
+      if (url.startsWith('/v1/library')) return { status: 200, body: libraryResponse(photos) }
       if (url === '/v1/images/a' && init.method === 'DELETE') return { status: 204 }
     })
-    mount('/library')
+    mount('/library/all')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('checkbox', { name: 'Select A.CR3' }))
     await user.click(screen.getByRole('button', { name: 'Delete (1)' }))
@@ -180,13 +190,13 @@ describe('Thư viện', () => {
     let expired = false
     mockFetch((url) => {
       if (url === '/v1/auth/me') return { status: 200, body: me }
-      if (url.startsWith('/v1/images?')) return expired ? { status: 401, body: { code: 'AUTH_REQUIRED' } } : { status: 200, body: { items: [{ ...photos[0], status: 'processing' }], next_cursor: null } }
+      if (url.startsWith('/v1/library')) return expired ? { status: 401, body: { code: 'AUTH_REQUIRED' } } : { status: 200, body: libraryResponse([{ ...photos[0], status: 'processing' }]) }
       if (url === '/v1/images/a') return { status: 401, body: { code: 'AUTH_REQUIRED' } }
     })
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      mount('/library')
-      await screen.findByRole('list', { name: 'Photos' })
+      mount('/library/all')
+      await screen.findByRole('list', { name: 'Not edited yet' })
       expired = true
       await vi.advanceTimersByTimeAsync(3100)
       expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
@@ -195,12 +205,13 @@ describe('Thư viện', () => {
     }
   })
 
-  it('khung có thanh quy trình (bước 1 hiện tại) và đổi ngôn ngữ ngay', async () => {
-    mockFetch((url) => (url === '/v1/auth/me' ? { status: 200, body: me } : url.startsWith('/v1/images?') ? { status: 200, body: { items: [], next_cursor: null } } : undefined))
-    mount('/library')
-    expect(await screen.findByText('Upload photos')).toHaveAttribute('aria-current', 'step')
+  it('trang chủ không hiện thanh quy trình và vẫn đổi ngôn ngữ ngay', async () => {
+    mockFetch((url) => (url === '/v1/auth/me' ? { status: 200, body: me } : url.startsWith('/v1/library') ? { status: 200, body: libraryResponse([]) } : undefined))
+    mount('/library/all')
+    await screen.findByRole('heading', { name: 'Your photos' })
+    expect(screen.queryByRole('navigation', { name: 'Workflow' })).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tiếng Việt' }))
-    expect(await screen.findByRole('heading', { name: 'Thư viện' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ảnh của bạn' })).toBeInTheDocument()
     expect(screen.getByText('Chưa có ảnh nào')).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Thư viện · EDP'))
   })

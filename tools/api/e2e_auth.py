@@ -11,6 +11,8 @@ import sys
 import urllib.error
 import urllib.request
 
+import auth_client
+
 BASE = sys.argv[1].rstrip("/")
 ADMIN = sys.argv[2]
 ADMIN_PW = os.environ["EDP_E2E_ADMIN_PASSWORD"]
@@ -70,11 +72,18 @@ s2, _, j2, _ = login("khong-co@example.com", WRONG)
 check("đăng nhập sai và email không tồn tại: cùng 401 AUTH_INVALID, cùng thông điệp", s1 == s2 == 401 and j1["code"] == j2["code"] == "AUTH_INVALID" and j1["message"] == j2["message"], (j1, j2))
 check("lỗi có request_id", bool(j1.get("request_id")), j1)
 
-s, h, js, _ = login(ADMIN, ADMIN_PW)
-admin_tok = token(h)
-cookie_hdr = h.get("Set-Cookie", "")
-check("quản trị đăng nhập: 200 và cookie HttpOnly, SameSite=Strict", s == 200 and admin_tok and "HttpOnly" in cookie_hdr and "SameSite=Strict" in cookie_hdr, (s, cookie_hdr[:20]))
-check("quản trị là is_admin, không phải đổi mật khẩu", js["is_admin"] is True and js["must_change_password"] is False, js)
+s0, _, j0, _ = login(ADMIN, ADMIN_PW)
+check("quản trị đăng nhập: MFA bắt buộc (enroll lần đầu hoặc verify)", s0 == 200 and bool(j0.get("mfa_setup_required") or j0.get("mfa_required")), (s0, j0))
+
+# GĐ1d23: helper tự bật MFA lần đầu và tính TOTP; secret lưu trong tệp EDP_E2E_TOTP_FILE.
+try:
+    admin_tok, h, js = auth_client.login_admin(BASE, ADMIN, ADMIN_PW)
+    s = 200
+except auth_client.LoginError as e:
+    admin_tok, h, js, s = None, None, None, str(e)
+cookie_hdr = h.get("Set-Cookie", "") if h else ""
+check("quản trị đăng nhập qua MFA: 200 và cookie HttpOnly, SameSite=Strict", s == 200 and admin_tok and "HttpOnly" in cookie_hdr and "SameSite=Strict" in cookie_hdr, (s, cookie_hdr[:20]))
+check("quản trị là is_admin, không phải đổi mật khẩu, đã bật MFA", bool(js) and js["is_admin"] is True and js["must_change_password"] is False and js["mfa_enabled"] is True, js)
 
 s, _, js, _ = call("POST", "/v1/admin/users", {"email": "an@example.com", "temp_password": TEMP_PW}, admin_tok)
 check("quản trị tạo người dùng: 201", s == 201 and js["must_change_password"] is True, (s, js))
@@ -113,9 +122,14 @@ check("5 lần sai rồi đúng mật khẩu: vẫn 401 (khóa tạm)", codes ==
 
 s, _, js, _ = call("GET", "/v1/admin/audit?limit=1000", cookie=admin_tok)
 acts = {i["action"] for i in js["items"]} if s == 200 else set()
-need = {"login", "login_failed", "account_create", "password_change", "account_lock", "account_unlock"}
+need = {"login", "login_failed", "account_create", "password_change", "account_lock", "account_unlock", "mfa_enroll"}
 blob = json.dumps(js)
-check("nhật ký có đủ hành động, không có mật khẩu hay băm", s == 200 and need <= acts and not any(p in blob for p in (ADMIN_PW, TEMP_PW, NEW_PW, WRONG, "argon2")), (acts, need - acts))
+recovery = auth_client.recovery_codes(BASE, ADMIN)
+check(
+    "nhật ký có đủ hành động, không có mật khẩu, băm hay mã khôi phục",
+    s == 200 and need <= acts and not any(p in blob for p in (ADMIN_PW, TEMP_PW, NEW_PW, WRONG, "argon2", *recovery)),
+    (acts, need - acts),
+)
 
 s, h, _, _ = call("POST", "/v1/auth/logout", {}, admin_tok)
 check("đăng xuất: 204 và xóa cookie", s == 204 and "Max-Age=0" in h.get("Set-Cookie", ""), s)

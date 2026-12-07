@@ -234,6 +234,7 @@ pub fn build_stage(sig: OpSig, stage: Stage) -> String {
         f(CLARITY_DETAIL_LIMIT), f(CLARITY_GAIN), f(SHARPEN_MASK_THRESHOLD_MAX), f(SHARPEN_MASK_WIDTH)
     ));
     s.push_str(&format!("const Y_ROW: vec3<f32> = vec3<f32>({}, {}, {});\n", f(y_row[0]), f(y_row[1]), f(y_row[2])));
+    s.push_str(&format!("const FX_LIGHT_GAIN: f32 = {};\nconst FX_RELIGHT_GAIN: f32 = {};\nconst GRAIN_CELL_OFFSET: f32 = {};\nconst FX_FOLLOW_LO: f32 = {};\nconst FX_FOLLOW_HI: f32 = {};\n", f(edp_core::effects::LIGHT_GAIN), f(edp_core::effects::RELIGHT_GAIN), f(crate::reference::effects::GRAIN_CELL_OFFSET), f(edp_core::effects::FOLLOW_LO), f(edp_core::effects::FOLLOW_HI)));
     s.push_str(&format!("const MID_GRAY: f32 = {};\n", f(MID_GRAY)));
     s.push_str(&zone_consts("SH", &SHADOWS));
     s.push_str(&zone_consts("HI", &HIGHLIGHTS));
@@ -264,6 +265,9 @@ struct Params {
     layer_temp: array<vec4<f32>, 48>, // theo lớp: ba hàng ma trận nhiệt độ (3 vec4 mỗi lớp)
     layer_color: array<vec4<f32>, 16>, // theo lớp (GĐ1d6c3c): x saturation, y vibrance (slider / 100), z có HSL (0 hoặc 1), w có phép màu (0 hoặc 1)
     layer_hsl: array<vec4<f32>, 128>,  // theo lớp 8 dải theo thứ tự hue tăng dần (lớp i dùng phần tử 8i đến 8i + 7): x hue, y sat, z lum (slider / 100)
+    fx_n: vec4<u32>,                  // x: số hiệu ứng đang bật (GĐ1d10a)
+    fx_par: array<vec4<f32>, 12>,     // theo hiệu ứng: x loại (0 add, 1 screen, 2 normal, 3 multiply, 4 relight, 5 grain), y a (opacity·intensity; grain: 0,3·amount·opacity), z N của hạt, w chỉ số mặt nạ
+    fx_color: array<vec4<f32>, 12>,   // theo hiệu ứng: rgb màu sơn tuyến tính Rec.2020; w cổng follow (0 nếu tắt, GĐ1d12)
 };
 
 @group(0) @binding(0) var src: texture_2d<f32>;
@@ -632,6 +636,17 @@ fn apply_hsl_layer(lab: vec3<f32>, li: u32, w: f32) -> vec3<f32> {
     return vec3<f32>(l2, c2 * cos(h2), c2 * sin(h2));
 }
 
+// Hàm băm lowbias32 cho hạt (GĐ1d10a), cùng công thức với `grain_noise` ở reference/effects.rs; trả về [−1, 1].
+fn fx_noise(xi: i32, yi: i32, seed: u32) -> f32 {
+    var x = (bitcast<u32>(xi) * 73856093u) ^ (bitcast<u32>(yi) * 19349663u) ^ (seed * 83492791u);
+    x = x ^ (x >> 16u);
+    x = x * 0x7feb352du;
+    x = x ^ (x >> 15u);
+    x = x * 0x846ca68bu;
+    x = x ^ (x >> 16u);
+    return f32(x & 0xFFFFu) / 32767.5 - 1.0;
+}
+
 fn mask_sample(layer: i32, uv: vec2<f32>) -> f32 {
     let dims = vec2<i32>(textureDimensions(masks));
     let f = uv * vec2<f32>(dims) - vec2<f32>(0.5);
@@ -692,6 +707,42 @@ fn push_base_ops(s: &mut String, sig: OpSig) {
                     lab = apply_hsl_layer(lab, li, lw);
                 }
                 rgb = from_oklab(lab);
+            }
+        }
+        // hiệu ứng ánh sáng (GĐ1d10a), sau các lớp vùng; mặt nạ ở chỉ số fp.w cùng mảng với lớp (mục 2 của spec)
+        let asp = vec2<f32>(P.imgsize.x, P.imgsize.y) / max(P.imgsize.x, P.imgsize.y);
+        for (var k = 0u; k < P.fx_n.x; k = k + 1u) {
+            let fp = P.fx_par[k];
+            var aw = fp.y * mask_sample(i32(fp.w), uvm);
+            // cổng follow (GĐ1d12): chỉ sáng nơi đã có sáng; không áp cho grain (kind 5)
+            let fl = P.fx_color[k].w;
+            if (fl > 0.0 && u32(fp.x) < 5u) {
+                aw = aw * ((1.0 - fl) + fl * smoothstep(FX_FOLLOW_LO, FX_FOLLOW_HI, dot(Y_ROW, rgb)));
+            }
+            if (aw > 0.0) {
+                let fc = P.fx_color[k].xyz;
+                let kind = u32(fp.x);
+                if (kind == 0u) {
+                    rgb = rgb + aw * FX_LIGHT_GAIN * fc;
+                } else if (kind == 1u) {
+                    let scr = vec3<f32>(1.0) - (vec3<f32>(1.0) - clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0))) * (vec3<f32>(1.0) - aw * fc);
+                    // phần vượt 1 giữ nguyên (không kéo vùng sáng đã phục hồi xuống 1)
+                    rgb = select(scr, rgb, rgb > vec3<f32>(1.0));
+                } else if (kind == 2u) {
+                    rgb = rgb + aw * (fc - rgb);
+                } else if (kind == 3u) {
+                    rgb = rgb * (vec3<f32>(1.0) + aw * (fc - vec3<f32>(1.0)));
+                } else if (kind == 4u) {
+                    // relight (GĐ1d13): nhân theo bề mặt, đen giữ đen
+                    rgb = rgb * (vec3<f32>(1.0) + aw * FX_RELIGHT_GAIN * fc);
+                } else if (kind == 5u) {
+                    let xi = i32(floor(uvm.x * fp.z * asp.x + GRAIN_CELL_OFFSET));
+                    let yi = i32(floor(uvm.y * fp.z * asp.y + GRAIN_CELL_OFFSET));
+                    let nz = 0.5 * (fx_noise(xi, yi, 1u) + fx_noise(xi, yi, 2u));
+                    let yl = clamp(dot(Y_ROW, rgb), 0.0, 1.0);
+                    let mt = 4.0 * yl * (1.0 - yl);
+                    rgb = rgb * (1.0 + aw * nz * (0.3 + 0.7 * mt));
+                }
             }
         }
     }

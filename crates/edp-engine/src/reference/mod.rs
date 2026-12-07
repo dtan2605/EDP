@@ -7,9 +7,11 @@ pub mod coloradj;
 pub mod curve;
 pub mod denoise;
 pub mod detail;
+pub mod effects;
 pub mod gamut;
 pub mod layers;
 pub mod lut;
+pub mod spatial;
 pub mod tone;
 pub mod wb;
 
@@ -39,6 +41,10 @@ pub struct Prepared<'a> {
     pub lut: Option<(&'a Lut3D, f64)>, // (LUT, intensity 0..1)
     /// Lớp vùng đã chuẩn bị (GĐ2g); rỗng thì mọi hàm cho kết quả như trước.
     pub layers: Vec<layers::PreparedLayer<'a>>,
+    /// Hiệu ứng đang hoạt động (GĐ1d10a); rỗng thì không đổi gì. Áp sau `layers`.
+    pub fx: Vec<effects::PreparedFx<'a>>,
+    /// Hiệu ứng lọc không gian đang hoạt động (GĐ1d10b), theo thứ tự mảng; áp sau khi render xong (`render_image_impl`).
+    pub spatial: Vec<spatial::PreparedSpatial<'a>>,
     /// Đích màu của đầu ra (mặc định sRGB); `render_with` đặt theo `RenderOpts.output`.
     pub output: OutputSpace,
 }
@@ -82,6 +88,8 @@ pub fn prepare<'a>(recipe: &Recipe, lut: Option<&'a Lut3D>) -> Result<Prepared<'
 pub fn prepare_with_masks<'a>(recipe: &Recipe, lut: Option<&'a Lut3D>, masks: &'a LayerMasks) -> Result<Prepared<'a>, String> {
     recipe.validate()?;
     let layers = layers::prepare_layers(recipe, masks)?;
+    let fx = effects::prepare_effects(recipe, masks)?;
+    let spatial = spatial::prepare_spatial(recipe, masks)?;
     let curve_table = recipe.tone.curve.as_ref().map(|c| curve::build_table(&c.points));
     let lut = match (&recipe.lut, lut) {
         (Some(l), Some(t)) => Some((t, l.intensity / 100.0)),
@@ -103,7 +111,7 @@ pub fn prepare_with_masks<'a>(recipe: &Recipe, lut: Option<&'a Lut3D>, masks: &'
     let clarity = if d.clarity != 0.0 { Some(d.clarity / 100.0) } else { None };
     let sharpen = if d.sharpen.amount != 0.0 { Some(SharpenOp { amount: d.sharpen.amount / 100.0, radius: d.sharpen.radius, masking: d.sharpen.masking / 100.0 }) } else { None };
     let denoise = if d.denoise.luma != 0.0 || d.denoise.chroma != 0.0 { Some(DenoiseOp { luma: d.denoise.luma / 100.0, chroma: d.denoise.chroma / 100.0 }) } else { None };
-    Ok(Prepared { wb, exposure_ev: recipe.base.exposure, zones, contrast_g, curve_table, color: color_ops(recipe), clarity, sharpen, denoise, lut, layers, output: OutputSpace::Srgb })
+    Ok(Prepared { wb, exposure_ev: recipe.base.exposure, zones, contrast_g, curve_table, color: color_ops(recipe), clarity, sharpen, denoise, lut, layers, fx, spatial, output: OutputSpace::Srgb })
 }
 
 /// Tám dải HSL (slider chia 100); `None` khi mọi giá trị bằng 0. Dùng chung cho Recipe toàn cục và lớp vùng (GĐ1d6c3c).
@@ -152,12 +160,13 @@ fn render_pixel_impl(p: &Prepared, rgb_in: [f32; 3], gamut_map: bool) -> [f64; 3
 
 /// Cân bằng trắng và phơi sáng của một pixel (trước khử nhiễu). Không có tọa độ nên chỉ dùng khi Recipe không có lớp vùng.
 pub fn pixel_base(p: &Prepared, rgb_in: [f32; 3]) -> Vec3 {
-    assert!(p.layers.is_empty(), "lớp vùng cần tọa độ pixel: dùng pixel_base_at");
-    pixel_base_at(p, rgb_in, 0.0, 0.0)
+    assert!(p.layers.is_empty() && p.fx.is_empty(), "lớp vùng và hiệu ứng cần tọa độ pixel: dùng pixel_base_at");
+    pixel_base_at(p, rgb_in, 0.0, 0.0, (1.0, 1.0))
 }
 
-/// Như `pixel_base` kèm tọa độ chuẩn hóa (u, v) toàn ảnh của pixel để áp lớp vùng (spec GĐ2g mục 3.3).
-pub fn pixel_base_at(p: &Prepared, rgb_in: [f32; 3], u: f64, v: f64) -> Vec3 {
+/// Như `pixel_base` kèm tọa độ chuẩn hóa (u, v) toàn ảnh của pixel để áp lớp vùng (spec GĐ2g mục 3.3) và hiệu ứng (GĐ1d10a).
+/// `aspect` = (W/max(W,H), H/max(W,H)) của ảnh đầy đủ (chỉ hạt dùng).
+pub fn pixel_base_at(p: &Prepared, rgb_in: [f32; 3], u: f64, v: f64, aspect: (f64, f64)) -> Vec3 {
     let mut rgb: Vec3 = [rgb_in[0] as f64, rgb_in[1] as f64, rgb_in[2] as f64];
     // 1. cân bằng trắng
     if let Some(m) = &p.wb {
@@ -171,6 +180,10 @@ pub fn pixel_base_at(p: &Prepared, rgb_in: [f32; 3], u: f64, v: f64) -> Vec3 {
     // 2c. lớp vùng (GĐ2g): ngay sau cân bằng trắng và phơi sáng toàn cục
     if !p.layers.is_empty() {
         rgb = layers::apply_layers(&p.layers, rgb, u, v);
+    }
+    // 2d. hiệu ứng ánh sáng (GĐ1d10a): sau các lớp vùng, trước vùng tông
+    if !p.fx.is_empty() {
+        rgb = effects::apply_effects(&p.fx, rgb, u, v, aspect);
     }
     rgb
 }
@@ -191,9 +204,9 @@ pub fn pixel_pre(p: &Prepared, rgb_in: [f32; 3]) -> Vec3 {
     pixel_tone(p, pixel_base(p, rgb_in))
 }
 
-/// Như `pixel_pre` kèm tọa độ chuẩn hóa (u, v) của pixel (lớp vùng).
-pub fn pixel_pre_at(p: &Prepared, rgb_in: [f32; 3], u: f64, v: f64) -> Vec3 {
-    pixel_tone(p, pixel_base_at(p, rgb_in, u, v))
+/// Như `pixel_pre` kèm tọa độ chuẩn hóa (u, v) và tỷ lệ khung của pixel (lớp vùng, hiệu ứng).
+pub fn pixel_pre_at(p: &Prepared, rgb_in: [f32; 3], u: f64, v: f64, aspect: (f64, f64)) -> Vec3 {
+    pixel_tone(p, pixel_base_at(p, rgb_in, u, v, aspect))
 }
 
 /// Lượt giữa của một pixel: clarity (cần L đã làm mờ `clarity_blur`), phép màu, gamut mapping, LUT.
@@ -244,18 +257,19 @@ fn l_plane(px: &[Vec3]) -> Vec<f64> {
     px.iter().map(|c| rec2020_to_oklab(*c)[0]).collect()
 }
 
-/// Render cả ảnh theo các lượt: tiền xử lý, (blur L và) giữa, (blur L và) cuối. `gamut_map` = false chỉ để so sánh cắt từng kênh cũ.
-pub fn render_image_impl(p: &Prepared, image: &ImageBuf, opts: RenderOpts, gamut_map: bool) -> ImageBuf {
+/// Render cả ảnh theo các lượt, chưa có hiệu ứng không gian: tiền xử lý, (blur L và) giữa, (blur L và) cuối. `gamut_map` = false chỉ để so sánh cắt từng kênh cũ.
+fn render_image_pre(p: &Prepared, image: &ImageBuf, opts: RenderOpts, gamut_map: bool) -> ImageBuf {
     let (w, h) = (image.width as usize, image.height as usize);
     let long_edge = w.max(h) as f64;
     // tọa độ chuẩn hóa của tâm pixel i trong toàn ảnh (lớp vùng)
     let uv = |i: usize| (((i % w) as f64 + 0.5) / w as f64, ((i / w) as f64 + 0.5) / h as f64);
+    let asp = (w as f64 / long_edge, h as f64 / long_edge);
     let a: Vec<Vec3> = if let Some(dn) = &p.denoise {
         // 2b. khử nhiễu trên Oklab của ảnh sau cân bằng trắng, phơi sáng và lớp vùng, rồi vùng tông và các phép sau
         let lab: Vec<Vec3> = (0..w * h)
             .map(|i| {
                 let (u, v) = uv(i);
-                rec2020_to_oklab(pixel_base_at(p, image.pixel((i % w) as u32, (i / w) as u32), u, v))
+                rec2020_to_oklab(pixel_base_at(p, image.pixel((i % w) as u32, (i / w) as u32), u, v, asp))
             })
             .collect();
         denoise::denoise_lab(&lab, w, h, dn.luma, dn.chroma).iter().map(|l| pixel_tone(p, oklab_to_rec2020(*l))).collect()
@@ -263,7 +277,7 @@ pub fn render_image_impl(p: &Prepared, image: &ImageBuf, opts: RenderOpts, gamut
         (0..w * h)
             .map(|i| {
                 let (u, v) = uv(i);
-                pixel_pre_at(p, image.pixel((i % w) as u32, (i / w) as u32), u, v)
+                pixel_pre_at(p, image.pixel((i % w) as u32, (i / w) as u32), u, v, asp)
             })
             .collect()
     };
@@ -274,6 +288,24 @@ pub fn render_image_impl(p: &Prepared, image: &ImageBuf, opts: RenderOpts, gamut
     for i in 0..w * h {
         let o = pixel_post(p, c[i], blur2.as_ref().map(|b| b[i]));
         out.set_pixel((i % w) as u32, (i / w) as u32, [o[0] as f32, o[1] as f32, o[2] as f32]);
+    }
+    out
+}
+
+/// Render cả ảnh theo các lượt, kể cả hiệu ứng không gian (GĐ1d10b) áp sau cùng trên ảnh đã mã hóa.
+pub fn render_image_impl(p: &Prepared, image: &ImageBuf, opts: RenderOpts, gamut_map: bool) -> ImageBuf {
+    let mut out = render_image_pre(p, image, opts, gamut_map);
+    spatial::apply_spatial(&p.spatial, &mut out, (0, 0), (image.width, image.height));
+    out
+}
+
+/// Cắt vùng (x, y, w, h) của ảnh (tọa độ điểm ảnh, đã kiểm trong biên).
+fn crop(img: &ImageBuf, x: u32, y: u32, w: u32, h: u32) -> ImageBuf {
+    let mut out = ImageBuf::zeros(w, h);
+    for j in 0..h {
+        for i in 0..w {
+            out.set_pixel(i, j, img.pixel(x + i, y + j));
+        }
     }
     out
 }
@@ -302,14 +334,19 @@ pub fn render_region_with_masks(recipe: &Recipe, lut: Option<&Lut3D>, image: &Im
     if x + w > image.width || y + h > image.height {
         return Err(format!("vùng ({x},{y},{w},{h}) vượt ảnh {}x{}", image.width, image.height));
     }
-    let full = render_with_masks(recipe, lut, image, opts, masks)?;
-    let mut out = ImageBuf::zeros(w, h);
-    for j in 0..h {
-        for i in 0..w {
-            out.set_pixel(i, j, full.pixel(x + i, y + j));
-        }
+    let mut prep = prepare_with_masks(recipe, lut, masks)?;
+    prep.output = opts.output;
+    if prep.spatial.is_empty() {
+        return Ok(crop(&render_image_impl(&prep, image, opts, true), x, y, w, h));
     }
-    Ok(out)
+    // Hiệu ứng không gian (GĐ1d10b mục 2.4): lấy vùng mở rộng `halo` mỗi phía từ ảnh đã render (chưa có hiệu ứng), áp hiệu ứng, rồi cắt.
+    let pre = render_image_pre(&prep, image, opts, true);
+    let halo = spatial::spatial_halo(&prep.spatial, image.width.max(image.height) as f64);
+    let (x0, y0) = (x.saturating_sub(halo), y.saturating_sub(halo));
+    let (x1, y1) = ((x + w + halo).min(image.width), (y + h + halo).min(image.height));
+    let mut ext = crop(&pre, x0, y0, x1 - x0, y1 - y0);
+    spatial::apply_spatial(&prep.spatial, &mut ext, (x0, y0), (image.width, image.height));
+    Ok(crop(&ext, x - x0, y - y0, w, h))
 }
 
 /// Render cả vùng (x, y, w, h) của ảnh; đầu ra là ImageBuf kích thước (w, h) với sRGB mã hóa.
@@ -325,6 +362,76 @@ pub fn render_old_clip(recipe: &Recipe, lut: Option<&Lut3D>, image: &ImageBuf) -
 
 pub fn render(recipe: &Recipe, lut: Option<&Lut3D>, image: &ImageBuf) -> Result<ImageBuf, String> {
     render_region(recipe, lut, image, 0, 0, image.width, image.height)
+}
+
+/// Cạnh dài của ảnh render thử khi đo thích ứng (GĐ1d17 mục 3.3).
+pub const MEASURE_LONG_EDGE: u32 = 512;
+
+/// Thu nhỏ bằng trung bình khối k×k nguyên, k = ceil(cạnh dài / long_edge); k = 1 thì trả bản sao.
+pub fn shrink_for_measure(img: &ImageBuf, long_edge: u32) -> ImageBuf {
+    let long = img.width.max(img.height);
+    let k = long.div_ceil(long_edge.max(1)).max(1);
+    if k == 1 {
+        return img.clone();
+    }
+    let (w, h) = (img.width / k, img.height / k);
+    let mut out = ImageBuf::zeros(w, h);
+    let inv = 1.0 / (k * k) as f32;
+    for j in 0..h {
+        for i in 0..w {
+            let mut acc = [0f32; 3];
+            for dy in 0..k {
+                for dx in 0..k {
+                    let p = img.pixel(i * k + dx, j * k + dy);
+                    acc[0] += p[0];
+                    acc[1] += p[1];
+                    acc[2] += p[2];
+                }
+            }
+            out.set_pixel(i, j, [acc[0] * inv, acc[1] * inv, acc[2] * inv]);
+        }
+    }
+    out
+}
+
+/// Render thử ảnh đã thu nhỏ `small` (cạnh dài = `MEASURE_LONG_EDGE`) để đo: tắt khử nhiễu, clarity và sharpen
+/// (các bước này phụ thuộc độ phân giải, không đo được trên ảnh nhỏ). `full_long_edge` là cạnh dài của ảnh đầy đủ.
+pub fn render_for_measure(recipe: &Recipe, small: &ImageBuf, full_long_edge: u32, masks: &LayerMasks) -> Result<ImageBuf, String> {
+    let mut r = recipe.clone();
+    r.detail.denoise.luma = 0.0;
+    r.detail.denoise.chroma = 0.0;
+    r.detail.clarity = 0.0;
+    r.detail.sharpen.amount = 0.0;
+    let scale = small.width.max(small.height) as f64 / full_long_edge.max(1) as f64;
+    render_with_masks(&r, None, small, RenderOpts { scale, output: OutputSpace::Srgb }, masks)
+}
+
+#[cfg(test)]
+mod measure_tests {
+    use super::*;
+
+    #[test]
+    fn shrink_averages_blocks() {
+        let mut img = ImageBuf::zeros(1024, 512);
+        img.set_pixel(0, 0, [0.0, 0.0, 0.0]);
+        img.set_pixel(1, 0, [0.2, 0.2, 0.2]);
+        img.set_pixel(0, 1, [0.4, 0.4, 0.4]);
+        img.set_pixel(1, 1, [0.6, 0.6, 0.6]);
+        let s = shrink_for_measure(&img, 512);
+        assert_eq!((s.width, s.height), (512, 256));
+        assert!((s.pixel(0, 0)[0] - 0.3).abs() < 1e-6);
+        // k = 1 trả bản sao nguyên vẹn
+        assert_eq!(shrink_for_measure(&img, 2048), img);
+    }
+
+    #[test]
+    fn render_for_measure_keeps_size_and_is_finite() {
+        let img = ImageBuf::new(64, 32, vec![0.18; 64 * 32 * 3]).unwrap();
+        let recipe = Recipe::from_json("{}").unwrap();
+        let out = render_for_measure(&recipe, &img, 128, &LayerMasks::new()).unwrap();
+        assert_eq!((out.width, out.height), (64, 32));
+        assert!(out.data.iter().all(|v| v.is_finite()));
+    }
 }
 
 #[cfg(test)]

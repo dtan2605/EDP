@@ -51,8 +51,8 @@ pub fn lut_from_output(out: &ImageBuf, size: usize) -> Result<Lut3D, String> {
 /// Bake `look` (dùng `Recipe::look_only`) thành LUT `size`³. `lut` là LUT của Recipe (nếu `look.lut` có), như `Renderer::render_with`.
 /// Từ chối Recipe còn `detail` hoặc `layers`: chúng phụ thuộc lân cận hoặc vị trí, không đại diện được bằng LUT.
 pub async fn bake_lut(renderer: &mut Renderer, look: &Recipe, lut: Option<&Lut3D>, size: usize) -> Result<Lut3D, String> {
-    if look.detail != Detail::default() || !look.layers.is_empty() {
-        return Err("bake_lut: Recipe còn detail hoặc layers; dùng Recipe::look_only".to_string());
+    if look.detail != Detail::default() || look.has_paint() {
+        return Err("bake_lut: Recipe còn detail, layers hoặc effects; dùng Recipe::look_only".to_string());
     }
     let grid = identity_grid(size)?;
     let out = renderer.render_with(look, lut, &grid, RenderOpts { scale: 1.0, output: OutputSpace::Srgb }).await?;

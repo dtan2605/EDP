@@ -1,6 +1,6 @@
 {
   "id": "warm-film",
-  "version": 3,
+  "version": 4,
   "name": { "en": "Warm Film", "vi": "Phim ấm" },
   "base_recipe": {
     "version": 1,
@@ -35,6 +35,7 @@
   },
   "normalize": { "exposure": "auto", "exposure_offset": 0.0, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
   "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.26, "skin_ev_range": [0, 1.5], "background_ev": -0.2, "skin_wb": "skin_only" },
+  "target": {"l_median": [0.5118, 0.5487], "l_spread": [0.4888, 0.6619], "chroma_mean": [0.03, 0.05923], "warmth": [0.0166, 0.04481], "clip_hi_max": 0.0613, "noise": {"sigma_lo": 0.004113, "sigma_hi": 0.008402, "denoise_luma_max": 40, "denoise_chroma_max": 50, "sharpen_min": 25}},
   "rules": [
     { "id": "already-warm", "when": { "metric": "mean_hue_warmth", "op": ">", "value": 0.6 }, "then": { "scale": { "path": "color.grade.highlights.sat", "factor": 0.6 } } },
     { "id": "protect-skin", "when": { "metric": "skin_fraction", "op": ">", "value": 0.05 }, "then": { "clamp": { "path": "color.hsl.orange.sat", "min": -10, "max": 6 } } },

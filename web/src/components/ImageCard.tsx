@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock, ImageOff, Loader2, RotateCw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, ImageOff, Loader2, RotateCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { errorMessage } from '../api/errors'
@@ -7,8 +7,11 @@ import { useI18n } from '../i18n'
 
 const ICON = { queued: Clock, processing: Loader2, ready: CheckCircle2, failed: AlertTriangle } as const
 
-/** Một ảnh trong lưới: thumbnail (chỉ khi `ready`), tên, máy ảnh và kích thước, trạng thái bằng chữ và biểu tượng, chọn, thử lại khi lỗi. */
-export function ImageCard({ image, selected, onToggle, onRetry }: { image: ImageItem; selected: boolean; onToggle: () => void; onRetry: () => Promise<void> }) {
+/**
+ * Thẻ ảnh khu "New photos" (spec GĐ1d21 mục 2): thumbnail, tên, trạng thái bằng chữ; ảnh sẵn sàng có "Choose theme";
+ * ảnh lỗi có Retry và Delete (Delete mở hộp xác nhận ở Thư viện).
+ */
+export function ImageCard({ image, selected, onToggle, onRetry, onDelete }: { image: ImageItem; selected: boolean; onToggle: () => void; onRetry: () => Promise<void>; onDelete: () => void }) {
   const { t, tk, bytes } = useI18n()
   const [retrying, setRetrying] = useState(false)
   const Icon = ICON[image.status]
@@ -41,31 +44,38 @@ export function ImageCard({ image, selected, onToggle, onRetry }: { image: Image
           <Icon aria-hidden="true" size={14} className={image.status === 'processing' ? 'spin' : undefined} />
           {t(`status.${image.status}`)}
         </div>
-        {image.theme ? <div className="card-theme">{t('card.theme', { theme: image.theme.id })}</div> : null}
         {image.status === 'ready' ? (
-          <Link className="button card-open" to={image.revision >= 1 ? `/images/${encodeURIComponent(image.id)}/result` : `/images/${encodeURIComponent(image.id)}/theme`} aria-label={t('card.open', { name: image.filename })}>
-            {t('card.openLabel')}
-          </Link>
+          <div className="card-actions">
+            <Link className="button button-primary card-open" to={`/images/${encodeURIComponent(image.id)}/theme`}>
+              {t('card.chooseTheme')}
+            </Link>
+          </div>
         ) : null}
         {failure ? (
           <div className="card-error">
             <p>{failure}</p>
-            <button
-              type="button"
-              className="button"
-              disabled={retrying}
-              onClick={async () => {
-                setRetrying(true)
-                try {
-                  await onRetry()
-                } finally {
-                  setRetrying(false)
-                }
-              }}
-            >
-              <RotateCw aria-hidden="true" size={16} />
-              {t('card.retry')}
-            </button>
+            <div className="card-actions">
+              <button
+                type="button"
+                className="button"
+                disabled={retrying}
+                onClick={async () => {
+                  setRetrying(true)
+                  try {
+                    await onRetry()
+                  } finally {
+                    setRetrying(false)
+                  }
+                }}
+              >
+                <RotateCw aria-hidden="true" size={16} />
+                {t('card.retry')}
+              </button>
+              <button type="button" className="button button-danger" onClick={onDelete}>
+                <Trash2 aria-hidden="true" size={16} />
+                {t('card.delete')}
+              </button>
+            </div>
           </div>
         ) : null}
       </div>

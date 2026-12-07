@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, expectNoSeriousA11y, openAllPhotos, rawFiles, readyUser, test } from './helpers'
 
 /** Nhấn Tab cho đến khi phần tử đang focus có tên (aria-label hoặc chữ) đúng `name`; thất bại nếu quá `max` lần. */
 async function tabTo(page: Page, name: string, max = 40) {
@@ -31,6 +31,7 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
   const files = rawFiles().slice(0, 2)
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles(files)
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(files.length, { timeout: 300_000 })
 
   // thanh quy trình ở Thư viện: ②③④ chưa mở được
@@ -40,7 +41,7 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
   // mở ảnh đầu → bước ② (chưa có Recipe)
   const first = page.locator('.card').first()
   const firstName = (await first.locator('.card-name').textContent()) ?? ''
-  await first.getByRole('link', { name: /^Open / }).click()
+  await first.getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await expect(page.getByRole('heading', { name: 'Choose a theme' })).toBeVisible()
   await expect(page.getByRole('radio')).toHaveCount(5)
@@ -71,7 +72,8 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
   await expect(page.getByRole('toolbar', { name: 'Editor tools' })).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 60_000 })
   expect(await page.locator('canvas.editor-canvas').evaluate((c) => Math.max((c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height))).toBe(1800)
-  await expect(page.locator('.facts')).toContainText('Elegant')
+  // (GĐ1d11b) dòng chủ đề nằm ở thẻ Ask AI (thẻ mặc định), không còn `.facts`
+  await expect(page.getByRole('tabpanel', { name: 'Ask AI' })).toContainText('Elegant')
   await expect(page.getByRole('toolbar', { name: 'Editor tools' })).toContainText('revision 1')
   await expectNoSeriousA11y(page, 'Xem kết quả')
   await noHorizontalScroll(page, 'Xem kết quả')
@@ -106,8 +108,9 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
 
   // quay lại Thư viện: ảnh thứ hai chưa có chủ đề; chọn cả hai → Export (2) loại ảnh chưa có chủ đề kèm lý do
   await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Upload photos' }).click()
+  await openAllPhotos(page)
   await expect(page.locator('.card')).toHaveCount(2)
-  await expect(page.locator('.card', { hasText: 'Theme:' })).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Continue editing' }).locator('.card')).toHaveCount(1)
   await page.locator('.card-select input').nth(0).check()
   await page.locator('.card-select input').nth(1).check()
   await page.getByRole('link', { name: 'Export (2)' }).click()
@@ -124,7 +127,8 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
 
   // xuất cả hai: TIFF 16-bit, ProPhoto, kèm .cube → ZIP
   await page.getByRole('navigation', { name: 'Workflow' }).getByRole('link', { name: 'Upload photos' }).click()
-  await expect(page.locator('.card', { hasText: 'Theme:' })).toHaveCount(2)
+  await openAllPhotos(page)
+  await expect(page.getByRole('region', { name: 'Continue editing' }).locator('.card')).toHaveCount(2)
   await page.locator('.card-select input').nth(0).check()
   await page.locator('.card-select input').nth(1).check()
   await page.getByRole('link', { name: 'Export (2)' }).click()
@@ -156,7 +160,7 @@ test('quy trình trọn vẹn với RAW thật: Thư viện → chọn chủ đ�
 test('trang xuất và kết quả với ảnh chưa có Recipe hoặc không tồn tại; điều hướng bằng thanh quy trình', async ({ page }) => {
   await readyUser(page)
   await page.goto('/images/khong-co/result')
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible()
   await expect(page.getByText('This photo no longer exists.')).toBeVisible()
   await page.goto('/export')
   await expect(page.getByText('There is nothing to export. Open a photo and apply a theme first.')).toBeVisible()

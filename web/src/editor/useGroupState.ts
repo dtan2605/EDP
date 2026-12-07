@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
 
-export type GroupId = 'basic' | 'tone' | 'color' | 'hsl' | 'grade' | 'detail' | 'regionHsl'
+export type GroupId = 'basic' | 'tone' | 'color' | 'hsl' | 'grade' | 'effects' | 'detail' | 'regionHsl'
 
 const KEY = 'edp.editor.groups'
-/** Mở sẵn: Cơ bản, Tông, Màu; đóng sẵn: HSL, Color grading, Chi tiết (spec GĐ1d6c2a mục 4.1, GĐ1d6c2b mục 3.1). */
-export const DEFAULT_GROUPS: Record<GroupId, boolean> = { basic: true, tone: true, color: true, hsl: false, grade: false, detail: false, regionHsl: false }
+/** Mở sẵn: chỉ Cơ bản; các nhóm khác đóng sẵn (GĐ1d16 mục 3.2; trước đó Tông và Màu mở sẵn). Người dùng đổi thì được nhớ. */
+export const DEFAULT_GROUPS: Record<GroupId, boolean> = { basic: true, tone: false, color: false, hsl: false, grade: false, effects: false, detail: false, regionHsl: false }
 
 function read(): Record<GroupId, boolean> {
   try {

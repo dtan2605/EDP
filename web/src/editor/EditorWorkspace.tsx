@@ -1,16 +1,22 @@
-import { AlertCircle, Download, History as HistoryIcon, Loader2, Palette, Redo2, RotateCcw, Undo2, WifiOff } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { AlertCircle, Bookmark, Download, Eye, Loader2, Palette, Redo2, RotateCcw, Undo2, WifiOff } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { ImageItem } from '../api/images'
 import { apiErrorMessage } from '../api/errors'
 import { getHistory, restoreRevision, type HistoryItem, type RecipeEnvelope } from '../api/recipe'
 import { previewUrl } from '../api/previews'
-import { useI18n } from '../i18n'
+import { useI18n, type Key } from '../i18n'
 import { useToast } from '../state/Toast'
 import { BrushLayer } from './BrushLayer'
 import { ConflictDialog } from './ConflictDialog'
+import { SaveThemeDialog } from '../components/SaveThemeDialog'
+import { AiPanel } from './AiPanel'
 import { CommandBox } from './CommandBox'
 import { ControlsPanel } from './ControlsPanel'
+import { effectArea, effectNumber, effectsNeedPerson, readEffects } from './effectsEdit'
+import { applyEffectProposal } from './commands/effectApply'
+import { EffectPositionHandle } from './EffectHandle'
+import { EffectsPanel } from './EffectsPanel'
 import { MaskTools } from './MaskTools'
 import { RegionOverlay } from './RegionOverlay'
 import { RegionPanel } from './RegionPanel'
@@ -21,7 +27,7 @@ import { canRedo, canUndo, initialState, reducer } from './editorState'
 import type { EditorEngine } from './engine'
 import { HistoryPanel } from './HistoryPanel'
 import { setCurve, type Point } from './curve'
-import { type CmdScope, type Ctx } from './commands/interpret'
+import { type CmdScope, type Ctx, type EffectProposal } from './commands/interpret'
 import { clampControl, controlSpec, detailPart, getControl, getWb, resetControl, sameRecipe, setControl, setControls, setWb, type ControlId, type DetailPart, type Recipe, type Wb } from './recipeEdit'
 import {
   addArea,
@@ -39,6 +45,7 @@ import {
   isArea,
   MASK_SPECS,
   needsAiMasks,
+  objectMaskSemantics,
   NO_PERSON_LIMIT,
   personFraction,
   regionPlane,
@@ -55,11 +62,29 @@ import {
   type Stroke,
   type Target,
 } from './regions'
+import { AskBar } from './AskBar'
+import { InspectorTabs, readTab, writeTab, type TabId } from './InspectorTabs'
 import { useAutosave, type SaveApi } from './useAutosave'
 import { useBrushSettings } from './useBrushSettings'
 import type { MasksApi } from './useEditorSession'
 import { useRenderLoop } from './useRenderLoop'
+import { BatchBackLink } from '../library/BatchBackLink'
 import { chooseWb, displayWb, wbFromSlider, type WbEstimate } from './wb'
+import { healMethod } from '../api/heal'
+import { addHealOp, HEAL_MAX_OPS, healKey, healOps, removeHealOp, setHealMethod, toggleHealOp, type HealMethod } from './heal'
+import { HealOverlay, RetouchPanel } from './RetouchPanel'
+import { useHealedProxy, type ProxyLoader } from './useHealedProxy'
+import type { BrushSettings } from './useBrushSettings'
+import { CropChip, CropOverlay } from './crop/CropOverlay'
+import { RotatedLayer } from './crop/RotatedLayer'
+import { CropPanel } from './crop/CropPanel'
+import { isIdentity, readGeometry, rotatedDims, setGeometry, type AspectState, type Geometry } from './crop/geometry'
+
+/** Gọi máy chủ của công cụ Remove và nạp proxy đã xóa; thay được khi test (spec GĐ1d15 mục 5). */
+export interface HealApi {
+  method: (id: string, strokes: Stroke[]) => Promise<HealMethod>
+  proxy: ProxyLoader
+}
 
 interface Props {
   image: ImageItem
@@ -71,6 +96,8 @@ interface Props {
   masks: MasksApi
   /** Chỉ để test: thay cách lưu. */
   saveApi?: SaveApi
+  /** Chỉ để test: thay cách gọi máy chủ của công cụ Remove. */
+  healApi?: HealApi
 }
 
 /**
@@ -78,7 +105,7 @@ interface Props {
  * tự lưu, lịch sử và Restore, xung đột phiên bản; HSL và Chi tiết (GĐ1d6c2a); bộ chọn phạm vi Toàn ảnh, Da, Nền, Người với lớp phủ vùng (GĐ1d6c3a);
  * cọ, vùng tự vẽ, Feather, Expand, Invert (GĐ1d6c3b).
  */
-export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, masks, saveApi }: Props) {
+export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, masks, saveApi, healApi }: Props) {
   const { t, tk, date } = useI18n()
   const notify = useToast()
   const [state, dispatch] = useReducer(reducer, initial, (i: RecipeEnvelope) => initialState(i.recipe, i.revision))
@@ -87,7 +114,38 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
   const [beforeEver, setBeforeEver] = useState(false)
   const [heldKey, setHeldKey] = useState(false)
   const [wbNotice, setWbNotice] = useState(false)
-  const [showHistory, setShowHistory] = useState(false)
+  /** Công cụ Remove đang bật (spec GĐ1d15 mục 5): cọ tô lên ảnh; chỉ giao diện. */
+  const [healing, setHealing] = useState(false)
+  /** Lần gọi `heal/method` đang chờ (nét đã thả), và nét của thao tác đã thêm nhưng ảnh chưa nạp xong. */
+  const [healJobs, setHealJobs] = useState<Array<{ id: number; stroke: Stroke }>>([])
+  const [healAwait, setHealAwait] = useState<Stroke[]>([])
+  const healStroke = useRef<Stroke | null>(null)
+  const healSeq = useRef(0)
+  const latestRecipe = useRef(state.recipe)
+  latestRecipe.current = state.recipe
+  /** Id của thao tác xóa vừa thêm: nếu máy chủ báo thiếu mô hình khi nạp ảnh thì bỏ đúng thao tác đó. */
+  const lastHealId = useRef<string | null>(null)
+  // ảnh proxy theo Recipe ĐÃ LƯU (có thao tác xóa): tải lại khi khóa đổi (spec GĐ1d15 mục 5)
+  const healed = useHealedProxy({ imageId: image.id, engine, saved: state.saved, initial: initial.recipe, reloadMasks: masks.reload, load: healApi?.proxy })
+  const healBusy: 'removing' | 'updating' | null = healJobs.length + healAwait.length > 0 ? 'removing' : healed.pending ? 'updating' : null
+  /** Thẻ đang mở của bảng bên phải (spec GĐ1d11b mục 3.2); trạng thái ở đây để chuyển thẻ không làm mất chỉnh sửa. */
+  const [tab, setTabState] = useState<TabId>(readTab)
+  const setTab = (next: TabId) => {
+    setTabState(next)
+    writeTab(next)
+    if (next !== 'adjust') setHealing(false)
+    if (next === 'crop') setPainting(false)
+  }
+  /** Câu gửi từ ô Ask AI nổi dưới ảnh; `seq` tăng mỗi lần để AiPanel biết có câu mới. */
+  const [quick, setQuick] = useState<{ text: string; seq: number } | null>(null)
+  const askFromBar = (text: string) => {
+    setTab('ask')
+    setQuick((q) => ({ text, seq: (q?.seq ?? 0) + 1 }))
+  }
+  const [saveThemeOpen, setSaveThemeOpen] = useState(false)
+  /** Tỷ lệ đang chọn của thẻ Cắt ảnh (chỉ giao diện: khóa khi kéo khung; Recipe chỉ giữ khung đã đặt). */
+  const [aspect, setAspect] = useState<AspectState>({ id: 'original', swapped: false })
+  const [fxSel, setFxSel] = useState<string | null>(null)
   const [history, setHistory] = useState<HistoryItem[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [drawn, setDrawn] = useState<'half' | 'full' | null>(null)
@@ -102,6 +160,7 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
   /** Đang bật cọ (Paint); chỉ giao diện. Cài đặt cọ nhớ theo trình duyệt. */
   const [painting, setPainting] = useState(false)
   const [brush, setBrush] = useBrushSettings()
+  /** Thủ công (ô Command từ khóa) hoặc AI (khung AI); chỉ giao diện, không đổi Recipe (spec GĐ1d8a mục 5). */
   const areas = areasOf(state.recipe)
   // không có người, hoặc mặt nạ không tải được: ba nút vùng AI khóa và phạm vi về Toàn ảnh (vùng tự vẽ không phụ thuộc người nên không khóa)
   const noPerson = masks.data !== null && personFraction(masks.data) < NO_PERSON_LIMIT
@@ -116,6 +175,10 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
   const paintActive = painting && target !== null && !finding
 
   const fullLong = Math.max(image.width ?? 0, image.height ?? 0) || 1
+  // hình học (GĐ1d22): kích thước gốc của ảnh là hệ tham chiếu của khung; Editor không áp hình học khi render
+  const origW = image.width ?? 0
+  const origH = image.height ?? 0
+  const geo = readGeometry(state.recipe)
   useRenderLoop({
     engine,
     canvas,
@@ -124,6 +187,7 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
     keepDetail: state.gesture !== null ? dragPart : null,
     fullLongEdge: fullLong,
     maskEpoch: masks.epoch,
+    imageEpoch: healed.imageEpoch,
     onDrawn: (i) => {
       setDrawn(i.half ? 'half' : 'full')
       setRenderError(false)
@@ -212,20 +276,37 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
       userDispatch({ type: 'drag', recipe: setControls(state.gesture ?? state.recipe, updates) })
     } else userDispatch({ type: 'edit', recipe: setControls(state.recipe, updates) })
   }
+  // hiệu ứng (spec GĐ1d10a mục 5): mỗi thao tác là một hàm trên Recipe gốc (gồm cử chỉ đang kéo); kéo thanh là `drag`, đặt hay chọn mẫu là `set`
+  const onEffects = (f: (r: Recipe) => Recipe, mode: 'drag' | 'set') => {
+    if (mode === 'drag') {
+      setDragPart(null)
+      userDispatch({ type: 'drag', recipe: f(state.gesture ?? state.recipe) })
+    } else userDispatch({ type: 'edit', recipe: f(state.recipe) })
+  }
   const onCurve = (points: Point[] | null, mode: 'drag' | 'set') => {
     if (mode === 'drag') {
       setDragPart(null)
       userDispatch({ type: 'drag', recipe: setCurve(state.gesture ?? state.recipe, points) })
     } else userDispatch({ type: 'edit', recipe: setCurve(state.recipe, points) })
   }
+  // hình học (spec GĐ1d22 mục 4): kéo là `drag` (thả là `commit`), một lần đặt là `set` (một bước Undo); `null` là về toàn khung
+  const onGeo = (g: Geometry | null, mode: 'drag' | 'set') => {
+    if (mode === 'drag') {
+      setDragPart(null)
+      userDispatch({ type: 'drag', recipe: setGeometry(state.gesture ?? state.recipe, g) })
+    } else userDispatch({ type: 'edit', recipe: setGeometry(state.recipe, g) })
+  }
   // lệnh câu chữ (spec GĐ1d6c4): giá trị và khoảng của thanh cho bộ diễn giải; Apply ghi mọi dòng đã chọn trong MỘT thao tác `edit` (một bước Undo)
   const cmdCtx: Ctx = {
     value: (sc, key) => (sc === 'whole' ? (key === 'kelvin' ? displayWb(state.recipe, estimate).kelvin : getControl(state.recipe, key as ControlId)) : getRegionValue(state.recipe, sc, key as RegionKey)),
     spec: (sc, key) => (sc === 'whole' ? controlSpec(key as ControlId) : regionSpec(key as RegionKey)),
+    effects: readEffects(state.recipe).map((e) => ({ id: e.id as string, name: typeof e.name === 'string' ? e.name : undefined, type: e.type as string, area: effectArea(e), intensity: effectNumber(e, 'intensity') })),
   }
-  const onCommand = (items: Array<{ scope: CmdScope; key: string; to: number }>) => {
+  // Apply: mọi thay đổi (thanh vùng và hiệu ứng) trong MỘT thao tác `edit`, một bước Undo (GĐ1d6c4, GĐ1d10 Task 6)
+  const onCommand = (items: Array<{ scope: CmdScope; key: string; to: number }>, fx: EffectProposal[] = []) => {
     let r = state.recipe
     for (const it of items) r = it.scope === 'whole' ? apply(it.key as ControlId, it.to, r) : setRegionValue(r, it.scope, it.key as RegionKey, it.to)
+    for (const p of fx) r = applyEffectProposal(r, p)
     if (!sameRecipe(r, state.recipe)) userDispatch({ type: 'edit', recipe: r })
   }
   const onWbMode = (mode: Wb['mode']) => {
@@ -238,6 +319,7 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
   const onScope = (next: Scope) => {
     setScope(next)
     setPainting(false)
+    setHealing(false)
     if (next !== 'whole' && !isArea(next)) masks.load()
   }
   const onRegionDrag = (key: RegionKey, v: number) => {
@@ -279,6 +361,53 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
     userDispatch({ type: 'drag', recipe: addStroke(state.gesture ?? state.recipe, target, stroke) })
   }
 
+  // xóa vật thể (spec GĐ1d15 mục 5): nét thả chuột → máy chủ chọn phương pháp → thêm MỘT thao tác (một bước Undo); ảnh đổi do `useHealedProxy` sau khi tự lưu
+  const healBrush: BrushSettings = { ...brush, mode: 'add', smart: false }
+  const onHealStroke = (stroke: Stroke) => {
+    healStroke.current = stroke
+  }
+  const onHealCommit = () => {
+    const stroke = healStroke.current
+    healStroke.current = null
+    if (!stroke) return
+    if (healOps(latestRecipe.current).length >= HEAL_MAX_OPS) {
+      notify(t('editor.heal.full'), 'error')
+      return
+    }
+    const id = ++healSeq.current
+    setHealJobs((j) => [...j, { id, stroke }])
+    ;(healApi?.method ?? healMethod)(image.id, [stroke])
+      .then((method) => {
+        const next = addHealOp(latestRecipe.current, [stroke], method)
+        if (next === latestRecipe.current) return
+        const ops = healOps(next)
+        lastHealId.current = ops[ops.length - 1]?.id ?? null
+        setHealAwait((a) => [...a, stroke])
+        userDispatch({ type: 'edit', recipe: next })
+      })
+      .catch((e: unknown) => notify(apiErrorMessage(tk, e), 'error'))
+      .finally(() => setHealJobs((j) => j.filter((x) => x.id !== id)))
+  }
+  // nét đã áp mà ảnh chưa nạp xong: bỏ khi Recipe đã lưu khớp Recipe đang chỉnh và không còn đang nạp
+  useEffect(() => {
+    if (healAwait.length > 0 && !healed.pending && healKey(state.recipe) === healKey(state.saved)) setHealAwait([])
+  }, [healAwait.length, healed.pending, healed.imageEpoch, state.recipe, state.saved])
+  // lỗi nạp ảnh xóa: thiếu mô hình (503) thì bỏ thao tác vừa thêm, nếu không để lại thao tác hỏng; lỗi khác chỉ báo
+  const healErr = healed.error
+  useEffect(() => {
+    if (!healErr) return
+    if (healErr.code !== 'INPAINT_MODEL_UNAVAILABLE') {
+      notify(apiErrorMessage(tk, healErr), 'error')
+      return
+    }
+    notify(t('editor.heal.noModel'), 'error')
+    const id = lastHealId.current
+    lastHealId.current = null
+    if (id && healOps(latestRecipe.current).some((o) => o.id === id)) userDispatch({ type: 'edit', recipe: removeHealOp(latestRecipe.current, id) })
+    // chỉ chạy khi có lỗi mới (đối tượng lỗi đổi)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [healErr])
+
   // phím tắt khi đang vẽ: `[` và `]` đổi cỡ cọ, `X` đổi Add và Erase, `Esc` tắt Paint
   useEffect(() => {
     if (!paintActive) return
@@ -299,11 +428,19 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
 
   // Recipe có lớp cần mặt nạ AI mà chưa có (Undo, Redo hay khôi phục Lịch sử đưa về bản có lớp AI): tự tải, nếu không render báo LAYER_MASK_MISSING.
   // Recipe chỉ có vùng tự vẽ thì không cần mặt nạ AI.
-  const aiNeeded = needsAiMasks(state.recipe)
+  const aiNeeded = needsAiMasks(state.recipe) || effectsNeedPerson(state.recipe)
   const loadMasks = masks.load
   useEffect(() => {
     if (aiNeeded && masks.status === 'idle') loadMasks()
   }, [aiNeeded, masks.status, loadMasks])
+
+  // Lớp object thêm giữa phiên (áp lệnh "tạo mask …") phải được tải vào động cơ,
+  // nếu không lần render sau báo LAYER_MASK_MISSING và ảnh không vẽ được.
+  const objectKey = objectMaskSemantics(state.recipe).join('|')
+  const loadObjects = masks.loadObjects
+  useEffect(() => {
+    if (objectKey !== '') loadObjects?.(objectKey.split('|'))
+  }, [objectKey, loadObjects])
 
   // lớp phủ của đích đang chọn: lớp có chỉnh sửa mặt nạ thì lấy mặt nạ cuối do WASM dựng (đúng thứ engine dùng), không thì mặt phẳng AI thô; `invert` tính ở đây
   const overlay = useMemo(() => {
@@ -311,17 +448,21 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
     const layer = findRegionLayer(state.recipe, target)
     const inv = getInvert(state.recipe, target)
     const flip = (p: Float32Array) => (inv ? p.map((v) => 1 - v) : p)
-    if (layer && hasMaskEdits(layer)) {
+    // lớp object cũng có mặt nạ cuối do WASM dựng (nền SAM 3 + nét cọ); lớp vùng AI thường chỉ khi có chỉnh sửa.
+    // Đang kéo (gesture): dựng ở lưới thô như khung tạm, dùng chung đệm với render.
+    const maskType = layer && typeof layer.mask === 'object' && layer.mask !== null ? (layer.mask as { type?: unknown }).type : undefined
+    if (layer && (hasMaskEdits(layer) || (isArea(target) && maskType === 'object'))) {
+      const fast = state.gesture !== null
       try {
-        const grid = engine.maskGrid()
-        return { plane: flip(engine.layerMask(JSON.stringify(state.recipe), String(layer.id))), width: grid[0], height: grid[1] }
+        const grid = engine.maskGrid(fast)
+        return { plane: flip(engine.layerMask(JSON.stringify(state.recipe), String(layer.id), fast)), width: grid[0], height: grid[1] }
       } catch {
         return null
       }
     }
     if (isArea(target) || !masks.data) return null
     return { plane: flip(regionPlane(masks.data, target)), width: masks.data.width, height: masks.data.height }
-  }, [state.recipe, target, showRegion, showBefore, masks.data, engine])
+  }, [state.recipe, state.gesture, target, showRegion, showBefore, masks.data, masks.epoch, engine])
 
   const restore = async (revision: number) => {
     setBusy(true)
@@ -343,47 +484,194 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
   const nowSizes = engine.imageSizes()
   if (nowSizes.length >= 4 && nowSizes[0] > 0 && nowSizes[1] > 0) sizesRef.current = nowSizes
   const sizes = sizesRef.current
+  // sân khấu: thẻ Crop dùng kích thước sau xoay 90° (GĐ1d22c); các thẻ khác giữ nguyên hướng
+  const geometryApplied = state.gesture === null && !isIdentity(geo)
+  const stageRotation = tab === 'crop' || geometryApplied ? geo.rotate90 : 0
+  const [stageW, stageH] = rotatedDims(stageRotation % 4, sizes[0] ?? 0, sizes[1] ?? 0)
   const alt = t('editor.canvasLabel', { name: image.filename })
   const saveKey = `editor.save.${state.save}` as const
+  // tên phạm vi đang sửa, hiện trên ảnh ("Đang sửa: Da"; spec GĐ1d11b mục 3.3)
+  const areaIdx = target !== null && isArea(target) ? areas.findIndex((a) => areaScope(a.id) === target) : -1
+  const scopeName = target === null ? t('editor.scope.whole') : areaIdx >= 0 ? areas[areaIdx].name || t('editor.area.default', { n: areaIdx + 1 }) : t(`editor.scope.${target}` as Key)
+
+  // năm thẻ của bảng bên phải (spec GĐ1d11b mục 3.2): nội dung nằm sẵn trong từng thẻ, thẻ không chọn ẩn bằng `hidden`
+  const panels: Record<TabId, ReactNode> = {
+    ask: (
+      <>
+        {/* dòng chủ đề (vòng 2, mục 2): tên, liên kết đổi chủ đề, lưu thành chủ đề của tôi */}
+        <div className="theme-line">
+          <span className="theme-line-name">
+            <span className="field-label">{t('result.theme')}</span> <strong>{themeLabel}</strong>
+          </span>
+          <Link to={`/images/${encodeURIComponent(image.id)}/theme`} className="button">
+            <Palette aria-hidden="true" size={16} />
+            {t('result.change')}
+          </Link>
+          <BatchBackLink image={image} />
+          <button type="button" className="button" title={t('editor.saveThemeHint')} onClick={() => setSaveThemeOpen(true)}>
+            <Bookmark aria-hidden="true" size={16} />
+            {t('editor.saveTheme')}
+          </button>
+        </div>
+        <AiPanel
+          imageId={image.id}
+          recipe={state.recipe}
+          ctx={cmdCtx}
+          ai={masks.status}
+          noPerson={regionsLocked && masks.status !== 'failed'}
+          canAddLayer={canCreateLayer(state.recipe)}
+          hasLayer={(sc) => sc !== 'whole' && findRegionLayer(state.recipe, sc) !== null}
+          onNeedMasks={masks.load}
+          onApply={onCommand}
+          onApplyRecipe={(r) => {
+            if (!sameRecipe(r, state.recipe)) userDispatch({ type: 'edit', recipe: r })
+          }}
+          quick={quick}
+        />
+        <p className="hint">{t('editor.zoom.hint')}</p>
+        <p className="hint">
+          {t('result.note')} {state.save === 'saved' && history?.[0] ? t('editor.lastSaved', { date: date(history[0].created_at) }) : ''}
+        </p>
+        {/* ô lệnh từ khóa (dự phòng của AI, chạy không cần mạng): cuối thẻ Ask AI, thu gọn, mặc định đóng (GĐ1d16 mục 3.3) */}
+        <details className="quick-command">
+          <summary>{t('editor.quickCommand')}</summary>
+          <CommandBox
+            ctx={cmdCtx}
+            ai={masks.status}
+            noPerson={regionsLocked && masks.status !== 'failed'}
+            canAddLayer={canCreateLayer(state.recipe)}
+            hasLayer={(sc) => sc !== 'whole' && findRegionLayer(state.recipe, sc) !== null}
+            onNeedMasks={masks.load}
+            onApply={onCommand}
+          />
+        </details>
+      </>
+    ),
+    adjust: (
+      <>
+        <RetouchPanel
+          ops={healOps(state.recipe)}
+          active={healing}
+          onActive={setHealing}
+          brush={brush}
+          onBrush={setBrush}
+          busy={healBusy}
+          onToggle={(id) => userDispatch({ type: 'edit', recipe: toggleHealOp(state.recipe, id) })}
+          onMethod={(id, m) => userDispatch({ type: 'edit', recipe: setHealMethod(state.recipe, id, m) })}
+          onRemove={(id) => userDispatch({ type: 'edit', recipe: removeHealOp(state.recipe, id) })}
+        />
+        {target ? (
+          <p className="field-hint">{t('editor.adjust.regionHint')}</p>
+        ) : (
+          <ControlsPanel
+            recipe={state.recipe}
+            estimate={estimate}
+            wbNotice={wbNotice}
+            onDrag={onDrag}
+            onCommit={() => dispatch({ type: 'commit' })}
+            onSet={onSet}
+            onReset={onReset}
+            onWbMode={onWbMode}
+            onEditMany={onEditMany}
+            onCurve={onCurve}
+          />
+        )}
+      </>
+    ),
+    crop: (
+      <CropPanel recipe={state.recipe} width={origW} height={origH} aspect={aspect} onAspect={setAspect} onGeo={onGeo} onCommit={() => dispatch({ type: 'commit' })} />
+    ),
+    regions: (
+      <>
+        <ScopeBar scope={effScope} recipe={state.recipe} regionsLocked={regionsLocked} onChange={onScope} onAddArea={onAddArea} canAddArea={canCreateLayer(state.recipe)} />
+        {noPerson ? (
+          <p className="field-hint" role="status">
+            {t('editor.region.noPerson')}
+          </p>
+        ) : null}
+        {masks.status === 'failed' && !aiNeeded ? (
+          <p className="field-hint" role="status">
+            {t('editor.region.failed')}
+          </p>
+        ) : null}
+        {target ? (
+          <>
+            <button type="button" className="button region-show" aria-pressed={showRegion} onClick={() => setShowRegion((s) => !s)}>
+              {t('editor.region.show')}
+            </button>
+            <RegionPanel
+              recipe={state.recipe}
+              target={target}
+              finding={finding}
+              onDrag={onRegionDrag}
+              onCommit={() => dispatch({ type: 'commit' })}
+              onSet={onRegionSet}
+              onReset={onRegionReset}
+              onToggle={onRegionToggle}
+              onRemove={onRegionRemove}
+              areaName={isArea(target) ? (areas.find((a) => areaScope(a.id) === target)?.name ?? '') : undefined}
+              onRename={isArea(target) ? onRename : undefined}
+            />
+            {finding ? null : (
+              <MaskTools
+                recipe={state.recipe}
+                target={target}
+                settings={brush}
+                onSettings={setBrush}
+                painting={paintActive}
+                onPaint={setPainting}
+                onMaskDrag={onMaskDrag}
+                onMaskCommit={() => dispatch({ type: 'commit' })}
+                onMaskSet={onMaskSet}
+                onMaskReset={onMaskReset}
+                onInvert={onInvert}
+                onClear={onClear}
+              />
+            )}
+          </>
+        ) : (
+          <p className="field-hint">{t('editor.regions.hint')}</p>
+        )}
+      </>
+    ),
+    effects: <EffectsPanel recipe={state.recipe} personLocked={regionsLocked} selected={fxSel} onSelect={setFxSel} onEdit={onEffects} onCommit={() => dispatch({ type: 'commit' })} />,
+    history: <HistoryPanel items={history} currentRevision={state.baseRevision} busy={busy} onRestore={(r) => void restore(r)} />,
+  }
 
   return (
     <div className="editor">
       <div className="editor-toolbar" role="toolbar" aria-label={t('editor.toolbar')}>
-        <button type="button" className="button" onClick={() => userDispatch({ type: 'undo' })} disabled={!canUndo(state)} aria-keyshortcuts="Control+Z">
+        <span className="editor-name" title={image.filename}>
+          {image.filename}
+        </span>
+        <button type="button" className="button" aria-label={t('editor.undo')} title={t('editor.undo')} onClick={() => userDispatch({ type: 'undo' })} disabled={!canUndo(state)} aria-keyshortcuts="Control+Z">
           <Undo2 aria-hidden="true" size={16} />
-          {t('editor.undo')}
+          <span className="btn-label">{t('editor.undo')}</span>
         </button>
-        <button type="button" className="button" onClick={() => userDispatch({ type: 'redo' })} disabled={!canRedo(state)} aria-keyshortcuts="Control+Shift+Z">
+        <button type="button" className="button" aria-label={t('editor.redo')} title={t('editor.redo')} onClick={() => userDispatch({ type: 'redo' })} disabled={!canRedo(state)} aria-keyshortcuts="Control+Shift+Z">
           <Redo2 aria-hidden="true" size={16} />
-          {t('editor.redo')}
+          <span className="btn-label">{t('editor.redo')}</span>
         </button>
-        <button type="button" className="button" onClick={() => lastAuto && void restore(lastAuto.revision)} disabled={!canReset || busy}>
+        <button type="button" className="button" aria-pressed={showBefore} aria-label={t('editor.before')} title={t('editor.before')} onClick={() => setBefore((b) => !b)} aria-keyshortcuts="\">
+          <Eye aria-hidden="true" size={16} />
+          <span className="btn-label">{t('editor.before')}</span>
+        </button>
+        <button type="button" className="button" aria-label={t('editor.reset')} title={t('editor.reset')} onClick={() => lastAuto && void restore(lastAuto.revision)} disabled={!canReset || busy}>
           <RotateCcw aria-hidden="true" size={16} />
-          {t('editor.reset')}
-        </button>
-        <button type="button" className="button" aria-pressed={showBefore} onClick={() => setBefore((b) => !b)} aria-keyshortcuts="\">
-          {t('editor.before')}
-        </button>
-        <button type="button" className="button" aria-expanded={showHistory} onClick={() => setShowHistory((s) => !s)}>
-          <HistoryIcon aria-hidden="true" size={16} />
-          {t('editor.history')}
+          <span className="btn-label">{t('editor.reset')}</span>
         </button>
         <span className={`save-status save-${state.save}`} role="status" aria-live="polite">
           {state.save === 'saving' ? <Loader2 aria-hidden="true" size={14} className="spin" /> : state.save === 'offline' ? <WifiOff aria-hidden="true" size={14} /> : null}
           {t(saveKey)} · {t('editor.revision', { n: state.baseRevision })}
         </span>
         <span className="toolbar-spacer" />
-        <Link to={`/images/${encodeURIComponent(image.id)}/theme`} className="button">
-          <Palette aria-hidden="true" size={16} />
-          {t('result.change')}
-        </Link>
-        <Link to={`/export?image=${encodeURIComponent(image.id)}`} className="button button-primary">
+        <Link to={`/export?image=${encodeURIComponent(image.id)}`} className="button button-primary" aria-label={t('result.export')} title={t('result.export')}>
           <Download aria-hidden="true" size={16} />
-          {t('result.export')}
+          <span className="btn-label">{t('result.export')}</span>
         </Link>
       </div>
 
-      {masks.status === 'failed' && aiNeeded ? (
+      {masks.status === 'failed' && aiNeeded && !masks.objectsPending ? (
         <div className="banner banner-warn" role="status">
           <AlertCircle aria-hidden="true" size={16} />
           {t('editor.masksFailed')}
@@ -395,7 +683,7 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
           {t('editor.stalled')}
         </div>
       ) : null}
-      {renderError ? (
+      {renderError && !masks.objectsPending ? (
         <div className="banner banner-error" role="alert">
           <AlertCircle aria-hidden="true" size={16} />
           {t('editor.renderError')}
@@ -418,9 +706,10 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
 
       <div className="editor-body">
         <ZoomStage
-          imgW={sizes[0] ?? 0}
-          imgH={sizes[1] ?? 0}
-          drawing={paintActive}
+          imgW={stageW}
+          imgH={stageH}
+          drawing={paintActive || healing || tab === 'crop'}
+          resetKey={tab === 'crop'}
           extra={{ 'data-drawn': drawn ?? 'none', 'data-sizes': sizes.join('x') }}
           overlay={
             <>
@@ -431,86 +720,31 @@ export function EditorWorkspace({ image, initial, themeLabel, engine, estimate, 
                 </p>
               ) : null}
               {showBefore ? <p className="before-badge">{t('editor.beforeBadge')}</p> : null}
+              <p className="editing-chip">{t('editor.editing', { scope: scopeName })}</p>
+              {/* ô Ask AI nổi: mọi thẻ; ẩn khi đang vẽ cọ hoặc đang xem ảnh Trước (vòng 2 mục 1) */}
+              {tab === 'ask' || tab === 'crop' || paintActive || healing || showBefore ? null : <AskBar onSend={askFromBar} />}
+              {tab === 'crop' ? null : <CropChip g={geo} width={origW} height={origH} />}
             </>
           }
         >
-          <canvas ref={canvas} className="editor-canvas" role="img" aria-label={alt} />
+          <RotatedLayer active={geometryApplied} rotate90={geo.rotate90} angle={geo.angle} w={sizes[0] ?? 0} h={sizes[1] ?? 0} geometry={geometryApplied ? geo : undefined}>
+            <canvas ref={canvas} className="editor-canvas" role="img" aria-label={alt} />
           {beforeEver ? <img className={`editor-before${showBefore ? '' : ' is-hidden'}`} src={previewUrl(image.id, { base: true })} alt={showBefore ? t('result.beforeAlt', { name: image.filename }) : ''} aria-hidden={showBefore ? undefined : true} decoding="async" /> : null}
-          {target && overlay ? <RegionOverlay plane={overlay.plane} width={overlay.width} height={overlay.height} tint={isArea(target) ? 'area' : target} dim={state.gesture !== null} /> : null}
-          {paintActive ? <BrushLayer settings={brush} imgW={sizes[0] ?? 0} imgH={sizes[1] ?? 0} onStroke={onStroke} onCommit={() => dispatch({ type: 'commit' })} /> : null}
+          </RotatedLayer>
+          {target && overlay && tab !== 'crop' ? <RegionOverlay plane={overlay.plane} width={overlay.width} height={overlay.height} tint={isArea(target) ? 'area' : target} dim={state.gesture !== null} /> : null}
+          {paintActive ? <BrushLayer settings={brush} imgW={sizes[0] ?? 0} imgH={sizes[1] ?? 0} strokePreview={false} onStroke={onStroke} onCommit={() => dispatch({ type: 'commit' })} /> : null}
+          {healing && !paintActive ? <BrushLayer settings={healBrush} imgW={sizes[0] ?? 0} imgH={sizes[1] ?? 0} onStroke={onHealStroke} onCommit={onHealCommit} /> : null}
+          {healJobs.length + healAwait.length > 0 ? <HealOverlay strokes={[...healJobs.map((j) => j.stroke), ...healAwait]} imgW={sizes[0] ?? 0} imgH={sizes[1] ?? 0} /> : null}
+          {target || paintActive || healing || tab === 'crop' ? null : <EffectPositionHandle recipe={state.recipe} selected={fxSel} onEdit={onEffects} onCommit={() => dispatch({ type: 'commit' })} />}
+          {tab === 'crop' ? <CropOverlay g={geo} width={origW} height={origH} mode="edit" view="frame" aspect={aspect} onCrop={onGeo} onCommit={() => dispatch({ type: 'commit' })} /> : null}
         </ZoomStage>
 
         <aside className="editor-panel" aria-label={t('editor.panel')}>
-          <dl className="facts">
-            <dt>{t('result.theme')}</dt>
-            <dd>{themeLabel}</dd>
-          </dl>
-          <CommandBox
-            ctx={cmdCtx}
-            ai={masks.status}
-            noPerson={regionsLocked && masks.status !== 'failed'}
-            canAddLayer={canCreateLayer(state.recipe)}
-            hasLayer={(sc) => sc !== 'whole' && findRegionLayer(state.recipe, sc) !== null}
-            onNeedMasks={masks.load}
-            onApply={onCommand}
-          />
-          <ScopeBar scope={effScope} recipe={state.recipe} regionsLocked={regionsLocked} onChange={onScope} onAddArea={onAddArea} canAddArea={canCreateLayer(state.recipe)} />
-          {noPerson ? (
-            <p className="field-hint" role="status">
-              {t('editor.region.noPerson')}
-            </p>
-          ) : null}
-          {masks.status === 'failed' && !aiNeeded ? (
-            <p className="field-hint" role="status">
-              {t('editor.region.failed')}
-            </p>
-          ) : null}
-          {target ? (
-            <>
-              <button type="button" className="button region-show" aria-pressed={showRegion} onClick={() => setShowRegion((s) => !s)}>
-                {t('editor.region.show')}
-              </button>
-              <RegionPanel
-                recipe={state.recipe}
-                target={target}
-                finding={finding}
-                onDrag={onRegionDrag}
-                onCommit={() => dispatch({ type: 'commit' })}
-                onSet={onRegionSet}
-                onReset={onRegionReset}
-                onToggle={onRegionToggle}
-                onRemove={onRegionRemove}
-                areaName={isArea(target) ? (areas.find((a) => areaScope(a.id) === target)?.name ?? '') : undefined}
-                onRename={isArea(target) ? onRename : undefined}
-              />
-              {finding ? null : (
-                <MaskTools
-                  recipe={state.recipe}
-                  target={target}
-                  settings={brush}
-                  onSettings={setBrush}
-                  painting={paintActive}
-                  onPaint={setPainting}
-                  onMaskDrag={onMaskDrag}
-                  onMaskCommit={() => dispatch({ type: 'commit' })}
-                  onMaskSet={onMaskSet}
-                  onMaskReset={onMaskReset}
-                  onInvert={onInvert}
-                  onClear={onClear}
-                />
-              )}
-            </>
-          ) : (
-            <ControlsPanel recipe={state.recipe} estimate={estimate} wbNotice={wbNotice} onDrag={onDrag} onCommit={() => dispatch({ type: 'commit' })} onSet={onSet} onReset={onReset} onWbMode={onWbMode} onEditMany={onEditMany} onCurve={onCurve} />
-          )}
-          {showHistory ? <HistoryPanel items={history} currentRevision={state.baseRevision} busy={busy} onRestore={(r) => void restore(r)} /> : null}
-          <p className="hint">{t('editor.zoom.hint')}</p>
-          <p className="hint">
-            {t('result.note')} {state.save === 'saved' && history?.[0] ? t('editor.lastSaved', { date: date(history[0].created_at) }) : ''}
-          </p>
+          <InspectorTabs value={tab} onChange={setTab} panels={panels} />
         </aside>
       </div>
 
+      <SaveThemeDialog open={saveThemeOpen} recipe={state.recipe} onClose={() => setSaveThemeOpen(false)} />
       <ConflictDialog open={state.save === 'conflict' && state.conflict !== null} latestRevision={state.conflict?.revision ?? 0} onKeepMine={() => dispatch({ type: 'keepMine' })} onUseLatest={() => dispatch({ type: 'useLatest' })} />
     </div>
   )

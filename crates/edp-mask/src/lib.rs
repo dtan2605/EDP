@@ -207,13 +207,15 @@ pub fn estimate_from_logits(flat: &[f32]) -> SkinEstimate {
 }
 
 /// Mặt nạ mềm từ logit (GĐ2g, spec mục 3.1): softmax tất định theo từng ô (f64, trừ giá trị lớn nhất), `skin` = p(lớp 2) + p(lớp 3),
-/// `person` = 1 − p(lớp 0), kẹp [0, 1]. Mỗi mặt nạ `256 × 256`, hàng trước. Logit không hữu hạn hoặc độ dài sai là lỗi.
+/// `person` = 1 − p(lớp 0), `clothes` = p(lớp 4) (GĐ1d9a, quần áo), kẹp [0, 1].
+/// Mỗi mặt nạ `256 × 256`, hàng trước. Logit không hữu hạn hoặc độ dài sai là lỗi.
 pub fn soft_masks(logits: &[f32]) -> Result<SubjectMasks, MaskError> {
     if logits.len() != INPUT_SIZE * INPUT_SIZE * CLASSES {
         return Err(MaskError::Model(format!("{} logit, cần {}", logits.len(), INPUT_SIZE * INPUT_SIZE * CLASSES)));
     }
     let mut skin = Vec::with_capacity(INPUT_SIZE * INPUT_SIZE);
     let mut person = Vec::with_capacity(INPUT_SIZE * INPUT_SIZE);
+    let mut clothes = Vec::with_capacity(INPUT_SIZE * INPUT_SIZE);
     for cell in logits.chunks_exact(CLASSES) {
         if cell.iter().any(|v| !v.is_finite()) {
             return Err(MaskError::Model("logit không hữu hạn".into()));
@@ -227,7 +229,8 @@ pub fn soft_masks(logits: &[f32]) -> Result<SubjectMasks, MaskError> {
         }
         skin.push(((e[2] + e[3]) / s).clamp(0.0, 1.0) as f32);
         person.push((1.0 - e[0] / s).clamp(0.0, 1.0) as f32);
+        clothes.push((e[4] / s).clamp(0.0, 1.0) as f32);
     }
     let mk = |d: Vec<f32>| Mask::new(INPUT_SIZE as u32, INPUT_SIZE as u32, d).map_err(MaskError::Model);
-    Ok(SubjectMasks { skin: mk(skin)?, person: mk(person)? })
+    Ok(SubjectMasks { skin: mk(skin)?, person: mk(person)?, clothes: mk(clothes)? })
 }

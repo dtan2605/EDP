@@ -1,0 +1,383 @@
+{
+ "_note": "GĐ1d14 bộ giữ lại: viết TRƯỚC khi chỉnh prompt v6 lần 2 (sau khi đã thấy lỗi của d12/d14), cách nói khác các bộ kia; do trợ lý viết.",
+ "cases": [
+  {
+   "id": "h1",
+   "group": "dapple",
+   "command": "cho ít ánh nắng lốm đốm như dưới tán cây",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "dapple",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h2",
+   "group": "dapple",
+   "command": "make it look like sunlight is filtering through tree branches",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "dapple",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h3",
+   "group": "window",
+   "command": "thêm vệt nắng từ cửa sổ hắt lên người",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "window",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h4",
+   "group": "window",
+   "command": "window light falling on her face from the right",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "window",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h5",
+   "group": "shafts",
+   "command": "thêm những tia nắng rọi xuống từ trên cao",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h6",
+   "group": "shafts",
+   "command": "add sun beams streaming through the trees",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h7",
+   "group": "sunlight",
+   "command": "làm cho ảnh có nắng chiếu từ trên xuống",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "effect": {
+        "preset": "sunlight",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "goldenhour",
+        "action": "add"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h8",
+   "group": "sunlight",
+   "command": "make it sunnier",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "effect": {
+        "preset": "sunlight",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "goldenhour",
+        "action": "add"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h9",
+   "group": "backlight",
+   "command": "nắng chiếu từ sau lưng cô ấy, viền sáng tóc",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "effect": {
+        "preset": "backlight",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "rim",
+        "action": "add"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h10",
+   "group": "adjust",
+   "command": "make the window light weaker",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "window",
+      "action": "weaker"
+     }
+    }
+   ]
+  },
+  {
+   "id": "h11",
+   "group": "negative",
+   "command": "tăng độ tương phản",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "contrast",
+     "sign": 1
+    }
+   ],
+   "no_effects": true
+  },
+  {
+   "id": "h12",
+   "group": "remove",
+   "command": "xóa hiệu ứng nắng xuyên lá",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "dapple",
+      "action": "remove"
+     }
+    }
+   ]
+  }
+ ]
+}

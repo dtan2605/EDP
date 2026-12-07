@@ -103,7 +103,7 @@ mod tests {
     use edp_core::{Layer, LayerAdjust, LayerMask, MaskType};
 
     fn layer(id: &str, kind: MaskType, ev: f64, temp: f64) -> Layer {
-        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust { exposure: ev, temp, ..Default::default() } }
+        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, semantic: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust { exposure: ev, temp, ..Default::default() } }
     }
 
     fn masks_of(pairs: &[(&str, f32)]) -> LayerMasks {
@@ -143,6 +143,37 @@ mod tests {
         let ls = prepare_layers(&r, &masks).unwrap();
         let out = apply_layers(&ls, [0.4, 0.4, 0.4], 0.5, 0.5);
         assert!((out[0] - 0.4 * 2f64.powf(-1.0)).abs() < 1e-12, "{out:?}");
+    }
+
+    #[test]
+    fn clothes_layer_uses_the_clothes_key() {
+        // GĐ1d9a: lớp Clothes lấy mặt nạ ở khóa "clothes"; thiếu khóa thì lỗi LAYER_MASK_MISSING
+        let mut masks = masks_of(&[("clothes", 0.5)]);
+        let mut r = Recipe::default();
+        r.layers = vec![layer("c", MaskType::Clothes, 1.0, 0.0)];
+        let ls = prepare_layers(&r, &masks).unwrap();
+        let out = apply_layers(&ls, [0.1, 0.2, 0.3], 0.5, 0.5);
+        assert!((out[0] - 0.1 * 2f64.powf(0.5)).abs() < 1e-12, "{out:?}");
+        masks.remove("clothes");
+        assert!(prepare_layers(&r, &masks).unwrap_err().contains("LAYER_MASK_MISSING"));
+    }
+
+    #[test]
+    fn neutral_clothes_layer_renders_bit_identical() {
+        // GĐ1d9a C7: lớp `auto-clothes` (adjust mặc định) không đổi ảnh: render CPU giống từng bit có và không có lớp
+        use crate::reference::{render_with_masks, RenderOpts};
+        let img = edp_core::ImageBuf::new(4, 3, (0..36).map(|i| (i as f32) / 40.0).collect()).unwrap();
+        let skin = masks_of(&[("skin", 0.5)]);
+        let mut masks = skin.clone();
+        masks.insert("clothes".to_string(), Mask::new(2, 2, vec![0.25, 0.75, 1.0, 0.0]).unwrap());
+        let mut without = Recipe { version: 1, ..Default::default() };
+        without.layers = vec![layer("auto-skin", MaskType::Skin, 0.5, 0.0)];
+        let mut with = without.clone();
+        with.layers.push(Layer { id: "auto-clothes".into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind: MaskType::Clothes, reference: None, semantic: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust::default() });
+        let a = render_with_masks(&without, None, &img, RenderOpts::default(), &skin).unwrap();
+        let b = render_with_masks(&with, None, &img, RenderOpts::default(), &masks).unwrap();
+        assert_eq!(a.data.len(), b.data.len());
+        assert!(a.data.iter().zip(&b.data).all(|(x, y)| x.to_bits() == y.to_bits()), "khác từng bit");
     }
 
     #[test]

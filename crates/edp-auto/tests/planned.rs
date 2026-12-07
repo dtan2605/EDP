@@ -15,6 +15,7 @@ fn job(formats: &str, preview: Option<u32>, baseline: bool) -> Job {
         overwrite: false,
         use_skin: true,
         use_layers: true,
+        use_adapt: true,
         cube: None,
         highlight: HighlightMode::rebuild(7).unwrap(),
         tile: 2048,

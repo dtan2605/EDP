@@ -93,9 +93,44 @@
       "type": "array",
       "maxItems": 16,
       "items": { "$ref": "#/$defs/layer" }
+    },
+    "effects": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Hieu ung anh sang (GD1d10a), ap sau cac lop vung theo thu tu mang. Trong ma khong trung id.",
+      "items": { "$ref": "#/$defs/effect" }
+    },
+    "heal": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Xoa vat the va bu nen (GD1d15, FR-040): ap tren anh nguon truoc moi chinh sua, theo thu tu mang. Trong ma khong trung id; moi op 1 den 50 net (chi mode add).",
+      "items": { "$ref": "#/$defs/healOp" }
+    },
+    "geometry": {
+      "$ref": "#/$defs/geometry",
+      "description": "Cat va xoay (GD1d22, FR-044): ap sau render, truoc ma hoa. Vang thi la khong doi. Khung phai nam tron trong anh da xoay (kiem khi render, khong kiem trong schema)."
     }
   },
   "$defs": {
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rotate90": { "type": "integer", "enum": [0, 1, 2, 3], "default": 0, "description": "So buoc xoay 90 do theo chieu kim dong ho." },
+        "angle": { "type": "number", "minimum": -45, "maximum": 45, "default": 0, "description": "Chinh nghieng, do. Duong la theo chieu kim dong ho." },
+        "crop": {
+          "type": "object",
+          "required": ["cx", "cy", "w", "h"],
+          "additionalProperties": false,
+          "properties": {
+            "cx": { "type": "number", "description": "Tam khung, chuan hoa theo W' sau rotate90." },
+            "cy": { "type": "number", "description": "Tam khung, chuan hoa theo H' sau rotate90." },
+            "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
     "slider": { "type": "number", "minimum": -100, "maximum": 100, "default": 0 },
     "curve": {
       "type": "object",
@@ -190,8 +225,9 @@
           "required": ["type"],
           "additionalProperties": false,
           "properties": {
-            "type": { "enum": ["skin", "background", "subject", "brush"] },
+            "type": { "enum": ["skin", "background", "subject", "brush", "clothes", "object"] },
             "ref": { "type": "string", "description": "Khong dung tu GD1d6c3b (net co nam trong Recipe)." },
+            "semantic": { "type": "string", "minLength": 1, "description": "Khoa semantic cua object mask (CR-012). Chi dung khi type la object." },
             "feather": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
             "expand": { "type": "number", "minimum": -50, "maximum": 50, "default": 0 },
             "invert": { "type": "boolean", "default": false },
@@ -221,6 +257,105 @@
           }
         },
         "adjust": { "$ref": "#/$defs/layerAdjust" }
+      }
+    },
+    "healOp": {
+      "type": "object",
+      "required": ["id", "method", "strokes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Za-z0-9_-]+$", "description": "Duy nhat trong ma Recipe (kiem trong ma)." },
+        "enabled": { "type": "boolean", "default": true },
+        "method": { "enum": ["lama", "smooth"] },
+        "strokes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": ["mode", "radius", "pts"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": { "enum": ["add"] },
+              "radius": { "type": "integer", "minimum": 5, "maximum": 2500, "description": "Phan muoi nghin canh dai anh." },
+              "hardness": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+              "pts": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2000,
+                "items": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "description": "x0, y0, x1, y1, ... (phan muoi nghin moi chieu); do dai chan."
+              }
+            }
+          }
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": ["id", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Za-z0-9_-]+$", "description": "Duy nhat trong ma Recipe (kiem trong ma)." },
+        "name": { "type": "string" },
+        "enabled": { "type": "boolean", "default": true },
+        "type": { "enum": ["rim", "halo", "linear", "radial", "flare", "uniform", "grain", "glow", "soft", "halation", "blur", "rays", "chroma", "shafts", "dapple", "window"] },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 100, "default": 100 },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+        "blend": { "enum": ["add", "screen", "normal", "multiply", "relight"], "default": "add" },
+        "color": { "$ref": "#/$defs/effectColor" },
+        "shape": { "$ref": "#/$defs/effectShape" },
+        "mask": { "$ref": "#/$defs/effectMask" }
+      }
+    },
+    "effectColor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hue": { "type": "number", "minimum": 0, "maximum": 360, "default": 35 },
+        "sat": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+        "value": { "type": "number", "minimum": 0, "maximum": 100, "default": 100 }
+      }
+    },
+    "effectShape": {
+      "type": "object",
+      "description": "Mac dinh theo loai hieu ung (spec GD1d10a muc 3); truong khong thuoc loai bi bo qua.",
+      "additionalProperties": false,
+      "properties": {
+        "angle": { "type": "number", "minimum": 0, "maximum": 360 },
+        "width": { "type": "number", "minimum": 0, "maximum": 100 },
+        "spread": { "type": "number", "minimum": 0, "maximum": 100 },
+        "size": { "type": "number", "minimum": 0, "maximum": 100 },
+        "directional": { "type": "number", "minimum": 0, "maximum": 100 },
+        "reach": { "type": "number", "minimum": 0, "maximum": 100 },
+        "x": { "type": "number", "minimum": 0, "maximum": 100 },
+        "y": { "type": "number", "minimum": 0, "maximum": 100 },
+        "radius": { "type": "number", "minimum": 0, "maximum": 100 },
+        "softness": { "type": "number", "minimum": 0, "maximum": 100 },
+        "streak": { "type": "number", "minimum": 0, "maximum": 100 },
+        "ghosts": { "type": "number", "minimum": 0, "maximum": 100 },
+        "amount": { "type": "number", "minimum": 0, "maximum": 100 },
+        "threshold": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d10b: ngưỡng tách vùng sáng (glow, halation, rays)." },
+        "length": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d10b: độ dài tia (rays)." },
+        "follow": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d12: chỉ sáng nơi đã có sáng (rim, halo, linear, radial, flare, uniform)." },
+        "density": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d14: mật độ (shafts, dapple)." },
+        "seed": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d14: hạt giống, làm tròn khi dùng (shafts, dapple)." },
+        "height": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d14: chiều cao khung cửa sổ (window)." },
+        "columns": { "type": "number", "minimum": 1, "maximum": 8, "description": "GĐ1d14: số cột khung cửa sổ (window)." },
+        "rows": { "type": "number", "minimum": 1, "maximum": 8, "description": "GĐ1d14: số hàng khung cửa sổ (window)." },
+        "bars": { "type": "number", "minimum": 0, "maximum": 100, "description": "GĐ1d14: độ dày thanh chấn song (window)." },
+        "invert": { "type": "boolean" }
+      }
+    },
+    "effectMask": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["skin", "background", "subject", "brush", "clothes"] },
+        "invert": { "type": "boolean", "default": false },
+        "feather": { "type": "number", "minimum": 0, "maximum": 100, "default": 0 },
+        "expand": { "type": "number", "minimum": -50, "maximum": 50, "default": 0 }
       }
     }
   }

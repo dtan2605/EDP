@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, openAllPhotos, openTab, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c2a: nhóm HSL và Chi tiết của Editor (spec docs/superpowers/specs/2026-11-17-edp-gd1d6c2a-detail-hsl-design.md), trên RAW thật, máy chủ thật.
 
@@ -75,14 +75,16 @@ async function dragSlider(page: Page, label: string, to: number, opts: { frames:
 async function openEditor(page: Page) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles(rawFiles().slice(0, 1))
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
   await expect(page.getByRole('toolbar', { name: 'Editor tools' })).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 120_000 })
+  await openTab(page, 'Adjust') // (GĐ1d11b) các thanh HSL, Chi tiết, Color grading và Đường cong nằm ở thẻ Adjust
 }
 
 const imageId = (page: Page) => new URL(page.url()).pathname.split('/')[2]
@@ -94,8 +96,8 @@ test('HSL và Chi tiết thật: nhóm thu gọn nhớ lại, chọn dải, kéo
   const toolbar = page.getByRole('toolbar', { name: 'Editor tools' })
   const groupOpen = (g: string) => page.locator(`details[data-group="${g}"]`).evaluate((e) => (e as HTMLDetailsElement).open)
 
-  // nhóm: Basic, Tone, Color mở sẵn; HSL, Detail đóng sẵn; có chấm ở nhóm đã có giá trị (chủ đề đã đặt Tone, Color)
-  expect([await groupOpen('basic'), await groupOpen('tone'), await groupOpen('color'), await groupOpen('hsl'), await groupOpen('detail')]).toEqual([true, true, true, false, false])
+  // nhóm (GĐ1d16): chỉ Basic mở sẵn; Tone, Color, HSL, Detail đóng sẵn; có chấm ở nhóm đã có giá trị (chủ đề đã đặt Tone, Color)
+  expect([await groupOpen('basic'), await groupOpen('tone'), await groupOpen('color'), await groupOpen('hsl'), await groupOpen('detail')]).toEqual([true, false, false, false, false])
 
   // mở bằng bàn phím (Enter trên tiêu đề) và bằng chuột; nhớ lại sau khi tải lại trang
   const hslSummary = page.locator('details[data-group="hsl"] > summary')

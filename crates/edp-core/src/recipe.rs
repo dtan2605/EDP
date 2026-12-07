@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::layers::{clamp_layers, validate_layers, Layer};
+use crate::effects::{clamp_effects, validate_effects, Effect};
+use crate::geometry::{clamp_geometry, Geometry};
+use crate::heal::{clamp_heal, heal_points, validate_heal, HealOp};
+use crate::layers::{clamp_layers, validate_layers, Layer, MAX_POINTS_PER_RECIPE};
 
 /// Recipe, trùng tên trường trong docs/specs/recipe.schema.json (GĐ2g: có `layers`, xem `layers.rs`).
 /// Trường lạ trong JSON bị bỏ qua khi đọc (serde mặc định).
@@ -24,6 +27,15 @@ pub struct Recipe {
     /// Lớp vùng (GĐ2g, `layers.rs`): áp theo thứ tự mảng, trộn bằng `opacity × mặt nạ`. Rỗng thì không có trong JSON.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<Layer>,
+    /// Hiệu ứng ánh sáng (GĐ1d10a, `effects.rs`): áp sau các lớp vùng, theo thứ tự mảng. Rỗng thì không có trong JSON.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
+    /// Xóa vật thể và bù nền (GĐ1d15, `heal.rs`): áp trên ảnh nguồn trước mọi chỉnh sửa. Rỗng thì không có trong JSON.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heal: Vec<HealOp>,
+    /// Cắt và xoay (GĐ1d22, `geometry.rs`): áp sau render, trước mã hóa. Vắng mặt thì không có trong JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<Geometry>,
 }
 
 /// Tham chiếu chủ đề đã dùng: `id` và `version` của Theme (docs/specs/recipe.schema.json, mục `theme`).
@@ -272,7 +284,7 @@ fn in_range(v: f64, lo: f64, hi: f64) -> bool {
 }
 
 /// Kẹp một số vào [lo, hi]; NaN được thay bằng `def`. Ghi vào `out` nếu giá trị đổi (NaN luôn tính là đổi).
-fn clamp_field(path: &str, v: &mut f64, lo: f64, hi: f64, def: f64, out: &mut Vec<ClampedField>) {
+pub(crate) fn clamp_field(path: &str, v: &mut f64, lo: f64, hi: f64, def: f64, out: &mut Vec<ClampedField>) {
     let before = *v;
     let after = if before.is_nan() { def } else { before.clamp(lo, hi) };
     if before.is_nan() || after != before {
@@ -331,7 +343,27 @@ impl Recipe {
             clamp_field("lut.intensity", &mut l.intensity, 0.0, 100.0, 100.0, &mut o);
         }
         clamp_layers(&mut self.layers, &mut o);
+        clamp_effects(&mut self.effects, &mut o);
+        clamp_heal(&mut self.heal, &mut o);
+        if let Some(g) = &mut self.geometry {
+            clamp_geometry(g, &mut o);
+        }
         o
+    }
+
+    /// Cần mô hình mặt nạ AI: lớp AI đang bật, hoặc hiệu ứng đang hoạt động cần mặt nạ Người/AI (GĐ1d10a mục 4).
+    pub fn needs_ai_masks(&self) -> bool {
+        crate::layers::needs_ai_masks(&self.layers) || self.effects.iter().any(|e| e.is_active() && e.needs_person())
+    }
+
+    /// Có lớp hoặc hiệu ứng để vẽ (GĐ1d10a Task 2, tên theo plan).
+    pub fn has_paint(&self) -> bool {
+        !self.layers.is_empty() || self.effects.iter().any(|e| e.is_active())
+    }
+
+    /// Có thao tác xóa vật thể đang bật và có nét (GĐ1d15).
+    pub fn has_heal(&self) -> bool {
+        self.heal.iter().any(|h| h.is_active())
     }
 
     pub fn from_json(s: &str) -> Result<Self, String> {
@@ -449,6 +481,17 @@ impl Recipe {
             }
         }
         validate_layers(&self.layers)?;
+        validate_effects(&self.effects)?;
+        validate_heal(&self.heal)?;
+        if let Some(g) = &self.geometry {
+            g.validate()?;
+        }
+        // Giới hạn điểm chung cho cả lớp vùng và xóa vật thể (layers.rs, MAX_POINTS_PER_RECIPE).
+        let layer_points: usize = self.layers.iter().flat_map(|l| l.mask.strokes.iter()).map(|s| s.pts.len() / 2).sum();
+        let points = layer_points + heal_points(&self.heal);
+        if points > MAX_POINTS_PER_RECIPE {
+            return Err(format!("các nét cọ có {points} điểm, tối đa {MAX_POINTS_PER_RECIPE} cho cả Recipe"));
+        }
         Ok(())
     }
 }
@@ -733,5 +776,30 @@ mod tests {
         assert_eq!(l.detail, Detail::default());
         assert!(l.theme.is_none() && l.layers.is_empty());
         assert!(l.validate().is_ok());
+    }
+
+    #[test]
+    fn geometry_absent_keeps_json_unchanged_and_present_roundtrips() {
+        let r = Recipe::from_json(FULL).unwrap();
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(!json.contains("geometry"));
+        let g = Recipe::from_json(r#"{"geometry":{"rotate90":1,"angle":3,"crop":{"cx":0.5,"cy":0.5,"w":0.8,"h":0.8}}}"#).unwrap();
+        assert_eq!(g.geometry.as_ref().unwrap().rotate90, 1);
+        let back = Recipe::from_json(&serde_json::to_string(&g).unwrap()).unwrap();
+        assert_eq!(g, back);
+        // Khóa lạ trong geometry bị từ chối (deny_unknown_fields).
+        assert!(Recipe::from_json(r#"{"geometry":{"flip":true}}"#).is_err());
+    }
+
+    #[test]
+    fn geometry_is_clamped_and_validated() {
+        let mut r = Recipe::from_json("{}").unwrap();
+        r.geometry = Some(Geometry { rotate90: 0, angle: 60.0, crop: Some(crate::geometry::Crop { cx: 0.5, cy: 0.5, w: 2.0, h: 0.5 }) });
+        let changed = r.clamp_to_ranges();
+        let paths: Vec<&str> = changed.iter().map(|c| c.path.as_str()).collect();
+        assert_eq!(paths, vec!["geometry.angle", "geometry.crop.w"]);
+        assert!(r.validate().is_ok());
+        r.geometry.as_mut().unwrap().rotate90 = 4;
+        assert!(r.validate().is_err());
     }
 }

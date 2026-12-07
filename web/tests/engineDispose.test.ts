@@ -46,7 +46,7 @@ describe('wrapEditor', () => {
     const { ed } = fake()
     const e = wrapEditor(ed)
     e.setImage(8, 6, new Float32Array(3))
-    e.setMasks(2, 2, new Float32Array(4), new Float32Array(4))
+    e.setMasks(2, 2, new Float32Array(4), new Float32Array(4), new Float32Array(4))
     e.setSourceSize(5000, 3333)
     expect(ed.set_image).toHaveBeenCalledWith(8, 6, expect.any(Float32Array))
     expect(ed.set_source_size).toHaveBeenCalledWith(5000, 3333)

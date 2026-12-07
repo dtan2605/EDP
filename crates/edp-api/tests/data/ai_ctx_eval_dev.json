@@ -1,0 +1,453 @@
+{
+ "_note": "Bộ đo NGỮ CẢNH GĐ1d11a (2026-11-25). Mỗi ca có báo cáo ảnh (PhotoReport v1 của spec), thanh hiện tại và câu lệnh mức mục tiêu hoặc vấn đề: mô hình phải dựa vào báo cáo ảnh để chọn hành động, không tra từ khóa. `expect`: danh sách ràng buộc phải thỏa; mỗi phần tử là một ràng buộc (sửa {scope,param,sign} hoặc hiệu ứng {effect:{preset,action}}) hoặc {any:[...]} (thỏa một trong). `forbid`: sửa không được xuất hiện. `neutral`: không được có sửa hay hiệu ứng nào. `max_items`: tổng số sửa + hiệu ứng tối đa. Tệp *_blind: người viết mã KHÔNG được đọc.",
+ "cases": [
+  {
+   "id": "d01",
+   "split": "dev",
+   "group": "goal",
+   "command": "fix this photo",
+   "report": {
+    "brightness": "dark",
+    "exposure_stops": -1.8,
+    "contrast": "low",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 6,
+    "saturation": "muted",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "exposure",
+     "sign": 1
+    }
+   ]
+  },
+  {
+   "id": "d02",
+   "split": "dev",
+   "group": "problem",
+   "command": "it's too dark",
+   "report": {
+    "brightness": "dark",
+    "exposure_stops": -1.8,
+    "contrast": "low",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 6,
+    "saturation": "muted",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "exposure",
+     "sign": 1
+    }
+   ]
+  },
+  {
+   "id": "d03",
+   "split": "dev",
+   "group": "problem",
+   "command": "tone down the harsh light",
+   "report": {
+    "brightness": "bright",
+    "exposure_stops": 1.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 6,
+    "shadows_clipped_pct": 0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "scope": "whole",
+       "param": "highlights",
+       "sign": -1
+      },
+      {
+       "scope": "whole",
+       "param": "exposure",
+       "sign": -1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d04",
+   "split": "dev",
+   "group": "problem",
+   "command": "the colors look off",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 0,
+    "saturation": "normal",
+    "cast": "warm",
+    "cast_strength": "strong",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "temp",
+     "sign": -1
+    }
+   ],
+   "forbid": [
+    {
+     "scope": "whole",
+     "param": "temp",
+     "sign": 1
+    }
+   ]
+  },
+  {
+   "id": "d05",
+   "split": "dev",
+   "group": "goal",
+   "command": "make it pop",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "low",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 0,
+    "saturation": "muted",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "contrast",
+     "sign": 1
+    },
+    {
+     "any": [
+      {
+       "scope": "whole",
+       "param": "saturation",
+       "sign": 1
+      },
+      {
+       "scope": "whole",
+       "param": "vibrance",
+       "sign": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d06",
+   "split": "dev",
+   "group": "region",
+   "command": "light up her face",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": -0.2,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 2,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14,
+     "skin_vs_frame_stops": -1.2,
+     "background_vs_frame_stops": 0.3
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "skin",
+     "param": "exposure",
+     "sign": 1
+    }
+   ]
+  },
+  {
+   "id": "d07",
+   "split": "dev",
+   "group": "region",
+   "command": "the background is distracting",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 3,
+    "shadows_clipped_pct": 0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14,
+     "skin_vs_frame_stops": 0.0,
+     "background_vs_frame_stops": 1.5
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "scope": "background",
+       "param": "exposure",
+       "sign": -1
+      },
+      {
+       "effect": {
+        "preset": "bgblur",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "vignette",
+        "action": "add"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d08",
+   "split": "dev",
+   "group": "minimal",
+   "command": "improve it",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0.0,
+    "shadows_clipped_pct": 0.0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "max_items": 3
+  },
+  {
+   "id": "d09",
+   "split": "dev",
+   "group": "mood",
+   "command": "make it feel like a warm summer evening",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0.0,
+    "shadows_clipped_pct": 0.0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "scope": "whole",
+       "param": "temp",
+       "sign": 1
+      },
+      {
+       "effect": {
+        "preset": "goldenhour",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "sunlight",
+        "action": "add"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d10",
+   "split": "dev",
+   "group": "problem",
+   "command": "the colors are too much",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.1,
+    "contrast": "normal",
+    "highlights_clipped_pct": 1,
+    "shadows_clipped_pct": 0,
+    "saturation": "vivid",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "scope": "whole",
+       "param": "saturation",
+       "sign": -1
+      },
+      {
+       "scope": "whole",
+       "param": "vibrance",
+       "sign": -1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d11",
+   "split": "dev",
+   "group": "vi",
+   "command": "ảnh tối quá, sửa giúp tôi",
+   "report": {
+    "brightness": "dark",
+    "exposure_stops": -1.8,
+    "contrast": "low",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 6,
+    "saturation": "muted",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "whole",
+     "param": "exposure",
+     "sign": 1
+    }
+   ]
+  },
+  {
+   "id": "d12",
+   "split": "dev",
+   "group": "vi_noaccent",
+   "command": "anh bi chay sang, cuu giup",
+   "report": {
+    "brightness": "bright",
+    "exposure_stops": 1.4,
+    "contrast": "normal",
+    "highlights_clipped_pct": 8,
+    "shadows_clipped_pct": 0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "scope": "whole",
+       "param": "highlights",
+       "sign": -1
+      },
+      {
+       "scope": "whole",
+       "param": "exposure",
+       "sign": -1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d13",
+   "split": "dev",
+   "group": "mood",
+   "command": "make it moody and cinematic",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0.0,
+    "shadows_clipped_pct": 0.0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "expect": [
+    {
+     "any": [
+      {
+       "effect": {
+        "preset": "moody",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "vignette",
+        "action": "add"
+       }
+      },
+      {
+       "effect": {
+        "preset": "fade",
+        "action": "add"
+       }
+      },
+      {
+       "scope": "whole",
+       "param": "contrast",
+       "sign": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d14",
+   "split": "dev",
+   "group": "neutral",
+   "command": "what time was this taken?",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0.0,
+    "shadows_clipped_pct": 0.0,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": null
+   },
+   "current": {},
+   "neutral": true
+  }
+ ]
+}

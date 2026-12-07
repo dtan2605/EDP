@@ -18,6 +18,8 @@ interface Props {
    * Đang vẽ cọ (spec GĐ1d6c3b mục 6): kéo chuột trái không dịch ảnh (để vẽ); dịch ảnh bằng giữ Space rồi kéo, nút chuột giữa hoặc nút chuột phải (GĐ1d6c3b2); nhấp đúp không đổi mức phóng thu.
    */
   drawing?: boolean
+  /** Đổi giá trị thì đặt lại về Vừa khung (GĐ1d22c: vào và ra thẻ Crop); không gắn lại khung. */
+  resetKey?: unknown
 }
 
 /** Theo dõi phím Space (giữ để dịch ảnh khi đang vẽ); `active` tắt thì không bắt phím. Trả ref để đọc trong trình xử lý sự kiện. */
@@ -79,7 +81,7 @@ function useStageSize(ref: React.RefObject<HTMLDivElement | null>): Size {
  * không phóng trang**; kéo chuột (trái, hoặc **phải ở mọi chế độ**, GĐ1d6c3b2) để di chuyển khi đã phóng; nhấp đúp chuyển giữa Vừa khung và 100%; nút −, +, Fit, 100% và phím `+`, `-`, `0`, `1`.
  * Phóng thu bằng `transform` của CSS (không render lại): bản vẽ ở 1800 px nên 100% vẫn nét; phóng hơn chỉ là phóng to bản proxy.
  */
-export function ZoomStage({ imgW, imgH, extra, overlay, children, drawing = false }: Props) {
+export function ZoomStage({ imgW, imgH, extra, overlay, children, drawing = false, resetKey }: Props) {
   const { t } = useI18n()
   const stageRef = useRef<HTMLDivElement | null>(null)
   const stage = useStageSize(stageRef)
@@ -87,6 +89,11 @@ export function ZoomStage({ imgW, imgH, extra, overlay, children, drawing = fals
   const [user, setUser] = useState<UserView | null>(null)
   const [panning, setPanning] = useState(false)
   const view = resolveView(user, stage, img)
+
+  // đổi `resetKey` (vào hoặc ra thẻ Crop): về Vừa khung
+  useEffect(() => {
+    setUser(null)
+  }, [resetKey])
 
   // giá trị mới nhất cho các trình nghe sự kiện gắn ngoài React
   const latest = useRef({ view, stage, img })

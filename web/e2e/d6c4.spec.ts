@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, expectNoSeriousA11y, openAllPhotos, openQuickCommand, openTab, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c4: lệnh câu chữ trên RAW thật, máy chủ thật
 // (spec docs/superpowers/specs/2026-11-20-edp-gd1d6c4-text-commands-design.md). RAW thứ nhất (có người).
@@ -100,8 +100,9 @@ async function dragSlider(page: Page, label: string, to: number, frames: number)
 async function openEditor(page: Page, index: number) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles([rawFiles()[index]])
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
@@ -157,6 +158,7 @@ async function noHorizontalScroll(page: Page, where: string) {
 
 const commandBox = (page: Page) => page.getByLabel('Command', { exact: true })
 const ask = async (page: Page, text: string) => {
+  await openQuickCommand(page) // (GĐ1d11b) ô Command nằm trong Quick command của thẻ Adjust
   await commandBox(page).fill(text)
   await page.getByRole('button', { name: 'Interpret' }).click()
 }
@@ -194,6 +196,7 @@ test('Lệnh câu chữ thật (ảnh có người): "da đỏ quá" đề xuấ
   console.log(`d6c4 skin adjust hsl ${JSON.stringify({ red: skin.adjust.hsl.red, orange: skin.adjust.hsl.orange })}`)
   expect(skin.adjust.hsl.red.sat).toBe(-25)
   expect(skin.adjust.hsl.orange.sat).toBe(-25)
+  await openTab(page, 'Regions') // (GĐ1d11b) bộ chọn phạm vi ở thẻ Regions
   await scopeRadio(page, /^Skin/).check()
   await expect(page.locator('.region-overlay[data-region="skin"]')).toBeVisible({ timeout: 120_000 })
   const local = await compareByMask(page, 'A', 'B')

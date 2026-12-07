@@ -18,6 +18,17 @@ pub const STROKE_PT_MAX: u32 = 10000;
 /// Các mặt nạ truyền cho engine lúc render, theo khóa (`Layer::mask_key`). BTreeMap để thứ tự tất định.
 pub type LayerMasks = BTreeMap<String, Mask>;
 
+/// Đặt bốn mặt nạ AI built-in vào `m` (`background` = 1 − `person`), **giữ nguyên các khóa khác**.
+///
+/// Dùng khi tải lại mặt nạ sau khi ảnh đổi (xóa vật thể): object mask của SAM 3 (CR-012,
+/// khóa `object:<cụm>`) phải còn, nếu không lớp object báo `LAYER_MASK_MISSING`.
+pub fn set_builtin_masks(m: &mut LayerMasks, skin: Mask, person: Mask, clothes: Mask) {
+    m.insert("background".to_string(), person.inverted());
+    m.insert("skin".to_string(), skin);
+    m.insert("person".to_string(), person);
+    m.insert("clothes".to_string(), clothes);
+}
+
 /// Mặt nạ một kênh, giá trị [0, 1], hàng trước. Phủ toàn ảnh bất kể độ phân giải: tọa độ chuẩn hóa (u, v) trong [0, 1].
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mask {
@@ -76,6 +87,8 @@ impl Mask {
 pub struct SubjectMasks {
     pub skin: Mask,
     pub person: Mask,
+    /// Quần áo (GĐ1d9a): p(lớp 4) của model, không gồm tóc và lớp khác.
+    pub clothes: Mask,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -85,6 +98,8 @@ pub enum MaskType {
     Background,
     Subject,
     Brush,
+    Clothes,
+    Object,
 }
 
 fn default_true() -> bool {
@@ -132,6 +147,9 @@ pub struct LayerMask {
     pub kind: MaskType,
     #[serde(rename = "ref", default, skip_serializing_if = "Option::is_none")]
     pub reference: Option<String>,
+    /// Khóa semantic ổn định của object mask (CR-012); chỉ dùng khi `type` là `object`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub semantic: Option<String>,
     /// 0…100.
     #[serde(default)]
     pub feather: f64,
@@ -186,6 +204,46 @@ fn in_range(v: f64, lo: f64, hi: f64) -> bool {
     !v.is_nan() && v >= lo && v <= hi
 }
 
+/// Kiểm một nét (dùng chung cho lớp vùng và xóa vật thể, `heal.rs`). `q` là đường dẫn để báo lỗi.
+pub(crate) fn validate_stroke(q: &str, st: &Stroke) -> Result<(), String> {
+    if !(STROKE_RADIUS_MIN..=STROKE_RADIUS_MAX).contains(&st.radius) {
+        return Err(format!("{q}.radius {} ngoài [{STROKE_RADIUS_MIN}, {STROKE_RADIUS_MAX}]", st.radius));
+    }
+    if !in_range(st.hardness, 0.0, 100.0) {
+        return Err(format!("{q}.hardness {} ngoài [0, 100]", st.hardness));
+    }
+    if !in_range(st.snap, 0.0, 100.0) {
+        return Err(format!("{q}.snap {} ngoài [0, 100]", st.snap));
+    }
+    if st.pts.len() < 2 || st.pts.len() % 2 != 0 {
+        return Err(format!("{q}.pts phải có số phần tử chẵn và tối thiểu 2 (có {})", st.pts.len()));
+    }
+    if st.pts.len() > 2 * MAX_POINTS_PER_STROKE {
+        return Err(format!("{q}.pts có {} điểm, tối đa {MAX_POINTS_PER_STROKE}", st.pts.len() / 2));
+    }
+    if let Some(v) = st.pts.iter().find(|v| **v > STROKE_PT_MAX) {
+        return Err(format!("{q}.pts có giá trị {v} ngoài [0, {STROKE_PT_MAX}]"));
+    }
+    Ok(())
+}
+
+/// Kẹp một nét về khoảng của `validate_stroke`.
+pub(crate) fn clamp_stroke(q: &str, st: &mut Stroke, o: &mut Vec<ClampedField>) {
+    let r = st.radius.clamp(STROKE_RADIUS_MIN, STROKE_RADIUS_MAX);
+    if r != st.radius {
+        o.push(ClampedField { path: format!("{q}.radius"), before: st.radius as f64, after: r as f64 });
+        st.radius = r;
+    }
+    clamp_field(&format!("{q}.hardness"), &mut st.hardness, 0.0, 100.0, 50.0, o);
+    clamp_field(&format!("{q}.snap"), &mut st.snap, 0.0, 100.0, 0.0, o);
+    for (j, v) in st.pts.iter_mut().enumerate() {
+        if *v > STROKE_PT_MAX {
+            o.push(ClampedField { path: format!("{q}.pts[{j}]"), before: *v as f64, after: STROKE_PT_MAX as f64 });
+            *v = STROKE_PT_MAX;
+        }
+    }
+}
+
 fn clamp_field(path: &str, v: &mut f64, lo: f64, hi: f64, def: f64, out: &mut Vec<ClampedField>) {
     let before = *v;
     let after = if before.is_nan() { def } else { before.clamp(lo, hi) };
@@ -203,7 +261,18 @@ impl Layer {
 
     /// Lớp cần mặt nạ AI (da, nền, người) làm mặt nạ gốc.
     pub fn needs_ai_mask(&self) -> bool {
-        matches!(self.mask.kind, MaskType::Skin | MaskType::Background | MaskType::Subject)
+        matches!(self.mask.kind, MaskType::Skin | MaskType::Background | MaskType::Subject | MaskType::Clothes | MaskType::Object)
+    }
+
+    /// Bản sao cho **khung tạm khi kéo** (2026-12-07): nét thông minh vẽ như cọ thường (`snap` = 0), đúng như `BrushLayer` chỉ gắn `snap` lúc thả chuột.
+    /// Nhờ vậy khung tạm dựng được ở lưới thô và không cần `Guide`; ảnh của chủ dự án (lớp Quần áo 13 nét snap 50) kéo cọ rất giật khi
+    /// mỗi khung phải cắt lại cả lớp ở lưới 1024 (đo: 61,5 ms so với 7,2 ms ở lưới 256, `crates/edp-core/examples/mask_bench.rs`).
+    pub fn without_snap(&self) -> Layer {
+        let mut l = self.clone();
+        for s in &mut l.mask.strokes {
+            s.snap = 0.0;
+        }
+        l
     }
 
     /// Khóa của mặt nạ trong `LayerMasks`: `layer:<id>` cho lớp có chỉnh sửa mặt nạ (GĐ1d6c3b); không thì `reference` nếu có; ngược lại theo loại
@@ -220,6 +289,8 @@ impl Layer {
             MaskType::Background => "background",
             MaskType::Subject => "person",
             MaskType::Brush => "brush",
+            MaskType::Clothes => "clothes",
+            MaskType::Object => return self.mask.reference.clone().unwrap_or_else(|| format!("layer:{}", self.id)),
         }
         .to_string()
     }
@@ -242,6 +313,18 @@ impl Layer {
         if self.id.is_empty() {
             return Err(format!("{p}.id rỗng"));
         }
+        match self.mask.kind {
+            MaskType::Object => {
+                if self.mask.semantic.as_deref().unwrap_or("").trim().is_empty() {
+                    return Err(format!("{p}.mask.semantic bắt buộc cho object"));
+                }
+                if self.mask.reference.as_deref().unwrap_or("").trim().is_empty() {
+                    return Err(format!("{p}.mask.ref bắt buộc cho object"));
+                }
+            }
+            _ if self.mask.semantic.is_some() => return Err(format!("{p}.mask.semantic chỉ dùng cho object")),
+            _ => {}
+        }
         if !in_range(self.opacity, 0.0, 100.0) {
             return Err(format!("{p}.opacity {} ngoài [0, 100]", self.opacity));
         }
@@ -255,25 +338,7 @@ impl Layer {
             return Err(format!("{p}.mask.strokes có {} nét, tối đa {MAX_STROKES_PER_LAYER}", self.mask.strokes.len()));
         }
         for (k, st) in self.mask.strokes.iter().enumerate() {
-            let q = format!("{p}.mask.strokes[{k}]");
-            if !(STROKE_RADIUS_MIN..=STROKE_RADIUS_MAX).contains(&st.radius) {
-                return Err(format!("{q}.radius {} ngoài [{STROKE_RADIUS_MIN}, {STROKE_RADIUS_MAX}]", st.radius));
-            }
-            if !in_range(st.hardness, 0.0, 100.0) {
-                return Err(format!("{q}.hardness {} ngoài [0, 100]", st.hardness));
-            }
-            if !in_range(st.snap, 0.0, 100.0) {
-                return Err(format!("{q}.snap {} ngoài [0, 100]", st.snap));
-            }
-            if st.pts.len() < 2 || st.pts.len() % 2 != 0 {
-                return Err(format!("{q}.pts phải có số phần tử chẵn và tối thiểu 2 (có {})", st.pts.len()));
-            }
-            if st.pts.len() > 2 * MAX_POINTS_PER_STROKE {
-                return Err(format!("{q}.pts có {} điểm, tối đa {MAX_POINTS_PER_STROKE}", st.pts.len() / 2));
-            }
-            if let Some(v) = st.pts.iter().find(|v| **v > STROKE_PT_MAX) {
-                return Err(format!("{q}.pts có giá trị {v} ngoài [0, {STROKE_PT_MAX}]"));
-            }
+            validate_stroke(&format!("{p}.mask.strokes[{k}]"), st)?;
         }
         let a = &self.adjust;
         if !in_range(a.exposure, -5.0, 5.0) {
@@ -308,20 +373,7 @@ impl Layer {
         clamp_field(&format!("{p}.mask.feather"), &mut self.mask.feather, 0.0, 100.0, 0.0, o);
         clamp_field(&format!("{p}.mask.expand"), &mut self.mask.expand, -50.0, 50.0, 0.0, o);
         for (k, st) in self.mask.strokes.iter_mut().enumerate() {
-            let q = format!("{p}.mask.strokes[{k}]");
-            let r = st.radius.clamp(STROKE_RADIUS_MIN, STROKE_RADIUS_MAX);
-            if r != st.radius {
-                o.push(ClampedField { path: format!("{q}.radius"), before: st.radius as f64, after: r as f64 });
-                st.radius = r;
-            }
-            clamp_field(&format!("{q}.hardness"), &mut st.hardness, 0.0, 100.0, 50.0, o);
-            clamp_field(&format!("{q}.snap"), &mut st.snap, 0.0, 100.0, 0.0, o);
-            for (j, v) in st.pts.iter_mut().enumerate() {
-                if *v > STROKE_PT_MAX {
-                    o.push(ClampedField { path: format!("{q}.pts[{j}]"), before: *v as f64, after: STROKE_PT_MAX as f64 });
-                    *v = STROKE_PT_MAX;
-                }
-            }
+            clamp_stroke(&format!("{p}.mask.strokes[{k}]"), st, o);
         }
         let a = &mut self.adjust;
         clamp_field(&format!("{p}.adjust.exposure"), &mut a.exposure, -5.0, 5.0, 0.0, o);
@@ -405,7 +457,7 @@ mod tests {
     use super::*;
 
     fn layer(id: &str, kind: MaskType) -> Layer {
-        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust::default() }
+        Layer { id: id.into(), name: None, enabled: true, opacity: 100.0, mask: LayerMask { kind, reference: None, semantic: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() }, adjust: LayerAdjust::default() }
     }
 
     #[test]
@@ -425,12 +477,30 @@ mod tests {
         assert_eq!(layer("a", MaskType::Skin).mask_key(), "skin");
         assert_eq!(layer("a", MaskType::Background).mask_key(), "background");
         assert_eq!(layer("a", MaskType::Subject).mask_key(), "person");
+        assert_eq!(layer("a", MaskType::Clothes).mask_key(), "clothes", "GĐ1d9a: quần áo có khóa riêng");
+        assert!(layer("a", MaskType::Clothes).needs_ai_mask(), "quần áo là mặt nạ AI");
+        let c: Layer = serde_json::from_str(r#"{"id":"c","enabled":true,"opacity":100,"mask":{"type":"clothes"},"adjust":{}}"#).unwrap();
+        assert_eq!(c.mask.kind, MaskType::Clothes);
+        assert!(serde_json::to_string(&c).unwrap().contains(r#""type":"clothes""#));
         assert_eq!(layer("a", MaskType::Brush).mask_key(), "layer:a", "vùng tự vẽ luôn có khóa theo lớp");
         let mut l = layer("a", MaskType::Skin);
         l.mask.reference = Some("m1".into());
         assert_eq!(l.mask_key(), "m1");
         l.mask.feather = 5.0;
         assert_eq!(l.mask_key(), "layer:a", "lớp có chỉnh sửa mặt nạ ưu tiên khóa theo lớp");
+    }
+
+    /// Tải lại mặt nạ AI sau khi xóa vật thể không được xóa object mask đã nạp (CR-012).
+    #[test]
+    fn builtin_masks_keep_object_masks() {
+        let mut m = LayerMasks::new();
+        m.insert("object:stone".into(), Mask::new(2, 1, vec![0.5, 1.0]).unwrap());
+        set_builtin_masks(&mut m, Mask::new(1, 1, vec![0.2]).unwrap(), Mask::new(1, 1, vec![0.4]).unwrap(), Mask::new(1, 1, vec![0.1]).unwrap());
+        assert_eq!(m.get("object:stone").map(|x| x.data.clone()), Some(vec![0.5, 1.0]));
+        assert_eq!(m["skin"].data, vec![0.2]);
+        assert_eq!(m["person"].data, vec![0.4]);
+        assert_eq!(m["clothes"].data, vec![0.1]);
+        assert_eq!(m["background"].data, vec![0.6]);
     }
 
     #[test]
@@ -591,6 +661,24 @@ mod tests {
         assert!(!needs_ai_masks(&[brush.clone()]));
         assert!(!needs_ai_masks(&[brush.clone(), off.clone()]));
         assert!(needs_ai_masks(&[brush, layer("d", MaskType::Subject)]));
+    }
+
+    #[test]
+    fn without_snap_keeps_everything_else_for_the_drag_frame() {
+        let mut l = layer("a", MaskType::Clothes);
+        l.mask.feather = 15.0;
+        let mut s1 = stroke(300, &[1, 2, 3, 4]);
+        s1.snap = 50.0;
+        let mut s2 = stroke(300, &[5, 6]);
+        s2.snap = 0.0;
+        l.mask.strokes = vec![s1, s2];
+        let f = l.without_snap();
+        assert_eq!(f.mask.strokes[0].snap, 0.0);
+        assert_eq!(f.mask.strokes[0].pts, vec![1, 2, 3, 4]);
+        assert_eq!(f.mask.strokes[1].mode, StrokeMode::Add);
+        assert_eq!(f.mask.feather, 15.0);
+        assert_eq!(f.id, "a");
+        assert_eq!(l.mask.strokes[0].snap, 50.0, "bản gốc không đổi");
     }
 
     #[test]

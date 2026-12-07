@@ -39,13 +39,6 @@ fn envelope(r: Option<&RevisionRow>) -> Value {
     }
 }
 
-// ----- chủ đề -----
-
-pub async fn themes(State(st): State<AppState>, _u: ActiveUser) -> Json<Value> {
-    let items: Vec<Value> = st.themes.iter().map(|t| json!({"id": t.id, "version": t.version, "name": {"en": t.name.en, "vi": t.name.vi}})).collect();
-    Json(Value::Array(items))
-}
-
 // ----- auto-edit -----
 
 #[derive(Deserialize)]
@@ -57,7 +50,7 @@ pub struct AutoEditBody {
 
 pub async fn auto_edit(State(st): State<AppState>, ActiveUser(user): ActiveUser, Path(id): Path<String>, Json(b): Json<AutoEditBody>) -> Result<Response, ApiError> {
     st.store.get_image(&user.id, &id).await?.ok_or_else(ApiError::not_found)?;
-    let theme = st.themes.iter().find(|t| t.id == b.theme_id).ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "THEME_NOT_FOUND", "Không có chủ đề này"))?;
+    let theme = crate::themes::resolve_theme(&st, &user.id, &b.theme_id).await?.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "THEME_NOT_FOUND", "Không có chủ đề này"))?;
     if st.skin.is_none() {
         return Err(ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "MODEL_UNAVAILABLE", "Mô hình mặt nạ chưa được nạp"));
     }
@@ -95,6 +88,47 @@ pub async fn get_recipe(State(st): State<AppState>, ActiveUser(user): ActiveUser
 
 fn invalid(detail: String) -> ApiError {
     ApiError::bad_request("RECIPE_INVALID", "Recipe không hợp lệ").with_extra(json!({"detail": detail.chars().take(200).collect::<String>()}))
+}
+
+/// Chép các trường do người dùng đặt (`geometry`, `heal`) từ Recipe cũ sang Recipe mới do chủ đề sinh, nếu Recipe mới chưa có (GĐ1d22).
+/// Không đọc được JSON thì trả nguyên `new_json`.
+pub fn carry_user_edits(new_json: &str, old_json: &str) -> String {
+    let (Ok(mut new), Ok(old)) = (serde_json::from_str::<Value>(new_json), serde_json::from_str::<Value>(old_json)) else {
+        return new_json.to_string();
+    };
+    let (Some(nm), Some(om)) = (new.as_object_mut(), old.as_object()) else {
+        return new_json.to_string();
+    };
+    for k in ["geometry", "heal"] {
+        if !nm.contains_key(k) {
+            if let Some(v) = om.get(k) {
+                nm.insert(k.to_string(), v.clone());
+            }
+        }
+    }
+    serde_json::to_string(&new).unwrap_or_else(|_| new_json.to_string())
+}
+
+#[cfg(test)]
+mod carry_tests {
+    use super::carry_user_edits;
+
+    #[test]
+    fn carries_geometry_and_heal_only_when_new_lacks_them() {
+        let old = r#"{"version":1,"geometry":{"rotate90":1,"angle":2.5},"heal":[{"id":"a","method":"smooth","strokes":[{"mode":"add","radius":10,"pts":[1,1]}]}],"tone":{"contrast":9}}"#;
+        let new = r#"{"version":1,"tone":{"contrast":40}}"#;
+        let out: serde_json::Value = serde_json::from_str(&carry_user_edits(new, old)).unwrap();
+        assert_eq!(out["geometry"]["rotate90"], 1);
+        assert_eq!(out["heal"][0]["id"], "a");
+        assert_eq!(out["tone"]["contrast"], 40, "không ghi đè tone của chủ đề");
+        // Recipe mới đã có geometry thì giữ của nó
+        let new2 = r#"{"version":1,"geometry":{"rotate90":3,"angle":0}}"#;
+        let out2: serde_json::Value = serde_json::from_str(&carry_user_edits(new2, old)).unwrap();
+        assert_eq!(out2["geometry"]["rotate90"], 3);
+        // Không có gì để chép: không thêm khóa
+        let out3: serde_json::Value = serde_json::from_str(&carry_user_edits(new, r#"{"version":1}"#)).unwrap();
+        assert!(out3.get("geometry").is_none() && out3.get("heal").is_none());
+    }
 }
 
 /// Kết quả ghi revision thành phản hồi; xung đột trả 409 kèm bản mới nhất (FR-016, AC-02).

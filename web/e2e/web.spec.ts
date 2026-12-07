@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, fixtures, NEW_PW, newUser, rawFiles, readyUser, signIn, test, TEMP_PW } from './helpers'
+import { expect, expectNoSeriousA11y, fixtures, NEW_PW, newUser, openAllPhotos, rawFiles, readyUser, signIn, test, TEMP_PW } from './helpers'
 
 /** Nhấn Tab cho đến khi phần tử đang focus có tên (aria-label hoặc chữ) đúng `name`; thất bại nếu quá `max` lần. */
 async function tabTo(page: Page, name: string, max = 80) {
@@ -52,7 +52,7 @@ test.describe('đăng nhập và đổi mật khẩu', () => {
     await page.getByLabel('New password', { exact: true }).fill(NEW_PW)
     await page.getByLabel('Repeat the new password').fill(NEW_PW)
     await page.getByRole('button', { name: 'Save password' }).click()
-    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible()
     await expect(page.getByText('No photos yet')).toBeVisible()
 
     // thanh quy trình: bước 1 hiện tại, ba bước sau mờ và không bấm được
@@ -68,7 +68,7 @@ test.describe('đăng nhập và đổi mật khẩu', () => {
     await page.getByRole('button', { name: 'Sign out' }).click()
     await expect(page).toHaveURL(/\/login$/)
     await signIn(page, u.email, NEW_PW)
-    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible()
   })
 
   test('hết phiên: về Đăng nhập rồi quay lại đúng đường dẫn đã mở', async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('đăng nhập và đổi mật khẩu', () => {
     await expect(page).toHaveURL(/\/login$/)
     await signIn(page, u.email, u.password)
     await expect(page).toHaveURL(/\/library$/)
-    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible()
   })
 })
 
@@ -87,19 +87,19 @@ test.describe('ngôn ngữ (FR-004)', () => {
     const u = await readyUser(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.getByRole('button', { name: 'Tiếng Việt' }).click()
-    await expect(page.getByRole('heading', { name: 'Thư viện' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ảnh của bạn' })).toBeVisible()
     await expect(page.getByText('Chưa có ảnh nào')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
     await expect(page).toHaveTitle('Thư viện · EDP')
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Thư viện' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ảnh của bạn' })).toBeVisible()
     await page.getByRole('button', { name: /Menu tài khoản/ }).click()
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
     await page.getByLabel('Email').fill(u.email)
     await page.getByLabel('Mật khẩu').fill(u.password)
     await page.getByRole('button', { name: 'Đăng nhập' }).click()
-    await expect(page.getByRole('heading', { name: 'Thư viện' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ảnh của bạn' })).toBeVisible()
     await expectNoSeriousA11y(page, 'Thư viện (tiếng Việt)')
     // người dùng mới (trình duyệt mới) vào bằng tiếng Anh
     const fresh = await browser.newContext()
@@ -114,6 +114,7 @@ test.describe('bố cục', () => {
   test('không có thanh cuộn ngang ở 768, 1024, 1280 và 1440 px', async ({ page }) => {
     await readyUser(page)
     await page.getByTestId('file-input').setInputFiles(fixtures().truncated)
+    await openAllPhotos(page)
     await expect(page.locator('.card')).toHaveCount(1)
     for (const width of [768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 })
@@ -132,6 +133,7 @@ test.describe('Thư viện', () => {
     await readyUser(page)
     const { truncated } = fixtures()
     await page.getByTestId('file-input').setInputFiles(truncated)
+    await openAllPhotos(page)
     const card = page.locator('.card', { hasText: 'cut.nef' })
     await expect(card).toBeVisible()
     await expect(card).toHaveAttribute('data-status', 'failed', { timeout: 120_000 })
@@ -172,6 +174,7 @@ test.describe('Thư viện', () => {
     const files = rawFiles()
     const { notRaw } = fixtures()
     await page.getByTestId('file-input').setInputFiles([...files, notRaw])
+    await openAllPhotos(page)
 
     // AC-FR-005-02: tệp không phải RAW bị từ chối riêng, kèm lý do, các tệp khác vẫn được nhận
     await expect(page.getByRole('alert').filter({ hasText: 'This is not a supported RAW file.' })).toBeVisible({ timeout: 60_000 })
@@ -191,7 +194,7 @@ test.describe('Thư viện', () => {
     await expectNoSeriousA11y(page, 'Thư viện có ảnh sẵn sàng')
 
     // chọn tất cả, Esc không xóa, xác nhận mới xóa (FR-032)
-    await page.getByLabel('Select all').check()
+    await page.getByRole('region', { name: 'Not edited yet' }).getByRole('button', { name: 'Select all in this section' }).click()
     await page.getByRole('button', { name: `Delete (${files.length})` }).click()
     const dialog = page.getByRole('dialog', { name: 'Delete photos?' })
     await expect(dialog.getByText(/permanently deleted\. This cannot be undone\./)).toBeVisible()

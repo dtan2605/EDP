@@ -110,6 +110,7 @@ pub fn build_report(r: &ReportInput) -> Value {
             "skin_ev": s.skin_ev,
             "skin_temp": s.skin_temp,
             "background_ev": s.background_ev,
+            "clothes_layer": s.clothes_layer,
             "layers": r.layer_ids,
             "skipped": s.skipped,
         })

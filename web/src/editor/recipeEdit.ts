@@ -1,4 +1,5 @@
 import { getCurve, isIdentity } from './curve'
+import { effectsModified } from './effectsEdit'
 
 /**
  * Chỉnh các trường Recipe của nhóm Cơ bản, Tông, Màu (spec GĐ1d6c1 mục 4.1), HSL và Chi tiết (spec GĐ1d6c2a mục 4), Color grading (spec GĐ1d6c2b). Thuần: không phụ thuộc giao diện.
@@ -29,7 +30,7 @@ export type DetailId = 'clarity' | 'sharpenAmount' | 'sharpenRadius' | 'sharpenM
 /** Mã của một điều khiển (khóa dịch `editor.control.<mã>` cho nhóm Cơ bản, Tông, Màu, Chi tiết; HSL dùng `editor.hsl.<hue|sat|lum>`). */
 export type ControlId = 'exposure' | 'contrast' | 'highlights' | 'shadows' | 'whites' | 'blacks' | 'vibrance' | 'saturation' | 'kelvin' | 'tint' | DetailId | HslId | GradeId | 'gradeBlending' | 'gradeBalance'
 
-export type ControlGroup = 'basic' | 'tone' | 'color' | 'hsl' | 'grade' | 'detail'
+export type ControlGroup = 'basic' | 'tone' | 'color' | 'hsl' | 'grade' | 'effects' | 'detail'
 
 export interface ControlSpec {
   id: ControlId
@@ -208,6 +209,7 @@ export function hslBandModified(r: Recipe, band: HslBand): boolean {
 export function groupModified(r: Recipe, group: ControlGroup): boolean {
   if (group === 'basic') return differs(getControl(r, 'exposure'), 0) || getWb(r).mode !== 'as_shot'
   if (group === 'tone' && !isIdentity(getCurve(r))) return true
+  if (group === 'effects') return effectsModified(r)
   return CONTROLS.some((c) => c.group === group && differs(getControl(r, c.id), c.def))
 }
 

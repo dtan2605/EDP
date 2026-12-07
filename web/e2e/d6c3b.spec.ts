@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, openAllPhotos, openTab, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c3b: cọ, vùng tự vẽ, Feather, Expand, Invert trên RAW thật, máy chủ thật, chuột thật
 // (spec docs/superpowers/specs/2026-11-19-edp-gd1d6c3b-brush-design.md). RAW thứ nhất (có người) và RAW thứ ba (không có người).
@@ -116,34 +116,123 @@ const compareByMask = (page: Page, a: string, b: string) =>
     [a, b, OVERLAY_ALPHA] as const,
   )
 
-/** Đo vẽ khi thao tác `run`: số lần vẽ canvas, thời gian, độ lệch kích thước ảnh. */
+/** Đo vẽ khi thao tác `run`: số lần vẽ canvas, thời gian, độ lệch kích thước ảnh, độ trễ từ sự kiện nhập đến lần vẽ kế tiếp. */
 async function measure(page: Page, run: () => Promise<void>) {
   await page.evaluate(() => {
-    const w = window as unknown as { __m?: { stamps: number[]; orig: typeof CanvasRenderingContext2D.prototype.putImageData; sizes: number[][] } }
+    type Sharp = { stamps: number[]; orig: typeof CanvasRenderingContext2D.prototype.putImageData; sizes: number[][]; inputs: number[]; jsonCalls: number; jsonMs: number; origStringify: typeof JSON.stringify; sharp: Array<[number, number]>; off: () => void }
+    const w = window as unknown as { __m?: Sharp }
     const proto = CanvasRenderingContext2D.prototype
-    const m = { stamps: [] as number[], orig: proto.putImageData, sizes: [] as number[][] }
+    const m: Sharp = { stamps: [] as number[], orig: proto.putImageData, sizes: [] as number[][], inputs: [] as number[], jsonCalls: 0, jsonMs: 0, origStringify: JSON.stringify, sharp: [], off: () => {} }
+    // nét/độ mờ của chính bitmap vừa vẽ: trung bình |chênh kênh G| giữa hai điểm kề trong vùng giữa ảnh.
+    // Bản thu nửa bị kéo giãn lên khung xem nên trị số này thấp hơn bản đầy đủ — dùng để đo độ mờ khi vẽ.
+    const sharpOf = (img: ImageData) => {
+      const { data, width, height } = img
+      const cw = Math.min(240, width - 1) & ~1
+      const ch = Math.min(240, height - 1) & ~1
+      if (cw < 8 || ch < 8) return 0
+      const x0 = Math.floor((width - cw) / 2)
+      const y0 = Math.floor((height - ch) / 2)
+      let s = 0
+      let n = 0
+      for (let y = y0; y < y0 + ch - 1; y += 2) {
+        for (let x = x0; x < x0 + cw - 1; x += 2) {
+          const i = (y * width + x) * 4
+          s += Math.abs(data[i + 1] - data[i + 5]) + Math.abs(data[i + 1] - data[i + 4 * width + 1])
+          n += 2
+        }
+      }
+      return s / n
+    }
     proto.putImageData = function (this: CanvasRenderingContext2D, ...a: Parameters<typeof m.orig>) {
       m.stamps.push(performance.now())
       const b = (document.querySelector('canvas.editor-canvas') as HTMLElement).getBoundingClientRect()
       m.sizes.push([b.width, b.height])
+      const img = a[0] as ImageData
+      m.sharp.push([img.width, sharpOf(img)])
       return m.orig.apply(this, a)
     }
+    // chi phí tuần tự hóa Recipe trên luồng chính (mỗi sự kiện vẽ đang stringify nhiều lần)
+    JSON.stringify = function (this: unknown, ...a: Parameters<typeof m.origStringify>) {
+      const t0 = performance.now()
+      const out = m.origStringify.apply(this, a)
+      if (typeof out === 'string' && out.length > 2000) {
+        m.jsonCalls++
+        m.jsonMs += performance.now() - t0
+      }
+      return out
+    }
+    const onInput = () => m.inputs.push(performance.now())
+    window.addEventListener('input', onInput, true)
+    window.addEventListener('pointermove', onInput, true)
+    // tác vụ dài (> 50 ms) trên luồng chính: chính là các cú "khựng" người dùng cảm thấy; thu gom rác hiện ra ở đây
+    const long: number[] = []
+    const po = typeof PerformanceObserver === 'function' ? new PerformanceObserver((list) => { for (const e of list.getEntries()) long.push(e.duration) }) : null
+    try {
+      po?.observe({ entryTypes: ['longtask'] })
+    } catch {
+      // trình duyệt không hỗ trợ longtask: bỏ qua
+    }
+    m.off = () => {
+      JSON.stringify = m.origStringify
+      window.removeEventListener('input', onInput, true)
+      window.removeEventListener('pointermove', onInput, true)
+      po?.disconnect()
+      ;(w as unknown as { __long?: number[] }).__long = long
+    }
     w.__m = m
+    ;(w as unknown as { __t0?: number }).__t0 = performance.now()
   })
   const t0 = Date.now()
   await run()
   const ms = Date.now() - t0
   return page.evaluate((elapsed) => {
-    const w = window as unknown as { __m: { stamps: number[]; orig: typeof CanvasRenderingContext2D.prototype.putImageData; sizes: number[][] } }
+    const w = window as unknown as { __m: { stamps: number[]; orig: typeof CanvasRenderingContext2D.prototype.putImageData; sizes: number[][]; inputs: number[]; jsonCalls: number; jsonMs: number; sharp: Array<[number, number]>; off: () => void } }
     CanvasRenderingContext2D.prototype.putImageData = w.__m.orig
+    w.__m.off()
     const ws = w.__m.sizes.map((s) => s[0])
     const hs = w.__m.sizes.map((s) => s[1])
+    const pct = (v: number[], p: number) => (v.length ? +v[Math.min(v.length - 1, Math.floor((p / 100) * v.length))].toFixed(1) : null)
     const gaps = w.__m.stamps.slice(1).map((s, i) => s - w.__m.stamps[i]).sort((a, b) => a - b)
+    // độ trễ từ mỗi sự kiện nhập (input/pointermove) đến lần vẽ canvas kế tiếp
+    const lat: number[] = []
+    let j = 0
+    for (const t of w.__m.inputs) {
+      while (j < w.__m.stamps.length && w.__m.stamps[j] < t) j++
+      if (j < w.__m.stamps.length) lat.push(w.__m.stamps[j] - t)
+    }
+    lat.sort((a, b) => a - b)
+    const byW: Record<number, number[]> = {}
+    for (const [w0, v] of w.__m.sharp) (byW[w0] ??= []).push(v)
+    const sharp = Object.entries(byW).map(([k, v]) => {
+      v.sort((a, b) => a - b)
+      return { w: +k, n: v.length, med: +v[Math.floor(v.length / 2)].toFixed(2) }
+    })
+    // chi tiết thời gian: động cơ (dựng mặt nạ + GPU + đọc ảnh về) so với chép lên canvas, và tác vụ dài
+    const t0p = (w as unknown as { __t0?: number }).__t0 ?? 0
+    const meas = performance.getEntriesByType('measure').filter((e) => e.startTime >= t0p)
+    const stat = (name: string) => {
+      const v = meas.filter((e) => e.name === name).map((e) => e.duration).sort((a, b) => a - b)
+      if (!v.length) return null
+      return { n: v.length, med: +v[v.length >> 1].toFixed(2), p95: +v[Math.min(v.length - 1, Math.floor(v.length * 0.95))].toFixed(2), max: +v[v.length - 1].toFixed(1) }
+    }
+    const long = ((w as unknown as { __long?: number[] }).__long ?? []).sort((a, b) => a - b)
     return {
       ms: elapsed,
       draws: w.__m.stamps.length,
+      inputs: w.__m.inputs.length,
+      jsonCalls: w.__m.jsonCalls,
+      jsonMs: +w.__m.jsonMs.toFixed(1),
+      jsonPerCallMs: w.__m.jsonCalls ? +(w.__m.jsonMs / w.__m.jsonCalls).toFixed(3) : 0,
       sizeSpreadPx: +Math.max(Math.max(...ws) - Math.min(...ws), Math.max(...hs) - Math.min(...hs)).toFixed(2),
-      medianGapMs: gaps.length ? +gaps[Math.floor(gaps.length / 2)].toFixed(1) : null,
+      sharp,
+      render: stat('edp-render'),
+      blit: stat('edp-draw'),
+      longTasks: { n: long.length, max: long.length ? +long[long.length - 1].toFixed(1) : null, sum: +long.reduce((a, b) => a + b, 0).toFixed(1) },
+      medianGapMs: pct(gaps, 50),
+      p95GapMs: pct(gaps, 95),
+      maxGapMs: pct(gaps, 100),
+      medianLatencyMs: pct(lat, 50),
+      p95LatencyMs: pct(lat, 95),
     }
   }, ms)
 }
@@ -169,14 +258,18 @@ async function dragSlider(page: Page, label: string, to: number, frames: number)
 async function openEditor(page: Page, index: number) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles([rawFiles()[index]])
+  // chờ tải lên xong trước khi điều hướng: goto giữa chừng hủy yêu cầu tải
+  await expect(page.locator('.upload-row.upload-done')).toHaveCount(1, { timeout: 120_000 })
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
   await expect(toolbarOf(page)).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 120_000 })
+  await openTab(page, 'Regions') // (GĐ1d11b) bộ chọn phạm vi, cọ và thanh vùng nằm ở thẻ Regions
 }
 
 const settled = async (page: Page) => {
@@ -187,13 +280,35 @@ const settled = async (page: Page) => {
 /** Hộp của canvas ảnh trên màn hình (đã phóng thu và dịch chuyển). */
 const canvasBox = async (page: Page) => (await page.locator('canvas.editor-canvas').boundingBox())!
 
+/**
+ * Hộp canvas đã ổn định: đợi hai lần đo cách nhau 120 ms giống nhau.
+ * Ảnh có thể còn khớp khung (zoom fit) sau khi `data-drawn` báo `full`; nếu đo trước lúc đó thì điểm chuột
+ * quy đổi theo hộp cũ và nét bị lệch (Edge chậm hơn Chrome — bài học 2026-12-07).
+ */
+async function stableCanvasBox(page: Page) {
+  let prev = await canvasBox(page)
+  for (let i = 0; i < 25; i++) {
+    await page.waitForTimeout(120)
+    const next = await canvasBox(page)
+    const same =
+      Math.abs(next.x - prev.x) < 0.5 &&
+      Math.abs(next.y - prev.y) < 0.5 &&
+      Math.abs(next.width - prev.width) < 0.5 &&
+      Math.abs(next.height - prev.height) < 0.5
+    if (same) return next
+    prev = next
+  }
+  return prev
+}
+
 /** Vẽ một nét bằng chuột thật theo các điểm tỉ lệ (0..1) của hộp canvas. */
 async function strokeOn(page: Page, pts: Array<[number, number]>, steps = 6) {
-  const b = await canvasBox(page)
+  const b = await stableCanvasBox(page)
   const at = ([u, v]: [number, number]) => ({ x: b.x + u * b.width, y: b.y + v * b.height })
   const first = at(pts[0])
   await page.mouse.move(first.x, first.y)
   await page.mouse.down()
+  await page.waitForTimeout(60)
   for (const p of pts.slice(1)) {
     const q = at(p)
     await page.mouse.move(q.x, q.y, { steps })
@@ -215,6 +330,8 @@ test('Cọ thật (ảnh có người): vùng tự vẽ, nét cọ chỉ đổi 
   await expect(page.getByRole('button', { name: 'Paint' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-brush-layer]')).toBeVisible()
   await expect(page.locator('.editor-stage')).toHaveClass(/is-drawing/)
+  // chủ dự án 2026-12-07: vùng Regions chỉ có MỘT lớp phủ (mặt nạ thật do `RegionOverlay` vẽ); dấu cọ tạm màu hổ phách trên canvas thứ hai đã bỏ
+  await expect(page.locator('[data-brush-layer] canvas.brush-preview-mask')).toHaveCount(0)
   await settled(page)
   const withArea = (await savedRecipe(page)).layers.find((l: any) => l.id === 'area-1')
   expect(withArea).toMatchObject({ id: 'area-1', enabled: true, opacity: 100, mask: { type: 'brush' }, adjust: {} })
@@ -235,6 +352,22 @@ test('Cọ thật (ảnh có người): vùng tự vẽ, nét cọ chỉ đổi 
   // nét đi qua đúng vùng đã vẽ: điểm đầu gần (0,3; 0,4) của ảnh
   expect(Math.abs(strokes[0].pts[0] - 3000)).toBeLessThan(150)
   expect(Math.abs(strokes[0].pts[1] - 4000)).toBeLessThan(150)
+
+  // ---- nét THỨ HAI: nét đầu đã có `snap` 50 (Smart bật mặc định). Trước 2026-12-07 khung tạm phải dựng lại cả lớp ở lưới 1024
+  // và cắt lại từng nét thông minh nên kéo cọ rất giật (lớp Quần áo của chủ dự án: 61,5 ms mỗi khung, đo bằng `mask_bench`)
+  const stroke2 = await measure(page, () => strokeOn(page, [[0.35, 0.7], [0.5, 0.75], [0.65, 0.7]], 10))
+  console.log(`d6c3b stroke2 (lớp đã có nét snap) ${JSON.stringify(stroke2)}`)
+  expect(stroke2.sizeSpreadPx, 'ảnh không được đổi kích thước khi vẽ nét thứ hai').toBeLessThan(1)
+  await settled(page)
+  const two = (await savedRecipe(page)).layers.find((l: any) => l.id === 'area-1').mask.strokes
+  expect(two).toHaveLength(2)
+  expect(two[0].snap).toBe(50)
+  // bỏ nét thứ hai để các bước sau giữ nguyên một nét như trước
+  await page.keyboard.press('Control+z')
+  await settled(page)
+  expect((await savedRecipe(page)).layers.find((l: any) => l.id === 'area-1').mask.strokes).toHaveLength(1)
+  // vẫn chỉ một lớp phủ sau khi vẽ: dấu cọ tạm không còn sót trên canvas
+  await expect(page.locator('[data-brush-layer] canvas.brush-preview-mask')).toHaveCount(0)
 
   // ---- lớp phủ vùng tự vẽ (hổ phách) có độ phủ; Exposure +1,5 chỉ đổi trong vùng vẽ
   await page.getByRole('button', { name: 'Paint' }).click() // tắt Paint để chỉnh thanh
@@ -483,7 +616,7 @@ test('Cọ thật (ảnh không có người): vùng tự vẽ dùng được, k
   expect(maskRequests).toEqual([])
   // chọn vùng AI vẫn tải mặt nạ, thấy không có người, khóa ba nút; vùng tự vẽ vẫn dùng được
   await scopeRadio(page, /^Skin/).check()
-  await expect(page.getByText(/No person found in this photo, so Skin, Background and Person are off/)).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByText(/No person found in this photo, so Skin, Background, Person and Clothes are off/)).toBeVisible({ timeout: 120_000 })
   expect(maskRequests).toEqual(['/v1/images/' + imageId(page) + '/masks?force=1'])
   for (const n of [/^Skin/, /^Background/, /^Person/]) await expect(scopeRadio(page, n)).toBeDisabled()
   await expect(scopeRadio(page, 'Area 1')).toBeEnabled()

@@ -118,31 +118,27 @@ describe('ConfirmDialog', () => {
 describe('ImageCard', () => {
   it('ảnh sẵn sàng: thumbnail tải lười, trạng thái bằng chữ, chọn được bằng hộp tick có nhãn', async () => {
     const onToggle = vi.fn()
-    const { container } = wrap(<ImageCard image={image({ theme: { id: 'neutral-muse', version: 3 } })} selected={false} onToggle={onToggle} onRetry={async () => {}} />)
+    const { container } = wrap(<ImageCard image={image()} selected={false} onToggle={onToggle} onRetry={async () => {}} onDelete={() => {}} />)
     const img = container.querySelector('img') as HTMLImageElement
     expect(img.getAttribute('src')).toBe('/v1/images/i1/thumbnail')
     expect(img).toHaveAttribute('loading', 'lazy')
     expect(img).toHaveAttribute('alt', '')
     expect(screen.getByText('Ready')).toBeInTheDocument()
     expect(screen.getByText('Canon EOS R6 · 5472×3648 · 25 MiB')).toBeInTheDocument()
-    expect(screen.getByText('Theme: neutral-muse')).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Select IMG_0001.CR3' }))
     expect(onToggle).toHaveBeenCalled()
   })
 
-  it('ảnh sẵn sàng có liên kết Open: chưa có Recipe thì sang bước chọn chủ đề, đã có thì sang kết quả; ảnh chưa xong thì không có', () => {
-    const { unmount } = wrap(<ImageCard image={image({ revision: 0 })} selected={false} onToggle={() => {}} onRetry={async () => {}} />)
-    expect(screen.getByRole('link', { name: 'Open IMG_0001.CR3' })).toHaveAttribute('href', '/images/i1/theme')
+  it('ảnh sẵn sàng khu New photos có Choose theme sang bước chọn chủ đề; ảnh chưa xong thì không có liên kết', () => {
+    const { unmount } = wrap(<ImageCard image={image({ revision: 0 })} selected={false} onToggle={() => {}} onRetry={async () => {}} onDelete={() => {}} />)
+    expect(screen.getByRole('link', { name: 'Choose theme' })).toHaveAttribute('href', '/images/i1/theme')
     unmount()
-    const again = wrap(<ImageCard image={image({ revision: 3, theme: { id: 'elegant', version: 3 } })} selected={false} onToggle={() => {}} onRetry={async () => {}} />)
-    expect(screen.getByRole('link', { name: 'Open IMG_0001.CR3' })).toHaveAttribute('href', '/images/i1/result')
-    again.unmount()
-    wrap(<ImageCard image={image({ status: 'processing' })} selected={false} onToggle={() => {}} onRetry={async () => {}} />)
+    wrap(<ImageCard image={image({ status: 'processing' })} selected={false} onToggle={() => {}} onRetry={async () => {}} onDelete={() => {}} />)
     expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('ảnh đang xử lý không có thumbnail, chỉ khung giữ chỗ', () => {
-    const { container } = wrap(<ImageCard image={image({ status: 'processing' })} selected onToggle={() => {}} onRetry={async () => {}} />)
+    const { container } = wrap(<ImageCard image={image({ status: 'processing' })} selected onToggle={() => {}} onRetry={async () => {}} onDelete={() => {}} />)
     expect(container.querySelector('img')).toBeNull()
     expect(screen.getByText('Processing')).toBeInTheDocument()
     expect(screen.getByText('No preview yet')).toBeInTheDocument()
@@ -151,25 +147,29 @@ describe('ImageCard', () => {
 
   it('ảnh lỗi: thông điệp theo mã kèm máy ảnh và nút Thử lại (FR-007)', async () => {
     const onRetry = vi.fn(async () => {})
-    wrap(<ImageCard image={image({ status: 'failed', error: { code: 'RAW_UNSUPPORTED', message: 'tiếng Việt của máy chủ' } })} selected={false} onToggle={() => {}} onRetry={onRetry} />)
+    const onDelete = vi.fn()
+    wrap(<ImageCard image={image({ status: 'failed', error: { code: 'RAW_UNSUPPORTED', message: 'tiếng Việt của máy chủ' } })} selected={false} onToggle={() => {}} onRetry={onRetry} onDelete={onDelete} />)
     expect(screen.getByText('Failed')).toBeInTheDocument()
     expect(screen.getByText('This file could not be read (camera: Canon EOS R6).')).toBeInTheDocument()
     expect(screen.queryByText(/tiếng Việt của máy chủ/)).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDelete).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('UploadZone', () => {
-  it('nút "Choose files" luôn có; chọn tệp gọi onFiles; thả tệp gọi onFiles', () => {
+  it('nút "Upload photos" luôn có; chọn tệp gọi onFiles; thả tệp gọi onFiles', () => {
     const onFiles = vi.fn()
     wrap(<UploadZone onFiles={onFiles} />)
-    expect(screen.getByRole('button', { name: 'Choose files' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload photos' })).toBeInTheDocument()
+    expect(screen.getByText('Drag RAW files here or use Upload photos')).toBeInTheDocument()
     const input = screen.getByTestId('file-input') as HTMLInputElement
     const f = new File(['x'], 'a.nef')
     fireEvent.change(input, { target: { files: [f] } })
     expect(onFiles).toHaveBeenCalledWith([f])
-    const zone = screen.getByRole('region', { name: 'Choose files' })
+    const zone = screen.getByRole('region', { name: 'Upload photos' })
     fireEvent.drop(zone, { dataTransfer: { files: [f] } })
     expect(onFiles).toHaveBeenCalledTimes(2)
   })

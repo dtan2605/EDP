@@ -281,14 +281,17 @@ describe('f16', () => {
     expect(() => decodeProxy(new ArrayBuffer(10))).toThrow('PROXY_INVALID')
   })
 
-  it('giải mặt nạ EDPMASKS (skin rồi person) và từ chối nhị phân sai', () => {
-    const body = new Uint16Array([0x3c00, 0x3800, 0, 0x4000 >> 0, 0x3c00, 0x0000, 0x3800, 0x3c00]) // 2×2 × 2 mặt nạ
-    const m = decodeMasks(join(header('EDPMASKS', [1, 2, 2, 2, 1, 0]), body))
+  it('giải mặt nạ EDPMASKS version 2 (skin, person, clothes) và từ chối nhị phân sai', () => {
+    const body = new Uint16Array([0x3c00, 0x3800, 0, 0x4000, 0x3c00, 0x0000, 0x3800, 0x3c00, 0x3800, 0x4000, 0, 0x3c00]) // 2×2 × 3 mặt nạ
+    const m = decodeMasks(join(header('EDPMASKS', [2, 2, 2, 3, 1, 0]), body))
     expect([m.width, m.height]).toEqual([2, 2])
     expect(Array.from(m.skin)).toEqual([1, 0.5, 0, 2])
     expect(Array.from(m.person)).toEqual([1, 0, 0.5, 1])
-    expect(() => decodeMasks(join(header('EDPMASKS', [1, 2, 2, 3, 1, 0]), body))).toThrow('MASKS_INVALID')
-    expect(() => decodeMasks(join(header('EDPMASKS', [1, 2, 2, 2, 1, 0]), body.slice(0, 7)))).toThrow('MASKS_INVALID')
+    expect(Array.from(m.clothes)).toEqual([0.5, 2, 0, 1])
+    expect(() => decodeMasks(join(header('EDPMASKS', [3, 2, 2, 4, 1, 0]), body))).toThrow('MASKS_INVALID')
+    expect(() => decodeMasks(join(header('EDPMASKS', [1, 2, 2, 2, 1, 0]), body.slice(0, 8)))).toThrow('MASKS_INVALID')
+    expect(() => decodeMasks(join(header('EDPMASKS', [2, 2, 2, 4, 1, 0]), body))).toThrow('MASKS_INVALID')
+    expect(() => decodeMasks(join(header('EDPMASKS', [2, 2, 2, 3, 1, 0]), body.slice(0, 11)))).toThrow('MASKS_INVALID')
     expect(() => decodeMasks(new ArrayBuffer(8))).toThrow('MASKS_INVALID')
   })
 })

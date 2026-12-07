@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { openAllGroups, openAllPhotos, expect, expectNoSeriousA11y, openTab, rawFiles, readyUser, test } from './helpers'
 
 /** Không có thanh cuộn ngang ở 768, 1024, 1280 và 1440 px; trả viewport về 1440 × 900. */
 async function noHorizontalScroll(page: Page, where: string) {
@@ -43,6 +43,8 @@ const sampleCanvas = (page: Page) =>
 
 /** Đặt giá trị của thanh trượt bằng bàn phím (focus rồi nhấn mũi tên): mỗi lần nhấn là một bước. */
 async function nudge(page: Page, label: string, key: 'ArrowRight' | 'ArrowLeft', times: number) {
+  await openTab(page, 'Adjust') // (GĐ1d11b) thanh chỉnh toàn ảnh ở thẻ Adjust
+  await openAllGroups(page) // GĐ1d16: chỉ nhóm Basic mở sẵn
   const slider = page.getByLabel(label, { exact: true }).and(page.locator('input[type="range"]'))
   await slider.focus()
   for (let i = 0; i < times; i++) await page.keyboard.press(key)
@@ -53,8 +55,9 @@ test('Editor thật: xem trước realtime bằng WebGPU khớp ảnh của máy
   const files = rawFiles().slice(0, 1)
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles(files)
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
@@ -67,6 +70,7 @@ test('Editor thật: xem trước realtime bằng WebGPU khớp ảnh của máy
   const size0 = await sampleCanvas(page)
   expect(size0.width).toBeGreaterThan(1000) // proxy 1800 px: bản đầy đủ
   // chủ đề có lớp da và nền: bộ chọn phạm vi (GĐ1d6c3a) có Skin và Background dùng được, mặt nạ tải được
+  await openTab(page, 'Regions') // (GĐ1d11b) bộ chọn phạm vi ở thẻ Regions
   await expect(page.getByRole('radiogroup', { name: 'Area to adjust' }).getByRole('radio', { name: /^Skin/ })).toBeEnabled()
   await expect(page.getByText(/area layers could not be loaded/)).toHaveCount(0)
   await expect(toolbar).toContainText('Saved')
@@ -229,7 +233,7 @@ test('Editor thật: xem trước realtime bằng WebGPU khớp ảnh của máy
   await expect(toolbar).toContainText(/Saved · revision 4/, { timeout: 30_000 })
 
   // Lịch sử: có các revision, Restore revision cũ, Reset to auto
-  await page.getByRole('button', { name: 'History' }).click()
+  await openTab(page, 'History') // (GĐ1d11b) Lịch sử là thẻ History
   const hist = page.getByRole('list', { name: 'History' })
   await expect(hist.getByRole('listitem')).toHaveCount(4)
   await expect(hist).toContainText('Theme applied')
@@ -241,8 +245,9 @@ test('Editor thật: xem trước realtime bằng WebGPU khớp ảnh của máy
   await expect.poll(async () => Math.abs((await sampleCanvas(page)).sum - size0.sum), { timeout: 15_000 }).toBeLessThan(6)
 
   // cân bằng trắng: Manual bắt đầu từ ước lượng (ảnh gần như không đổi), Auto báo được hoặc không
+  await openTab(page, 'Adjust') // (GĐ1d11b) cân bằng trắng ở thẻ Adjust
   const wbBefore = await sampleCanvas(page)
-  await page.getByRole('radio', { name: 'Manual' }).check()
+  await page.getByRole('radio', { name: 'Manual', exact: true }).check()
   await expect.poll(async () => Math.abs((await sampleCanvas(page)).sum - wbBefore.sum), { timeout: 15_000 }).toBeLessThan(40)
   await expect(page.getByLabel('Temperature (K)', { exact: true }).and(page.locator('input[type="range"]'))).not.toHaveValue('6500')
 
@@ -255,6 +260,7 @@ test('Editor thật: xem trước realtime bằng WebGPU khớp ảnh của máy
   await expect(page.getByRole('button', { name: 'Before' })).toHaveAttribute('aria-pressed', 'false')
 
   // độ mượt khi kéo: một thay đổi mỗi khung hình (60 Hz) trong 1 giây, đếm số lần vẽ bản tạm (điều chỉnh sau duyệt bằng mắt: khung tạm bỏ `detail`)
+  await openTab(page, 'Adjust') // (GĐ1d11b) thanh chỉnh toàn ảnh ở thẻ Adjust
   const slider = page.getByLabel('Exposure', { exact: true }).and(page.locator('input[type="range"]'))
   const drag = await slider.evaluate(async (el) => {
     const input = el as HTMLInputElement
@@ -314,8 +320,9 @@ test('xung đột phiên bản: bản mới hơn do nơi khác lưu thì hiện 
   const files = rawFiles().slice(0, 1)
   const u = await readyUser(page)
   await page.getByTestId('file-input').setInputFiles(files)
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await page.locator('li[data-theme-id="studio-pro"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
@@ -330,7 +337,7 @@ test('xung đột phiên bản: bản mới hơn do nơi khác lưu thì hiện 
   await op.getByLabel('Email').fill(u.email)
   await op.getByLabel('Password').fill(u.password)
   await op.getByRole('button', { name: 'Sign in' }).click()
-  await expect(op.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(op.getByRole('heading', { name: 'Your photos' })).toBeVisible()
   const cur = await op.evaluate(async (id) => (await (await fetch(`/v1/images/${id}/recipe`)).json()) as { revision: number; recipe: Record<string, unknown> }, imageId)
   const theirs = JSON.parse(JSON.stringify(cur.recipe)) as { color: { saturation: number } }
   theirs.color.saturation = -40
@@ -356,7 +363,7 @@ test('xung đột phiên bản: bản mới hơn do nơi khác lưu thì hiện 
   await op2.getByLabel('Email').fill(u.email)
   await op2.getByLabel('Password').fill(u.password)
   await op2.getByRole('button', { name: 'Sign in' }).click()
-  await expect(op2.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(op2.getByRole('heading', { name: 'Your photos' })).toBeVisible()
   const cur2 = await op2.evaluate(async (id) => (await (await fetch(`/v1/images/${id}/recipe`)).json()) as { revision: number; recipe: Record<string, unknown> }, imageId)
   const put2 = await op2.evaluate(async ([id, recipe, base]) => (await fetch(`/v1/images/${id}/recipe`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-EDP-Request': '1' }, body: JSON.stringify({ recipe, base_revision: base }) })).status, [imageId, cur2.recipe, cur2.revision] as const)
   expect(put2).toBe(200)
@@ -372,8 +379,9 @@ test('không có WebGPU: thanh kéo khóa, vẫn xem ảnh của máy chủ, l�
   const files = rawFiles().slice(0, 1)
   const u = await readyUser(page)
   await page.getByTestId('file-input').setInputFiles(files)
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await page.locator('li[data-theme-id="elegant"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })

@@ -302,11 +302,11 @@ async fn bad_files_are_rejected_individually_and_good_ones_still_go_through() {
     let items = r.json()["items"].as_array().unwrap().clone();
     assert_eq!(items.len(), 5);
     let code = |i: usize| items[i]["error"]["code"].as_str().map(str::to_owned);
-    assert_eq!(code(0).as_deref(), Some("UPLOAD_NOT_RAW"));
+    assert_eq!(code(0).as_deref(), Some("UPLOAD_UNSUPPORTED_FORMAT"));
     assert_eq!(code(1).as_deref(), Some("UPLOAD_TOO_LARGE"));
     assert!(items[2]["image"]["id"].is_string(), "tệp cụt qua lọc đầu tệp: {}", items[2]);
     assert!(items[3]["image"]["id"].is_string(), "{}", items[3]);
-    assert_eq!(code(4).as_deref(), Some("UPLOAD_NOT_RAW"));
+    assert_eq!(code(4).as_deref(), Some("UPLOAD_UNSUPPORTED_FORMAT"));
     for i in [0, 1, 4] {
         assert!(items[i].get("image").is_none());
     }

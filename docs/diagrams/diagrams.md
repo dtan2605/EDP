@@ -4,10 +4,10 @@
 |---|---|
 | Project | EDP — công cụ auto-edit ảnh RAW theo chủ đề tone màu |
 | Document type | Diagrams |
-| Document version | 0.11 |
-| Status | APPROVED |
-| Current phase | Phase 5 — Đã phê duyệt |
-| Last gate passed | G5 |
+| Document version | 0.16 |
+| Status | DRAFT - NOT APPROVED |
+| Current phase | Phase 6 — Thay đổi theo CR-009 |
+| Last gate passed | G5 (v0.15) |
 | Related documents | docs/brd/brd.md, docs/srs/srs.md |
 | Domain | Not confirmed |
 | Language | vi |
@@ -31,6 +31,15 @@
 | 0.10 | 2026-11-08 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-033): Status APPROVED |
 | 0.11 | 2026-11-20 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Đồng bộ phiên bản với BRD và SRS theo CR-002; DIA-002: đổi nhãn UC-008 thành "Lưu hoặc tạo Theme cá nhân (kể cả từ mô tả)"; DIA-001 và các sơ đồ khác không đổi (mô hình chạy trong máy chủ, không thêm tác nhân bên ngoài) |
 | 0.11 | 2026-11-20 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-035): Status APPROVED |
+| 0.12 | 2026-11-25 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-004 (DEC-037): DIA-002 bỏ UC-004, UC-003 còn một ảnh; DIA-003 bỏ danh sách ảnh đã chỉnh và xuất cả lô. CR-005 (DEC-038): DIA-003 thêm bước xóa vật thể (FR-040) trong tinh chỉnh; Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.12 | 2026-11-25 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-039, SRC-021): Status APPROVED |
+| 0.13 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-006 (DEC-040): DIA-002 UC-003 cho một hoặc nhiều ảnh và câu yêu cầu; DIA-003 thêm nhánh nhiều ảnh xử lý riêng từng ảnh và danh sách kết quả lô (FR-041, FR-042, FR-043); Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.13 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-041, SRC-023): Status APPROVED; DIA-002, DIA-003 theo CR-006 giữ nguyên |
+| 0.14 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-007 (DEC-042): DIA-003 thêm Thư viện hai khu (Tiếp tục chỉnh sửa, Ảnh mới) và bước cắt/xoay (FR-044, FR-045); Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.14 | 2026-11-26 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-043, SRC-025): Status APPROVED; DIA-003 giữ nguyên |
+| 0.15 | 2026-12-02 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-008 (SRC-026): DIA-001 thêm máy chủ SMTP; DIA-002 ghi MFA ở UC-001 và lời mời ở UC-011; DIA-003 thêm bước MFA khi đăng nhập; DIA-006 thêm INVITE và REFRESH_TOKEN; thêm DIA-007 luồng lời mời; Status DRAFT — NOT APPROVED, chờ G5 |
+| 0.15 | 2026-12-02 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phê duyệt G5 (DEC-047, SRC-026): Status APPROVED; DIA-001 đến DIA-007 giữ nguyên |
+| 0.16 | 2026-12-04 | Trợ lý phân tích (Claude), theo yêu cầu của người dùng | Phase 6, CR-009 (DEC-048, SRC-027): DIA-003 ghi Thư viện hai tab, gộp ảnh theo lô và đường quay lại danh sách ảnh của lô; Status DRAFT - NOT APPROVED, chờ G5 |
 
 ## 1. Diagrams — Sơ đồ
 
@@ -38,7 +47,7 @@ Các sơ đồ dưới đây là mô hình Phase 2 để chủ dự án xác nh�
 
 ### DIA-001 — Context diagram
 - **Type:** Context
-- **Source:** SRC-001, SRC-003
+- **Source:** SRC-001, SRC-003, SRC-026
 - **Status:** Approved
 
 ```mermaid
@@ -49,18 +58,21 @@ flowchart LR
   SYS["EDP - công cụ auto-edit ảnh RAW"]
   PS["Affinity / Photoshop (phần mềm đích, DEC-008)"]
   M["Model AI tách vùng (nguồn chưa chọn, RISK-006)"]
+  SMTP["Máy chủ SMTP (CR-008, RISK-014)"]
 
   U -->|"tải RAW, chọn chủ đề, chỉnh, xuất"| SYS
   SYS -->|"ảnh đã chỉnh, tệp xuất"| U
   T -->|"cung cấp chủ đề tone màu"| SYS
-  A -->|"vận hành, sao lưu, cập nhật, tạo tài khoản"| SYS
+  A -->|"vận hành, sao lưu, cập nhật, tạo tài khoản, phát lời mời"| SYS
   SYS -.->|"tệp JPEG, PNG, WebP, TIFF, DNG, XMP, cube"| PS
   M -.->|"model tách vùng da, nền"| SYS
+  SYS -.->|"email lời mời (địa chỉ và liên kết, không có ảnh)"| SMTP
+  SMTP -.->|"thư mời"| U
 ```
 
 ### DIA-002 — Use case diagram
 - **Type:** Use case
-- **Source:** SRC-001, SRC-005, SRC-006, SRC-007, SRC-010, UC-001, UC-012, UC-013
+- **Source:** SRC-001, SRC-005, SRC-006, SRC-007, SRC-010, SRC-019, SRC-026, UC-001, UC-012, UC-013, CR-004, CR-005, CR-008
 - **Status:** Approved
 
 ```mermaid
@@ -68,24 +80,22 @@ flowchart LR
   U["Người dùng cuối"]
   AD["Quản trị hệ thống"]
   subgraph SYS["EDP"]
-    UC1["UC-001 Đăng nhập"]
+    UC1["UC-001 Đăng nhập (có MFA khi đã bật)"]
     UC2["UC-002 Tải ảnh RAW"]
-    UC3["UC-003 Auto edit theo chủ đề (hàng loạt)"]
-    UC4["UC-004 Xem danh sách ảnh đã chỉnh"]
-    UC5["UC-005 Tinh chỉnh bằng thanh kéo"]
+    UC3["UC-003 Auto edit theo chủ đề và/hoặc câu yêu cầu (một hoặc nhiều ảnh, riêng từng ảnh)"]
+    UC5["UC-005 Tinh chỉnh bằng thanh kéo, xóa vật thể (FR-040), cắt và xoay (FR-044)"]
     UC6["UC-006 Chỉnh vùng (da, nền, chủ thể)"]
     UC7["UC-007 Chỉnh bằng lệnh câu chữ"]
     UC8["UC-008 Lưu hoặc tạo Theme cá nhân (kể cả từ mô tả)"]
     UC9["UC-009 Xuất ảnh"]
     UC10["UC-010 Xóa ảnh"]
-    UC11["UC-011 Quản lý tài khoản"]
+    UC11["UC-011 Quản lý tài khoản (tạo, khóa, đặt lại mật khẩu, phát lời mời)"]
     UC12["UC-012 Quản lý chủ đề có sẵn"]
     UC13["UC-013 Cấu hình ổ lưu trữ và sao lưu"]
   end
   U --> UC1
   U --> UC2
   U --> UC3
-  U --> UC4
   U --> UC5
   U --> UC6
   U --> UC7
@@ -96,34 +106,41 @@ flowchart LR
   AD --> UC11
   AD --> UC12
   AD --> UC13
-  UC4 -.->|"include"| UC5
+  UC3 -.->|"include"| UC5
   UC5 -.->|"extend"| UC6
   UC6 -.->|"extend"| UC7
 ```
 
-### DIA-003 — Workflow diagram (luồng chính, có xử lý hàng loạt)
+### DIA-003 — Workflow diagram (luồng chính)
 - **Type:** Process
-- **Source:** SRC-001, SRC-002, SRC-005, UC-002, UC-003, UC-004, UC-009
+- **Source:** SRC-001, SRC-002, SRC-005, SRC-019, SRC-026, SRC-027, UC-002, UC-003, UC-005, UC-009, CR-004, CR-005, CR-008, CR-009
 - **Status:** Approved
 
 ```mermaid
 flowchart TD
   S(["Bắt đầu"]) --> L["Đăng nhập (UC-001)"]
-  L --> UP["Tải một hoặc nhiều ảnh RAW (UC-002)"]
+  L --> MFA{"Tài khoản đã bật MFA?"}
+  MFA -->|"Có"| MC["Nhập mã TOTP (FR-047)"]
+  MFA -->|"Không"| LB
+  MC --> LB["Thư viện, tab Chỉnh ảnh: dải tải lên và 5 mục đang chỉnh gần nhất; tab Tất cả ảnh: Đang chỉnh / Chưa chỉnh, ảnh cùng lô gộp một thẻ (FR-045)"]
+  LB --> UP["Tải một hoặc nhiều ảnh RAW (UC-002) hoặc mở mục đang chỉnh (ảnh lẻ hoặc thẻ lô)"]
   UP --> IN{"Đọc RAW thành công?"}
   IN -->|"Không"| ER["Hiện lỗi cho ảnh đó, các ảnh khác vẫn xử lý"]
-  IN -->|"Có"| TH["Chọn chủ đề (có sẵn hoặc cá nhân)"]
+  IN -->|"Có"| TH["Chọn chủ đề (có sẵn hoặc cá nhân) và/hoặc nhập câu yêu cầu"]
   ER --> TH
-  TH --> AE["Auto edit từng ảnh (UC-003)"]
-  AE --> RV["Danh sách ảnh đã chỉnh (UC-004)"]
-  RV --> CH{"Cần tinh chỉnh ảnh nào đó?"}
-  CH -->|"Có"| RF["Tinh chỉnh: thanh kéo (UC-005), vùng (UC-006), lệnh câu chữ (UC-007)"]
+  TH --> NB{"Một ảnh hay nhiều ảnh?"}
+  NB -->|"Một"| AE["Auto edit một ảnh (UC-003): phân tích ảnh, chủ đề như đích, câu yêu cầu (FR-043)"]
+  NB -->|"Nhiều"| BT["Lô (FR-041): từng ảnh phân tích và xử lý riêng"]
+  BT --> BL["Danh sách kết quả lô (FR-042)"]
+  BL --> CH
+  AE --> CH{"Cần tinh chỉnh?"}
+  CH -->|"Quay lại danh sách ảnh của lô (FR-042)"| BL
+  CH -->|"Có"| RF["Tinh chỉnh: thanh kéo (UC-005), vùng (UC-006), lệnh câu chữ (UC-007), xóa vật thể (FR-040)"]
   RF --> SV{"Lưu thành Theme cá nhân?"}
   SV -->|"Có"| TS["Lưu Theme (UC-008)"]
-  SV -->|"Không"| RV2["Quay lại danh sách"]
-  TS --> RV2
-  RV2 --> CH
-  CH -->|"Không còn"| EX["Xuất ảnh đã chọn hoặc cả lô (UC-009)"]
+  SV -->|"Không"| CH
+  TS --> CH
+  CH -->|"Không"| EX["Xuất một ảnh hoặc nhiều ảnh đã chọn trong Thư viện (UC-009)"]
   EX --> E(["Kết thúc"])
 ```
 
@@ -176,6 +193,8 @@ erDiagram
   USER ||--o{ IMAGE : "sở hữu"
   USER ||--o{ THEME : "tạo Theme cá nhân"
   USER ||--o{ BATCH : "tạo"
+  USER ||--o{ INVITE : "phát hoặc nhận"
+  USER ||--o{ REFRESH_TOKEN : "sở hữu"
   IMAGE ||--o{ RECIPE_REVISION : "có lịch sử"
   IMAGE ||--o{ MASK : "có"
   IMAGE ||--o{ EXPORT : "có"
@@ -188,6 +207,8 @@ erDiagram
     string id
     string email
     boolean is_admin
+    boolean mfa_enabled
+    int token_version
   }
   IMAGE {
     string id
@@ -229,4 +250,42 @@ erDiagram
     string mode
     datetime expires_at
   }
+  INVITE {
+    string id
+    string email
+    string created_by
+    datetime expires_at
+  }
+  REFRESH_TOKEN {
+    string id
+    string user_id
+    string family_id
+    datetime expires_at
+  }
+```
+
+### DIA-007 — Workflow diagram (lời mời và MFA)
+- **Type:** Process
+- **Source:** SRC-026, CR-008, FR-046, FR-047
+- **Status:** Approved
+
+```mermaid
+flowchart TD
+  A(["Quản trị đã đăng nhập"]) --> I["Phát lời mời theo email (FR-046)"]
+  I --> E{"SMTP đã cấu hình?"}
+  E -->|"Có"| S["Gửi email chứa liên kết"]
+  E -->|"Không"| C["Trả liên kết để quản trị sao chép"]
+  S --> R{"Gửi thành công?"}
+  R -->|"Không"| C
+  R -->|"Có"| C
+  C --> N["Người nhận mở liên kết (mã ở phần #)"]
+  N --> V{"Lời mời còn hạn, chưa dùng, chưa thu hồi?"}
+  V -->|"Không"| X["Từ chối bằng thông báo chung"]
+  V -->|"Có"| P["Đặt mật khẩu theo chính sách"]
+  P --> AC["Tài khoản hoạt động (FR-003)"]
+  AC --> L["Đăng nhập (UC-001)"]
+  L --> M{"Tài khoản đã bật MFA?"}
+  M -->|"Có"| T["Nhập mã TOTP hoặc mã khôi phục (FR-047)"]
+  M -->|"Không"| OK["Mở phiên"]
+  T --> OK
 ```

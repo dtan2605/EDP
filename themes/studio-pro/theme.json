@@ -1,15 +1,16 @@
 {
   "id": "studio-pro",
-  "version": 3,
+  "version": 5,
   "name": { "en": "Studio Professional", "vi": "Chuyên nghiệp studio" },
   "base_recipe": {
     "version": 1,
-    "tone": { "contrast": 8, "highlights": -12, "shadows": 12, "whites": 8, "blacks": -4 },
-    "color": { "vibrance": 4, "saturation": 0 },
-    "detail": { "sharpen": { "amount": 60, "radius": 1.0, "masking": 20 }, "clarity": 8, "denoise": { "luma": 10, "chroma": 20 } }
+    "tone": { "contrast": 14, "highlights": -10, "shadows": 14, "whites": 14, "blacks": -6 },
+    "color": { "vibrance": 6, "saturation": 0 },
+    "detail": { "sharpen": { "amount": 90, "radius": 0.9, "masking": 15 }, "clarity": 20, "denoise": { "luma": 8, "chroma": 18 } }
   },
-  "normalize": { "exposure": "auto", "exposure_offset": 0.1, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
-  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.3, "skin_ev_range": [0, 1.5], "background_ev": 0, "skin_wb": "global" },
+  "normalize": { "exposure": "auto", "exposure_offset": 0.35, "wb": "auto", "targets": { "mid_gray_luma": 0.18 } },
+  "subject": { "min_person_fraction": 0.05, "skin_target_luma": 0.33, "skin_ev_range": [0, 1.5], "background_ev": 0, "skin_wb": "global" },
+  "target": {"l_median": [0.567, 0.6117], "l_spread": [0.5669, 0.6975], "chroma_mean": [0.03356, 0.06369], "warmth": [0.01401, 0.04814], "clip_hi_max": 0.1499, "noise": {"sigma_lo": 0.004252, "sigma_hi": 0.008579, "denoise_luma_max": 30, "denoise_chroma_max": 45, "sharpen_min": 50}},
   "rules": [
     { "id": "protect-highlights", "when": { "metric": "clipped_highlights", "op": ">", "value": 0.02 }, "then": { "add": { "path": "tone.highlights", "value": -15 } } },
     { "id": "low-saturation-no-boost", "when": { "metric": "mean_saturation", "op": "<", "value": 0.02 }, "then": { "set": { "path": "color.vibrance", "value": 0 } } },

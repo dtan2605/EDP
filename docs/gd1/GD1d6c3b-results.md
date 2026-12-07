@@ -61,3 +61,68 @@ Hai yêu cầu bổ sung, **chưa làm** (mở GĐ1d6c3b2): (1) cọ tự bắt 
 ## Việc còn mở
 
 **Duyệt bằng mắt (tiêu chí 16).** Sau đó: d6c3c (các thanh khác cho lớp: contrast, vibrance, saturation, HSL; mở rộng engine và golden), d6c2b (Color grading, Đường cong), LUT (hoãn), lệnh câu chữ, chủ đề cá nhân, d6d (HTTPS), dọn revision cũ, chỉnh chi tiết auto-edit, WebSocket dự phòng, cảnh báo kích thước ZIP, auto-edit hàng loạt, quản trị, d4 hoãn.
+
+## Tối ưu tốc độ khung tạm khi kéo (2026-12-06, yêu cầu của chủ dự án)
+
+Chủ dự án báo kéo cọ rất giật. Đo trước khi sửa (Playwright thật, Chrome, RAW thật): vẽ một nét 22,5 ms mỗi khung; sau khi sửa **8,2 ms** (độ trễ từ sự kiện chuột đến lần vẽ: **4,3 ms**, p95 7 ms).
+
+Đã sửa (đều nằm trong khung tạm khi đang kéo; khung cuối sau khi thả vẫn đầy đủ chất lượng):
+
+- `crates/edp-wasm/src/editor.rs`: mặt nạ khi kéo dựng ở lưới **256** cạnh dài thay vì 1024 (`mask_dims`); đệm mặt nạ cuối phân biệt theo lưới. Đo chi phí dựng mặt nạ (`crates/edp-core/examples/mask_bench.rs`): nét 100 điểm 3,39 → **0,20 ms**; Feather 60 (100 điểm) 40,0 → **1,92 ms**; Expand 40 (100 điểm) 118,0 → **1,80 ms**; **hiệu ứng halo** (mask Người, feather 37, follow 69) 178,64 → **8,15 ms** (hiệu ứng cũng dựng ở lưới thô khi kéo).
+- `crates/edp-core/src/mask_resolve.rs`: nét thường không còn tính bảng khoảng cách `dist` (chỉ cọ thông minh cần) - cùng kết quả, ít việc hơn.
+- `crates/edp-wasm/src/editor.rs`: ảnh tạm khi kéo thu nhỏ **1/4** mỗi chiều (thay vì 1/2), nên GPU và chuyển ảnh về canvas ít hơn 4 lần; `image_sizes` trả kích thước bản tạm mới, giao diện không đổi hợp đồng. (**Đổi lại thành 1/2 ngày 2026-12-07** vì ảnh bị mờ khi vẽ, xem mục "Ảnh vẽ tạm 1/2 thay vì 1/4" bên dưới.)
+- `web/src/editor/{engine.tsx, EditorWorkspace.tsx}`: `layerMask`/`maskGrid` nhận cờ `fast` để lớp phủ vùng dùng cùng lưới thô với render khi đang kéo (không làm thêm việc đầy đủ trên luồng giao diện).
+- `web/src/editor/useRenderLoop.ts`: `withoutDetail` trả ngay khi Recipe không có `"detail"` (bớt một lần parse + stringify mỗi khung).
+
+Số sau khi sửa (cùng phép đo, Chrome): kéo Feather 43,2 ms mỗi khung, kéo Expand 67,9 ms (trước đây 47–62 và 65–96 ms trong lần chạy của d6c3b). Như vậy vẽ cọ đã nhanh rõ rệt còn kéo Feather/Expand gần như không đổi: phần còn lại của hai thao tác này **chưa xác định được nguồn** (chi phí dựng mặt nạ đã xuống dưới 2 ms, nên không phải mặt nạ); cần đo sâu hơn nếu muốn mượt cả hai.
+
+Test: Vitest **850 đạt** (thêm test "đang kéo thanh: lớp phủ và render dựng mặt nạ ở lưới thô"); e2e `d6c3b` chạy lại đạt các bước chức năng còn lại; `sizeSpreadPx` 0 ở mọi phép đo.
+
+## Lớp đã có nét cọ thông minh khi kéo (2026-12-07, chủ dự án báo "cực kì lag")
+
+Chủ dự án báo vẽ nét ở thẻ Regions trên một mask có sẵn (ví dụ vùng Quần áo) **"cực kì lag"**, trong khi vẽ trên vùng mới tạo thì đã đỡ. Nguyên nhân: `Editor::resolved_mask` ép **lưới 1024** cho mọi lớp có ít nhất một nét `snap > 0` (vì nét thông minh cần `Guide`). Recipe thật của chủ dự án có lớp `auto-clothes` 16 nét (13 nét snap 50, 2 nét snap 5, 354 điểm, feather 15) nên mỗi khung kéo phải cắt lại cả lớp ở lưới 1024: đo **61,5 ms** mỗi khung chỉ riêng lớp đó, cộng lớp `area-1` (nét snap 100) và hiệu ứng halo đang bật.
+
+Cách sửa: khung tạm khi kéo coi nét thông minh như **cọ thường** (`snap` = 0, không cần `Guide`), đúng như `BrushLayer` chỉ gắn `snap` lúc thả chuột; khung cuối sau khi thả vẫn cắt theo biên ở lưới 1024.
+
+- `crates/edp-core/src/layers.rs`: `Layer::without_snap()` (bản sao cho khung tạm), test `without_snap_keeps_everything_else_for_the_drag_frame`.
+- `crates/edp-wasm/src/editor.rs`: `resolved_mask` dùng `without_snap()` khi `fast`; khóa đệm đã có lưới nên khung thô và khung đầy đủ không lẫn nhau; `effects_cache` xóa khi `set_image` xong.
+
+Số đo (`crates/edp-core/examples/mask_bench.rs`, release): lớp Quần áo thật (16 nét, 354 điểm, feather 15) **61,54 → 7,20 ms** mỗi khung; halo (mask Người, feather 37, follow 69) ở lưới 256 khoảng **9,8–11,3 ms** (ở lưới 1024 khoảng 228 ms).
+
+E2e thật (Playwright, Chrome và Edge, RAW thật, có trace): thêm bước **vẽ nét thứ hai khi lớp đã có nét snap 50** - nét thứ hai 12,1 / 15,7 ms mỗi khung, độ trễ từ sự kiện chuột đến lần vẽ 9,2 / 9,7 ms (p95 18,2 / 14,6), `sizeSpreadPx` 0; kéo Feather 9,3 / 10,0 ms, Expand 10,1 / 10,4 ms mỗi khung (lần đo 2026-12-06 ghi 43,2 và 67,9 ms; khác biệt này chưa quy được cho thay đổi cụ thể nào, ghi nhận nguyên số).
+
+Test: `cargo test -j 1 -p edp-core --lib layers` **17 đạt**, `mask_resolve` **16 đạt**; Vitest **850 đạt**; `tsc --noEmit` sạch; e2e `d6c3b` **2/2** (Chrome + Edge, 7,2 phút). WASM 855713 byte; `web/dist` dựng lại; máy chủ không cần khởi động lại.
+
+### Một lớp phủ thay vì hai (2026-12-07, chủ dự án báo sau khi thấy đã mượt)
+
+Chủ dự án báo khi vẽ mask trong thẻ Regions thấy **hai lớp**: lớp mặt nạ thật (tông màu của vùng, sẽ áp thông số) và **một lớp màu hổ phách nhạt hơn nằm trên**. Lớp thứ hai là canvas `brush-preview-mask` của `BrushLayer`: nó vẽ lại **mọi nét đã có** của lớp bằng màu hổ phách với `mix-blend-mode: screen` (dấu cọ tạm để "giữ preview khi WASM bận" từ bản đầu). Từ 2026-12-06 khung tạm đã dựng mặt nạ ở lưới thô (~7 ms) và `RegionOverlay` cập nhật ngay theo `state.recipe` (reducer `drag` đặt `recipe`), nên canvas đó chỉ còn là lớp phủ trùng.
+
+Đã sửa (chỉ `web/`): `BrushLayer` có prop `strokePreview` (mặc định bật); vùng Regions truyền `strokePreview={false}` nên chỉ còn `RegionOverlay` hiện mặt nạ thật. Dấu cọ tạm vẫn dùng cho công cụ **Remove** (chưa có lớp phủ vùng) và được **xóa khi thả chuột** để `HealOverlay` hiện nét đang chờ, không để nét hổ phách sót lại. Bỏ prop `previewStrokes` và effect vẽ lại nét cũ. E2e `d6c3b` thêm hai khẳng định: `[data-brush-layer] canvas.brush-preview-mask` có **0** phần tử khi Paint bật (trước và sau khi vẽ).
+
+Test: Vitest **850 đạt**; `tsc --noEmit` sạch; `npx vite build` đạt; WASM không đổi (855713 byte); e2e `d6c3b` **2/2** (Chrome + Edge, RAW thật, 6,7 phút, RC 0): nét 2 trên lớp đã có snap **15,2 / 12,5 ms** mỗi khung, `sizeSpreadPx` 0, độ khớp ảnh máy chủ `blocks4` trung bình 0,676. Lượt chạy đầu tiên hỏng ở Edge vì **hộp canvas chưa ổn định** lúc đo: điểm đầu của nét rơi vào giữa đường (x ≈ 0,4875 thay vì 0,30), tức ảnh còn khớp khung sau khi `data-drawn` báo `full` nên điểm chuột quy đổi theo hộp cũ; đã thêm `stableCanvasBox` (đợi hai lần đo cách nhau 120 ms giống nhau) và chờ 60 ms sau khi nhấn chuột. Không phải lỗi sản phẩm; Chrome lượt đó vẫn đạt.
+
+### Ảnh vẽ tạm 1/2 thay vì 1/4 (2026-12-07, chủ dự án báo "vẫn giật lag quá" và "ảnh bị mờ khi vẽ")
+
+Nguyên nhân **mờ**: từ 2026-12-06 khung tạm khi kéo dùng ảnh thu nhỏ **1/4** mỗi chiều. Proxy là 1800 px cạnh dài nhưng Editor vừa khung hiển thị khoảng 890 px, nên bản 450 px bị **kéo lên gấp đôi** trong lúc vẽ (khung cuối sau khi thả vẫn 1800 px nên chỉ thấy mờ khi đang kéo).
+
+Đã sửa (chỉ `edp-wasm` và một dòng trong `useRenderLoop.ts`): `Images` giữ **ảnh đầy đủ và ảnh thu nửa (900 px)** thay cho ảnh 1/4; khung tạm khi kéo render bản nửa. Bản nửa đúng bằng cỡ khung xem lúc vừa khung nên **không còn bị kéo giãn**. Lưới mặt nạ thô khi kéo **giữ 256** (đo lại: lớp Quần áo thật 16 nét/354 điểm, feather 15 ở lưới 512 tốn **25,3 ms** mỗi khung — quá đắt; lưới 256 là **6,0 ms**). Khung cuối sau khi thả không đổi.
+
+Số đo (e2e `d6c3b`, RAW thật; đơn vị ms mỗi khung vẽ; bản 1/2 chạy **hai lượt Chrome và một lượt Edge**, RC 0 cả ba):
+
+| Phép đo | 1/4 (đo 2026-12-07, Chrome/Edge) | **1/2 Chrome lượt 1 / lượt 2** | **1/2 Edge** |
+|---|---|---|---|
+| Nét đầu (lớp mới) trung vị | 12,1–15,2 | **13,8 / 17,3** | **14,2** |
+| Nét 2 (lớp đã có nét snap 50) trung vị | 12,1–15,7 | **14,9 / 20,4** | **16,8** |
+| Nét 2 p95 | 14,6–18,2 | 78,5 / 91,9 | 74,4 |
+| Độ trễ chuột → khung vẽ (trung vị) | — (không ghi lại) | 6,4 / 8,9 | 7,8 |
+| Kéo Feather | — | 11,5 / 10,1 | 9,9 |
+| Kéo Expand | — | — / 10,5 | 10,4 |
+
+Như vậy **thời gian mỗi khung tăng nhẹ 1–4 ms** khi tăng gấp đôi độ phân giải ảnh vẽ tạm: phần lớn chi phí là cố định (dựng mặt nạ, React, chép ảnh về canvas), không phải số điểm ảnh. Hai lượt Chrome chênh nhau (13,8 so với 17,3 ms) là do tải máy lúc chạy, không phải do bản 1/2. Đối chứng: khung tạm render ở **kích thước đầy đủ 1800 px** đo **44,6 ms** mỗi khung (22 hình/giây) nên không dùng được; 900 px là điểm cân bằng. **Còn giật cục bộ:** p95 của nét 2 là 74–92 ms (nét đầu chỉ 25–30 ms) — khung dài thỉnh thoảng xuất hiện, nghi do thu gom rác vì mỗi khung cấp một ảnh 2,1 MB từ WASM; chưa xử lý (đề xuất: chép ảnh không qua cấp phát mới, hoặc chỉ render vùng đang thấy).
+
+Đo độ nét (thêm vào `measure()` của `d6c3b.spec.ts`): trung bình |chênh kênh G| giữa hai điểm kề trong vùng giữa của **bitmap vừa vẽ**, gom theo bề rộng bitmap. Bản nửa cho **7,89** (nét 1) / **7,89** (nét 2) ở 900 px (Chrome và Edge giống nhau); kéo Feather/Expand 8,85–9,58. Bản 1/4 cũ chưa đo bằng thước này (thước thêm hôm nay) nên chênh lệch được lý giải bằng tỷ lệ hiển thị (1:1 so với kéo giãn 2 lần), không phải số đo trước/sau.
+
+Test: Vitest **850 đạt**; `tsc --noEmit` sạch; WASM **855488 byte** (855713; bớt một lần thu nửa trong `set_image`); `web/dist` dựng lại (máy chủ thử chỉ cần Ctrl+F5); e2e `d6c3b` **Chrome 2/2 và Edge 1/1** (3,3–3,4 phút mỗi lượt, RC 0), số ở bảng trên; `sizeSpreadPx` 0 và độ khớp ảnh máy chủ `blocks4` trung bình 0,676 ở cả ba lượt.
+
+**Giới hạn:** ở mức phóng **100%** (canvas hiện 1800 px) khung tạm 900 px vẫn bị kéo giãn 2 lần, tức còn mờ khi vừa phóng vừa vẽ; muốn hết phải render đúng vùng đang thấy ở độ phân giải gốc (đề xuất, chưa làm). Lớp phủ vùng khi kéo vẫn ở lưới thô 256 nên **mép màu vùng** mềm hơn khung cuối; không phải ảnh bị mờ.
+

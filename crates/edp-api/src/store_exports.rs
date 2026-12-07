@@ -186,6 +186,11 @@ impl Store {
         Ok(())
     }
 
+    /// Số job `export` đang `running` (GĐ1d7b: chờ GPU rảnh trước khi sinh ý định).
+    pub async fn running_export_count(&self) -> Result<i64, sqlx::Error> {
+        Ok(sqlx::query("SELECT COUNT(*) FROM job WHERE kind = 'export' AND status = 'running'").fetch_one(&self.pool).await?.get(0))
+    }
+
     /// Sau khởi động lại: gói `packing` về `running`; trả mọi gói `running` để thử đóng gói lại (còn mục chưa xong thì `try_begin_pack` bỏ qua).
     pub async fn recover_exports(&self) -> Result<Vec<String>, sqlx::Error> {
         sqlx::query("UPDATE export SET status = 'running' WHERE status = 'packing'").execute(&self.pool).await?;

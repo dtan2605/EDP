@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, openAllPhotos, openTab, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c3a: chỉnh theo vùng (bộ chọn phạm vi, bảng vùng, lớp phủ, mặt nạ tải theo yêu cầu) trên RAW thật, máy chủ thật
 // (spec docs/superpowers/specs/2026-11-19-edp-gd1d6c3a-region-scope-design.md). RAW thứ nhất (có người), RAW thứ ba (không có người).
@@ -159,14 +159,16 @@ async function dragSlider(page: Page, label: string, to: number, opts: { frames:
 async function openEditor(page: Page, index: number) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles([rawFiles()[index]])
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
   await expect(toolbarOf(page)).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 120_000 })
+  await openTab(page, 'Regions') // (GĐ1d11b) bộ chọn phạm vi, cọ và thanh vùng nằm ở thẻ Regions
 }
 
 const settled = async (page: Page) => {
@@ -185,7 +187,7 @@ test('Vùng thật (ảnh có người): chọn Da, lớp phủ, chỉnh chỉ �
 
   // chủ đề đã sinh lớp Da và Nền: bốn nút phạm vi, mặc định Toàn ảnh, mặt nạ đã tải lúc mở (không force)
   const group = page.getByRole('radiogroup', { name: 'Area to adjust' })
-  await expect(group.getByRole('radio')).toHaveCount(4)
+  await expect(group.getByRole('radio')).toHaveCount(5)
   await expect(scopeRadio(page, 'Whole photo')).toBeChecked()
   await expect(scopeRadio(page, /^Skin/)).toBeEnabled()
   await expect(scopeRadio(page, /^Background/)).toBeEnabled()
@@ -334,8 +336,8 @@ test('Vùng thật (ảnh có người): chọn Da, lớp phủ, chỉnh chỉ �
   await page.getByRole('button', { name: 'Before' }).click()
   await expect(page.locator('.region-overlay')).toHaveCount(1)
 
-  // xóa hết lớp (Người, Nền, Da) → tải lại trang: Recipe không lớp, mở không gọi mặt nạ; chọn vùng thì tải theo yêu cầu (?force=1) rồi tạo lớp
-  for (const name of [/^Person/, /^Background/, /^Skin/]) {
+  // xóa hết lớp (Quần áo, Người, Nền, Da; GĐ1d9a: chủ đề nay luôn thêm auto-clothes) → tải lại trang: Recipe không lớp, mở không gọi mặt nạ; chọn vùng thì tải theo yêu cầu (?force=1) rồi tạo lớp
+  for (const name of [/^Clothes/, /^Person/, /^Background/, /^Skin/]) {
     await scopeRadio(page, name).check()
     await page.getByRole('button', { name: "Remove this area's edits" }).click()
     await settled(page)
@@ -382,7 +384,7 @@ test('Vùng thật (ảnh không có người): chọn vùng thì tải mặt n�
 
   const t0 = Date.now()
   await scopeRadio(page, /^Skin/).check()
-  await expect(page.getByText(/No person found in this photo, so Skin, Background and Person are off/)).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByText(/No person found in this photo, so Skin, Background, Person and Clothes are off/)).toBeVisible({ timeout: 120_000 })
   console.log(`d6c3a no-person detect ms ${Date.now() - t0}`)
   expect(maskRequests.map((m) => m.url)).toEqual(['/v1/images/' + imageId(page) + '/masks?force=1'])
   expect(maskRequests[0].status).toBe(200)

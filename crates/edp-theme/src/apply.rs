@@ -3,6 +3,7 @@ use crate::model::{Action, Cmp, Cond, Metric, Op, SkinWb, Subject, Theme, WbSett
 use edp_analyze::{analyze, person_fraction, skin_luma, Analysis, AnalyzeError, NormalizeParams, WbEstimate, WbReason};
 use edp_core::recipe::{Wb, WbMode};
 use edp_core::{ClampedField, ImageBuf, Layer, LayerAdjust, LayerMask, LayerMasks, MaskType, Recipe, SubjectMasks, ThemeRef};
+use edp_core::mask_resolve::resolve_layer_masks;
 use serde_json::Value;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -44,6 +45,8 @@ pub struct SubjectInfo {
     pub skin_ev: Option<f64>,
     pub skin_temp: Option<f64>,
     pub background_ev: Option<f64>,
+    /// Đã thêm lớp `auto-clothes` (GĐ1d9a, trung tính: không đổi ảnh, có sẵn để chỉnh tiếp).
+    pub clothes_layer: bool,
     /// Lý do không thêm một phần hoặc toàn bộ lớp (tiếng Việt).
     pub skipped: Vec<String>,
 }
@@ -194,7 +197,19 @@ pub fn apply_theme(theme: &Theme, analysis: &Analysis) -> Result<ThemeResult, Th
 pub fn auto_edit(img: &ImageBuf, theme: &Theme) -> Result<ThemeResult, ThemeError> {
     let params = NormalizeParams { mid_gray_luma: theme.normalize.targets.mid_gray_luma, ..NormalizeParams::default() };
     let analysis = analyze(img, &params).map_err(ThemeError::Analyze)?;
-    apply_theme(theme, &analysis)
+    let mut result = apply_theme(theme, &analysis)?;
+    add_effect_masks(&mut result, img.width, img.height)?;
+    Ok(result)
+}
+
+/// Chủ đề có hiệu ứng (`effects` trong `base_recipe`, GĐ1d20): thêm mặt nạ của chúng (khóa `layer:fx-<id>`) vào `result.masks` để mọi nơi render kết quả chạy được.
+/// Không có hiệu ứng thì không đổi gì.
+pub(crate) fn add_effect_masks(result: &mut ThemeResult, width: u32, height: u32) -> Result<(), ThemeError> {
+    if result.recipe.effects.is_empty() {
+        return Ok(());
+    }
+    result.masks = resolve_layer_masks(&result.recipe, &result.masks, None, width, height).map_err(ThemeError::Internal)?;
+    Ok(())
 }
 
 /// Như `auto_edit` nhưng điền `Analysis.skin_fraction` từ hàm `skin(ảnh, EV chuẩn hóa)` (GĐ2d; thường là `edp-mask::SkinModel::estimate`).
@@ -214,12 +229,21 @@ where
     if let Some(m) = why {
         result.notes.push(format!("skin_fraction không tính được: {m}"));
     }
+    add_effect_masks(&mut result, img.width, img.height)?;
     Ok(result)
 }
 
 /// Như `auto_edit_with_skin` và thêm lớp vùng tự động theo `theme.subject` (GĐ2g): `masks(ảnh, EV chuẩn hóa)` trả `(skin_fraction, mặt nạ mềm da và người)`
 /// (thường là `edp-mask::SkinModel::estimate_masks`). `Err(lý do)` giữ `skin_fraction = None`, không thêm lớp và ghi một ghi chú.
 pub fn auto_edit_with_subject<F>(img: &ImageBuf, theme: &Theme, masks: F) -> Result<ThemeResult, ThemeError>
+where
+    F: FnOnce(&ImageBuf, f64) -> Result<(f64, SubjectMasks), String>,
+{
+    auto_edit_subject_inner(img, theme, masks).map(|(r, _)| r)
+}
+
+/// Thân của `auto_edit_with_subject`, trả thêm mặt nạ đã dùng (GĐ1d17: `adapt` cần để tính lại lớp da khi phơi sáng đổi).
+pub(crate) fn auto_edit_subject_inner<F>(img: &ImageBuf, theme: &Theme, masks: F) -> Result<(ThemeResult, Option<SubjectMasks>), ThemeError>
 where
     F: FnOnce(&ImageBuf, f64) -> Result<(f64, SubjectMasks), String>,
 {
@@ -240,13 +264,14 @@ where
     if let (Some(s), Some(m)) = (&theme.subject, &got) {
         apply_subject(&mut result, s, img, m)?;
     }
-    Ok(result)
+    add_effect_masks(&mut result, img.width, img.height)?;
+    Ok((result, got))
 }
 
-/// Bước `subject` (spec GĐ2g mục 3.5): thêm lớp `auto-skin` và `auto-background` vào `result.recipe.layers`, mặt nạ vào `result.masks`.
+/// Bước `subject` (spec GĐ2g mục 3.5, GĐ1d9a C7): thêm lớp `auto-skin`, `auto-background` và `auto-clothes` (khi qua cổng người) vào `result.recipe.layers`, mặt nạ vào `result.masks`.
 pub(crate) fn apply_subject(result: &mut ThemeResult, s: &Subject, img: &ImageBuf, masks: &SubjectMasks) -> Result<(), ThemeError> {
     let pf = person_fraction(&masks.person);
-    let mut info = SubjectInfo { person_fraction: pf, skin_luma: None, skin_ev: None, skin_temp: None, background_ev: None, skipped: Vec::new() };
+    let mut info = SubjectInfo { person_fraction: pf, skin_luma: None, skin_ev: None, skin_temp: None, background_ev: None, clothes_layer: false, skipped: Vec::new() };
     if pf < s.min_person_fraction {
         info.skipped.push(format!("tỷ lệ người {pf:.4} dưới ngưỡng {}: không thêm lớp", s.min_person_fraction));
         result.subject = Some(info);
@@ -286,7 +311,7 @@ pub(crate) fn apply_subject(result: &mut ThemeResult, s: &Subject, img: &ImageBu
         name: Some(name.to_string()),
         enabled: true,
         opacity: 100.0,
-        mask: LayerMask { kind, reference: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() },
+        mask: LayerMask { kind, reference: None, semantic: None, feather: 0.0, expand: 0.0, invert: false, strokes: Vec::new() },
         adjust,
     };
     if skin_on {
@@ -298,6 +323,10 @@ pub(crate) fn apply_subject(result: &mut ThemeResult, s: &Subject, img: &ImageBu
         result.masks.insert("background".to_string(), masks.person.inverted());
         info.background_ev = Some(s.background_ev);
     }
+    // GĐ1d9a (spec C7): quần áo luôn có khi đã qua cổng người; lớp trung tính (adjust mặc định) không đổi ảnh
+    layers.push(layer("auto-clothes", "Quần áo (tự động)", MaskType::Clothes, LayerAdjust::default()));
+    result.masks.insert("clothes".to_string(), masks.clothes.clone());
+    info.clothes_layer = true;
     result.recipe.layers = layers;
     let more = result.recipe.clamp_to_ranges();
     result.clamped.extend(more);

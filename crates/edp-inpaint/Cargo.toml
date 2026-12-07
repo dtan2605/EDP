@@ -1,0 +1,16 @@
+[package]
+name = "edp-inpaint"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Chỉ native (không vào edp-wasm): tract-onnx và đọc tệp mô hình.
+[dependencies]
+edp-core = { path = "../edp-core" }
+tract-onnx = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -6,7 +6,6 @@ import { createExport, downloadUrl, getExport, isExportFinished, type ExportForm
 import { ApiError } from '../api/http'
 import { getImage, type ImageItem } from '../api/images'
 import { AppShell } from '../components/AppShell'
-import { stepsForImage } from '../components/WorkflowBar'
 import { useI18n } from '../i18n'
 import { buildBody, CUBE_SIZE_MAX, CUBE_SIZE_MIN, DEFAULT_FORM, exclusionOf, FORMATS, hasQuality, MAX_EXPORT_IMAGES, MIN_LONG_EDGE, setFormat, SPACES, spacesFor, validate, type Exclusion, type ExportForm, type FormError } from '../lib/exportOptions'
 import { useAuth } from '../state/AuthContext'
@@ -77,7 +76,6 @@ export function ExportScreen() {
       else if (why) excluded.push({ id: it.id, name: it.image?.filename ?? it.id, why })
     }
   }
-  const single = eligible.length === 1 && ids.length === 1 ? eligible[0] : null
   const errors = validate(form)
   const tooMany = eligible.length > MAX_EXPORT_IMAGES
   const info = poll.data
@@ -100,7 +98,7 @@ export function ExportScreen() {
   const fieldError = (e: FormError) => (errors.includes(e) ? errText(e) : null)
 
   return (
-    <AppShell email={email} current={4} steps={stepsForImage(single)}>
+    <AppShell email={email}>
       <div className="page-head">
         <h1 className="page-title">{t('export.title')}</h1>
         {imgs.status === 'ready' ? <span className="page-count">{t('export.count', { n: eligible.length })}</span> : null}

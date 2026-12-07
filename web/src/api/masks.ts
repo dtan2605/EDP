@@ -1,12 +1,12 @@
 import { ApiError, errorFrom } from './http'
-import { decodeMasks, decodeProxy, type Masks, type Proxy } from '../editor/f16'
+import { decodeMasks, decodeObjectMask, decodeProxy, type Masks, type ObjectMask, type Proxy } from '../editor/f16'
 
 const enc = encodeURIComponent
 
-async function getBinary(path: string, accept204 = false): Promise<ArrayBuffer | null> {
+async function getBinary(path: string, accept204 = false, signal?: AbortSignal): Promise<ArrayBuffer | null> {
   let res: Response
   try {
-    res = await fetch(path, { method: 'GET', credentials: 'same-origin' })
+    res = await fetch(path, { method: 'GET', credentials: 'same-origin', signal })
   } catch {
     throw new ApiError('NETWORK', 0)
   }
@@ -23,9 +23,12 @@ async function getBinary(path: string, accept204 = false): Promise<ArrayBuffer |
   return res.arrayBuffer()
 }
 
-/** Proxy linear f16 của ảnh (`GET /v1/images/{id}/proxy`), đã đổi sang f32. */
-export async function fetchProxy(id: string): Promise<Proxy> {
-  const buf = (await getBinary(`/v1/images/${enc(id)}/proxy`)) as ArrayBuffer
+/**
+ * Proxy linear f16 của ảnh (`GET /v1/images/{id}/proxy`), đã đổi sang f32. `heal`: `?heal=1` để máy chủ áp các thao tác xóa vật thể của Recipe đã lưu
+ * (không có thao tác thì máy chủ trả proxy gốc; spec GĐ1d15 mục 4). `signal`: hủy yêu cầu khi đã có yêu cầu mới hơn.
+ */
+export async function fetchProxy(id: string, heal = false, signal?: AbortSignal): Promise<Proxy> {
+  const buf = (await getBinary(`/v1/images/${enc(id)}/proxy${heal ? '?heal=1' : ''}`, false, signal)) as ArrayBuffer
   try {
     return decodeProxy(buf)
   } catch {
@@ -45,4 +48,9 @@ export async function fetchMasks(id: string, force = false): Promise<Masks | nul
   } catch {
     throw new ApiError('MASKS_INVALID', 0)
   }
+}
+
+export async function fetchObjectMask(id: string, semantic: string, signal?: AbortSignal): Promise<ObjectMask> {
+  const buf = await getBinary(`/v1/images/${enc(id)}/object-masks?semantic=${enc(semantic)}`, false, signal) as ArrayBuffer
+  try { return decodeObjectMask(buf, semantic) } catch { throw new ApiError('OBJECT_MASK_INVALID', 0) }
 }

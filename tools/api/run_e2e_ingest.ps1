@@ -2,7 +2,7 @@
 # Dung (tu goc du an, sau `. E:\tools\edp-env.ps1`):
 #   powershell -NoProfile -File tools\api\run_e2e_ingest.ps1 [-Jobs 1] [-Port 18082]
 # Dung release edp-raw-cli va edp-auto (target\release), build debug edp-api, mo hinh o <goc>\models (hoac EDP_MODEL_DIR); can GPU NVIDIA.
-# Ket qua o target\review\g1d5b\e2e\ (steps.txt, *-result.log UTF-8). Khong in ten tep RAW. Thoat 0 CHI KHI ca bon luong deu co tep ket qua va thoat 0.
+# Ket qua o target\review\g1d5b\e2e\ (steps.txt, *-result.log UTF-8). Khong in ten tep RAW. Thoat 0 CHI KHI ca nam luong deu co tep ket qua va thoat 0.
 param([int]$Jobs = 0, [int]$Port = 18082)
 $ErrorActionPreference = "Continue"
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -33,6 +33,11 @@ if (-not (Test-Path "$Out\files.txt")) { Log "files.txt missing"; Log "DONE"; ex
 $Data = "$Out\data"
 $env:EDP_DATA_DIR = $Data
 $env:EDP_BIND = "127.0.0.1:$Port"
+# GD1d23: bat MFA + JWT cho luong xac thuc v2 (khoa chi de kiem thu, KHONG dung khi van hanh).
+$env:EDP_JWT_KEY = "ZWRwLWUyZS1qd3Qta2V5LTAxMjM0NTY3ODlhYmNkZWY="
+$env:EDP_MFA_KEY = "ZWRwLWUyZS1tZmEta2V5LTAxMjM0NTY3ODlhYmNkZWY="
+$env:EDP_PUBLIC_BASE_URL = "http://127.0.0.1:$Port"
+$env:EDP_E2E_TOTP_FILE = "$Out\admin.totp"
 if (-not $env:EDP_RAW_CLI) { $env:EDP_RAW_CLI = Join-Path $Root "target\release\edp-raw-cli.exe" }
 if (-not $env:EDP_AUTO_CLI) { $env:EDP_AUTO_CLI = Join-Path $Root "target\release\edp-auto.exe" }
 if (-not $env:EDP_MODEL_DIR) { $env:EDP_MODEL_DIR = Join-Path $Root "models" }
@@ -63,7 +68,11 @@ if ($up) {
     $env:EDP_E2E_LOG = "$Out\export-result.log"
     $c4 = Run-Py "$Root\tools\api\e2e_export.py" @($url, "admin@example.com", "$Out\files.txt") "$Out\export-stdout.log" "$Out\export-result.log"
     Log "export e2e exit $c4"
-    if (($c1 -eq 0) -and ($c2 -eq 0) -and ($c3 -eq 0) -and ($c4 -eq 0)) { $rc = 0 }
+    # GD1d23: xac thuc v2 (loi moi, MFA, ma khoi phuc, JWT, 429)
+    $env:EDP_E2E_LOG = "$Out\authv2-result.log"
+    $c5 = Run-Py "$Root\tools\api\e2e_auth_v2.py" @($url, "admin@example.com") "$Out\authv2-stdout.log" "$Out\authv2-result.log"
+    Log "authv2 e2e exit $c5"
+    if (($c1 -eq 0) -and ($c2 -eq 0) -and ($c3 -eq 0) -and ($c4 -eq 0) -and ($c5 -eq 0)) { $rc = 0 }
 }
 Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep 2

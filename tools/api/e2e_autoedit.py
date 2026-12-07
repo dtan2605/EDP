@@ -21,6 +21,8 @@ from pathlib import Path
 import jsonschema
 from PIL import Image
 
+import auth_client
+
 BASE = sys.argv[1].rstrip("/")
 ADMIN = sys.argv[2]
 LIST = Path(sys.argv[3])
@@ -103,9 +105,13 @@ def poll(path, tok, done, timeout):
     return js
 
 
-s, h, _, _ = call("POST", "/v1/auth/login", {"email": ADMIN, "password": ADMIN_PW})
-adm = token(h)
-check("quản trị đăng nhập", s == 200 and adm, s)
+# GĐ1d23: quản trị bị ép bật MFA; helper tự enroll/verify (secret ở EDP_E2E_TOTP_FILE).
+try:
+    adm, _, _ = auth_client.login_admin(BASE, ADMIN, ADMIN_PW)
+    s = 200
+except auth_client.LoginError as e:
+    adm, s = None, str(e)
+check("quản trị đăng nhập (qua MFA)", s == 200 and adm, s)
 tok = new_user(adm)
 
 # ----- chủ đề -----

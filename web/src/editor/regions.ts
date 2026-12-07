@@ -6,7 +6,7 @@ import { clampControl, HSL_BANDS, HSL_PROPS, type HslBand, type HslProp, type Re
  * Chỉnh `adjust.exposure`, `adjust.temp`, `adjust.saturation`, `adjust.vibrance`, `adjust.hsl` (GĐ1d6c3c), `opacity`, mặt nạ (`feather`, `expand`, `invert`) và nét cọ `mask.strokes`. Thuần: không phụ thuộc giao diện.
  */
 
-export const REGIONS = ['skin', 'background', 'subject'] as const
+export const REGIONS = ['skin', 'background', 'subject', 'clothes'] as const
 export type Region = (typeof REGIONS)[number]
 /** Vùng tự vẽ: `area:<id lớp>`. */
 export type AreaScope = `area:${string}`
@@ -93,7 +93,8 @@ function indexOfTarget(r: Recipe, t: Target): number {
   const list = layerList(r)
   if (isArea(t)) {
     const id = areaId(t)
-    return list.findIndex((l) => isObj(l) && l.id === id && kindOf(l) === 'brush')
+    // vùng là lớp brush (tự vẽ) hoặc object (object mask của SAM 3, CR-012)
+    return list.findIndex((l) => isObj(l) && l.id === id && (kindOf(l) === 'brush' || kindOf(l) === 'object'))
   }
   return list.findIndex((l) => kindOf(l) === t)
 }
@@ -211,15 +212,17 @@ export function regionOff(r: Recipe, t: Target): 'disabled' | 'opacity0' | null 
 
 export interface AreaInfo {
   id: string
-  /** Tên do người dùng đặt (chưa đặt thì rỗng: giao diện hiển thị "Area N"). */
+  /** Tên do người dùng hoặc hệ thống đặt (chưa đặt thì rỗng: giao diện hiển thị "Area N"). */
   name: string
+  /** Vùng từ object mask của SAM 3 (CR-012) hay vùng tự vẽ. */
+  object: boolean
 }
 
-/** Các vùng tự vẽ (lớp `brush`) theo thứ tự mảng. */
+/** Các vùng hiện trong bộ chọn phạm vi: lớp `brush` (vùng tự vẽ) và lớp `object` (object mask của SAM 3, CR-012), theo thứ tự mảng. */
 export function areasOf(r: Recipe): AreaInfo[] {
   return layerList(r)
-    .filter((l): l is Obj => isObj(l) && kindOf(l) === 'brush')
-    .map((l) => ({ id: String(l.id), name: typeof l.name === 'string' ? l.name : '' }))
+    .filter((l): l is Obj => isObj(l) && (kindOf(l) === 'brush' || kindOf(l) === 'object'))
+    .map((l) => ({ id: String(l.id), name: typeof l.name === 'string' ? l.name : '', object: kindOf(l) === 'object' }))
 }
 
 /** Id chưa dùng cho vùng tự vẽ mới (`area-1`, `area-2`, ...). */
@@ -365,7 +368,11 @@ export function clearStrokes(r: Recipe, t: Target): Recipe {
 
 /** Có lớp bật cần mặt nạ AI (da, nền, người) không: không thì không cần tải mặt nạ AI (như `needs_ai_masks` ở Rust). */
 export function needsAiMasks(r: Recipe): boolean {
-  return layerList(r).some((l) => isObj(l) && l.enabled !== false && (kindOf(l) === 'skin' || kindOf(l) === 'background' || kindOf(l) === 'subject'))
+  return layerList(r).some((l) => isObj(l) && l.enabled !== false && (kindOf(l) === 'skin' || kindOf(l) === 'background' || kindOf(l) === 'subject' || kindOf(l) === 'clothes'))
+}
+
+export function objectMaskSemantics(r: Recipe): string[] {
+  return layerList(r).filter((l) => isObj(l) && l.enabled !== false && isObj(l.mask) && l.mask.type === 'object' && typeof l.mask.semantic === 'string' && l.mask.semantic.trim()).map((l) => isObj(l) && isObj(l.mask) ? l.mask.semantic as string : '').filter((v, i, a) => Boolean(v) && a.indexOf(v) === i)
 }
 
 /** Lớp có chỉnh sửa mặt nạ (nét, Expand, Feather hoặc vùng tự vẽ) cần mặt nạ cuối do WASM dựng (như `has_mask_edits` ở Rust). */
@@ -402,9 +409,10 @@ export function personFraction(m: Masks): number {
   return m.person.length === 0 ? 0 : n / m.person.length
 }
 
-/** Mặt phẳng mặt nạ AI của vùng để vẽ lớp phủ: Da = `skin`, Người = `person`, Nền = `1 − person` (như engine). */
+/** Mặt phẳng mặt nạ AI của vùng để vẽ lớp phủ: Da = `skin`, Người = `person`, Quần áo = `clothes`, Nền = `1 − person` (như engine). */
 export function regionPlane(m: Masks, region: Region): Float32Array {
   if (region === 'skin') return m.skin
+  if (region === 'clothes') return m.clothes
   if (region === 'subject') return m.person
   return m.person.map((v) => 1 - v)
 }

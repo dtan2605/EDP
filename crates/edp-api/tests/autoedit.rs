@@ -251,7 +251,16 @@ fn independent(path: &Path, theme_id: &str, scratch: &Path) -> (Value, f64, usiz
     let img = ImageBuf::new(iso.info.width, iso.info.height, data).unwrap();
     let theme = edp_theme::builtin_themes().unwrap().into_iter().find(|t| t.id == theme_id).unwrap();
     let skin = skin();
-    let tr = edp_theme::auto_edit_with_subject(&img, &theme, |i, ev| skin.estimate_masks(i, ev).map(|(e, m)| (e.skin_fraction, m)).map_err(|e| e.to_string())).unwrap();
+    // GĐ1d17: như autoedit.rs: chỉnh thích ứng đo trên bản 512 px của ảnh đầy đủ
+    let small = edp_engine::reference::shrink_for_measure(&img, edp_engine::reference::MEASURE_LONG_EDGE);
+    let long = img.width.max(img.height);
+    let (tr, _) = edp_theme::auto_edit_adaptive(
+        &img,
+        &theme,
+        |i, ev| skin.estimate_masks(i, ev).map(|(e, m)| (e.skin_fraction, m)).map_err(|e| e.to_string()),
+        |r, m| edp_engine::reference::render_for_measure(r, &small, long, m),
+    )
+    .unwrap();
     let applied = tr.rules.iter().filter(|r| matches!(r.status, edp_theme::RuleStatus::Applied)).count();
     (serde_json::to_value(&tr.recipe).unwrap(), tr.analysis.exposure_ev, applied)
 }

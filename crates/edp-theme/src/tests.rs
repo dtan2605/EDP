@@ -82,7 +82,7 @@ fn builtin_themes_load_in_order() {
     let t = builtin_themes().unwrap();
     let ids: Vec<&str> = t.iter().map(|x| x.id.as_str()).collect();
     assert_eq!(ids, ["studio-pro", "dreamy-muse", "neutral-muse", "elegant", "warm-film"]);
-    assert!(t.iter().all(|x| x.version == 3 && !x.name.vi.is_empty() && !x.name.en.is_empty() && !x.rules.is_empty()));
+    assert!(t.iter().all(|x| x.version >= 4 && x.target.is_some() && !x.name.vi.is_empty() && !x.name.en.is_empty() && !x.rules.is_empty()));
     assert_eq!(t[1].name.vi, "Thơ mộng");
 }
 
@@ -116,6 +116,8 @@ fn invalid_themes_are_rejected_with_a_reason() {
         (theme_json("{}", r#"{"exposure_offset":9}"#, "[]"), "exposure_offset"),
         (theme_json("{}", r#"{"targets":{"mid_gray_luma":0}}"#, "[]"), "mid_gray_luma"),
         (theme_json("{}", r#"{"wb":"manual"}"#, "[]"), "manual"),
+        // GĐ1d22: chủ đề không đặt được cắt/xoay (geometry không nằm trong mẫu, kiểm khóa lạ).
+        (theme_json(r#"{"geometry":{"angle":3}}"#, "{}", "[]"), "geometry"),
     ];
     for (json, expect) in cases {
         let e = Theme::from_json(&json).expect_err(&format!("phải bị từ chối: {json}"));
@@ -415,9 +417,9 @@ fn tone_rules_apply_to_all_five_themes_on_a_high_contrast_analysis() {
 }
 
 #[test]
-fn tone_rules_stay_quiet_on_a_balanced_or_boundary_analysis_and_every_theme_is_version_3() {
+fn tone_rules_stay_quiet_on_a_balanced_or_boundary_analysis_and_every_theme_is_version_4() {
     for t in builtin_themes().unwrap() {
-        assert_eq!(t.version, 3, "{}", t.id);
+        assert!(t.version >= 4, "{}", t.id); // GĐ1d17: thêm target; GĐ1d20: Studio, Dreamy, Neutral lên 5
         // ảnh cân bằng, và ảnh đúng trên biên (điều kiện là bất đẳng thức chặt)
         for a in [tone_analysis(0.05, 0.6, 0.0), tone_analysis(0.01, 0.85, 0.02)] {
             let r = apply_theme(&t, &a).unwrap();
@@ -447,7 +449,9 @@ fn subject_case(v: f32, person_all: f32) -> (ImageBuf, SubjectMasks) {
     let img = ImageBuf::new(64, 48, vec![v; 64 * 48 * 3]).unwrap();
     let skin = Mask::new(2, 1, vec![1.0, 0.0]).unwrap();
     let person = Mask::new(2, 1, vec![person_all, person_all]).unwrap();
-    (img, SubjectMasks { skin, person })
+    // quần áo không dùng trong các ca này (GĐ1d9a: chủ đề tự động không thêm lớp quần áo)
+    let clothes = Mask::new(2, 1, vec![0.0, 0.0]).unwrap();
+    (img, SubjectMasks { skin, person, clothes })
 }
 
 fn with_subject(t: &Theme, img: &ImageBuf, m: &SubjectMasks) -> ThemeResult {
@@ -489,11 +493,12 @@ fn dark_skin_gets_a_clamped_positive_layer_and_the_background_is_dimmed() {
     let want_ev = (0.28 / skin_luma).log2().clamp(-0.3, 1.5);
     assert!(want_ev > 0.3, "da tối phải được nâng: {want_ev}");
     let ids: Vec<&str> = r.recipe.layers.iter().map(|l| l.id.as_str()).collect();
-    assert_eq!(ids, ["auto-skin", "auto-background"]);
+    assert_eq!(ids, ["auto-skin", "auto-background", "auto-clothes"]);
     assert!((r.recipe.layers[0].adjust.exposure - want_ev).abs() < 1e-12);
     assert_eq!(r.recipe.layers[1].adjust.exposure, -0.3);
     assert_eq!((r.recipe.layers[0].mask.kind, r.recipe.layers[1].mask.kind), (edp_core::MaskType::Skin, edp_core::MaskType::Background));
-    assert_eq!(r.masks.len(), 2);
+    assert_eq!(r.masks.len(), 3);
+    assert_eq!(r.masks["clothes"], m.clothes);
     assert_eq!(r.masks["background"].data, m.person.inverted().data);
     assert_eq!(r.masks["skin"], m.skin);
     assert_eq!((info.skin_ev, info.background_ev), (Some(want_ev), Some(-0.3)));
@@ -501,8 +506,39 @@ fn dark_skin_gets_a_clamped_positive_layer_and_the_background_is_dimmed() {
     // kẹp ở biên trên: đích rất sáng so với da
     let hi = subject_theme(r#"{"min_person_fraction":0.05,"skin_target_luma":1.0,"skin_ev_range":[-0.3,0.4],"background_ev":0}"#);
     let r = with_subject(&hi, &img, &m);
-    assert_eq!(r.recipe.layers.len(), 1, "background_ev 0 thì không có lớp nền");
+    assert_eq!(r.recipe.layers.len(), 2, "background_ev 0 thì không có lớp nền; còn lớp da và lớp quần áo");
     assert_eq!(r.recipe.layers[0].adjust.exposure, 0.4);
+    assert_eq!(r.recipe.layers[1].id, "auto-clothes");
+}
+
+#[test]
+fn personal_theme_also_adds_the_clothes_layer() {
+    // GĐ1d9a C7: chủ đề cá nhân có mục subject do hệ thống gắn, nên cũng có lớp quần áo
+    let base = edp_core::Recipe::from_json(r#"{"version":1}"#).unwrap();
+    let t = crate::personal::personal_theme("my-test", 1, "Mine", &base, 0.0).unwrap();
+    let (img, m) = subject_case(0.05, 0.5);
+    let r = with_subject(&t, &img, &m);
+    assert!(r.recipe.layers.iter().any(|l| l.id == "auto-clothes" && l.mask_key() == "clothes"));
+    assert!(r.masks.contains_key("clothes"));
+}
+
+#[test]
+fn clothes_layer_is_neutral_and_added_whenever_person_passes_the_gate() {
+    // GĐ1d9a C7: mọi chủ đề có mục subject, qua cổng người: lớp quần áo trung tính, mặt nạ `clothes` vào kết quả
+    let t = subject_theme(SUBJECT);
+    let (img, m) = subject_case(0.05, 0.5);
+    let r = with_subject(&t, &img, &m);
+    let c = r.recipe.layers.iter().find(|l| l.id == "auto-clothes").expect("có lớp quần áo");
+    assert_eq!(c.mask.kind, edp_core::MaskType::Clothes);
+    assert_eq!(c.mask_key(), "clothes");
+    assert_eq!(c.adjust, edp_core::LayerAdjust::default(), "adjust trung tính");
+    assert!(r.subject.as_ref().unwrap().clothes_layer);
+    assert_eq!(r.masks["clothes"], m.clothes);
+    // dưới ngưỡng người: không có lớp, không có mặt nạ
+    let (img, m) = subject_case(0.05, 0.01);
+    let r = with_subject(&t, &img, &m);
+    assert!(!r.recipe.layers.iter().any(|l| l.id == "auto-clothes") && !r.masks.contains_key("clothes"));
+    assert!(!r.subject.unwrap().clothes_layer);
 }
 
 #[test]
@@ -520,7 +556,7 @@ fn skin_already_at_target_or_person_too_small_adds_no_skin_layer() {
     let on = subject_theme(&format!(r#"{{"min_person_fraction":0.05,"skin_target_luma":{measured},"skin_ev_range":[-1,1],"background_ev":-0.3}}"#));
     let r = with_subject(&on, &img, &m);
     let ids: Vec<&str> = r.recipe.layers.iter().map(|l| l.id.as_str()).collect();
-    assert_eq!(ids, ["auto-background"]);
+    assert_eq!(ids, ["auto-background", "auto-clothes"]);
     assert!(r.subject.unwrap().skipped.iter().any(|s| s.contains("không thêm EV cho lớp da")));
 }
 
@@ -570,4 +606,20 @@ fn every_builtin_theme_has_a_valid_subject() {
         assert_eq!(s.skin_wb, if t.id == "studio-pro" { SkinWb::Global } else { SkinWb::SkinOnly }, "{}", t.id);
         assert!(s.background_ev <= 0.0 && s.skin_ev_range[0] <= s.skin_ev_range[1], "{}", t.id);
     }
+}
+
+#[test]
+fn theme_effects_are_kept_and_their_masks_resolved() {
+    // GĐ1d20: chủ đề có hiệu ứng (glow toàn ảnh): Recipe mang hiệu ứng và `masks` có khóa `layer:fx-<id>` để render được
+    let t = theme_with(
+        r#"{"effects":[{"id":"theme-glow","type":"glow","intensity":30,"blend":"add","color":{"hue":28,"sat":30,"value":100},"shape":{"radius":28,"threshold":55}}]}"#,
+        "{}",
+        "[]",
+    );
+    let img = ImageBuf::new(64, 48, vec![0.18; 64 * 48 * 3]).unwrap();
+    let r = auto_edit(&img, &t).unwrap();
+    assert_eq!(r.recipe.effects.len(), 1);
+    assert!(r.masks.contains_key("layer:fx-theme-glow"), "{:?}", r.masks.keys().collect::<Vec<_>>());
+    // chủ đề không có hiệu ứng: không thêm mặt nạ nào
+    assert!(auto_edit(&img, &theme("[]")).unwrap().masks.is_empty());
 }

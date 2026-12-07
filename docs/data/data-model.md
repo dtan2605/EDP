@@ -40,7 +40,16 @@ CREATE TABLE user (
   must_change_password INTEGER NOT NULL DEFAULT 1,  -- mật khẩu tạm do quản trị đặt (AC-FR-003-04)
   failed_count  INTEGER NOT NULL DEFAULT 0,         -- đăng nhập sai liên tiếp trong cửa sổ 15 phút (FR-002)
   first_failed_at TEXT,
-  locked_until  TEXT
+  locked_until  TEXT,
+  -- GĐ1d23 (CR-008, migration 0008_auth_v2.sql): xác thực v2
+  token_version INTEGER NOT NULL DEFAULT 0,        -- tăng để thu hồi mọi JWT của người dùng
+  mfa_enabled   INTEGER NOT NULL DEFAULT 0,
+  mfa_secret_enc TEXT,                             -- secret TOTP mã hóa bằng EDP_MFA_KEY (chacha20poly1305), không bao giờ trả ra ngoài
+  mfa_confirmed_at TEXT,
+  mfa_last_step INTEGER,                           -- bước TOTP đã dùng; mã mới phải có bước lớn hơn
+  mfa_failed_count INTEGER NOT NULL DEFAULT 0,     -- 5 lần sai trong 15 phút thì khóa 15 phút (FR-047)
+  mfa_first_failed_at TEXT,
+  mfa_locked_until TEXT
 );
 
 -- GĐ1d5a: phiên đăng nhập. `id` là SHA-256 (hex) của mã phiên; mã thật chỉ nằm trong cookie.
@@ -56,7 +65,7 @@ CREATE INDEX session_user ON session(user_id);
 CREATE TABLE image (
   id            TEXT PRIMARY KEY,
   user_id       TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-  filename      TEXT NOT NULL,
+  filename      TEXT NOT NULL,       -- tên hiển thị; loại nguồn suy ra từ stored_name (png, jpg, raw, cr3)
   sha256        TEXT NOT NULL,
   size_bytes    INTEGER NOT NULL,
   make          TEXT,
@@ -217,6 +226,60 @@ CREATE TABLE batch_item (
 
 Trạng thái của batch được suy ra từ trạng thái các job con, không lưu riêng, để không bị lệch.
 
+### 2.2 Xác thực v2 (GĐ1d23, CR-008)
+
+Migration `0008_auth_v2.sql`. Mọi cột thời gian ISO-8601 UTC; mã vé, mã khôi phục và refresh token **chỉ lưu băm** (SHA-256 hex), mã thật chỉ nằm trong phản hồi một lần hoặc trong cookie.
+
+```sql
+-- Mã khôi phục MFA: 10 mã dạng XXXXX-XXXXX, mỗi mã dùng một lần (FR-047).
+CREATE TABLE mfa_recovery_code (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  code_hash  TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  used_at    TEXT,
+  UNIQUE (user_id, code_hash)
+);
+
+-- Vé tạm sau khi đúng mật khẩu nhưng chưa qua MFA; hạn EDP_MFA_TICKET_SECONDS (mặc định 300 giây).
+CREATE TABLE mfa_ticket (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  purpose    TEXT NOT NULL CHECK (purpose IN ('verify','enroll')),
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at    TEXT
+);
+
+-- Refresh token đục, xoay vòng theo họ; dùng lại token đã dùng thì thu hồi cả họ (TOKEN_REUSED).
+CREATE TABLE refresh_token (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  family_id   TEXT NOT NULL,
+  token_hash  TEXT NOT NULL UNIQUE,
+  created_at  TEXT NOT NULL,
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT,
+  revoked_at  TEXT,
+  replaced_by TEXT
+);
+
+-- Lời mời một lần do quản trị phát (FR-046); token thật chỉ nằm trong liên kết gửi đi.
+CREATE TABLE registration_invite (
+  id         TEXT PRIMARY KEY,
+  email      TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_by TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at    TEXT,
+  revoked_at TEXT,
+  email_sent INTEGER NOT NULL DEFAULT 0
+);
+```
+
+`audit_log` được dựng lại: thêm `request_id TEXT`, `result TEXT NOT NULL DEFAULT 'ok'` và các action mới `invite_create`, `invite_email_sent`, `invite_email_failed`, `invite_revoke`, `invite_accept`, `mfa_enroll_start`, `mfa_enroll`, `mfa_verify_failed`, `mfa_disable`, `mfa_reset`, `token_issue`, `token_refresh`, `token_revoke`, `rate_limited`. Không có cột IP hay user-agent (Q-032). Tác vụ dọn định kỳ xóa vé MFA, refresh token và lời mời đã hết hạn quá 30 ngày.
+
 ## 3. Bố cục lưu trữ tệp
 
 ```
@@ -276,3 +339,6 @@ Giá trị cụ thể: chờ quyết định (câu hỏi mở trong SRS). **Ch�
 - Migration schema bằng tệp SQL đánh số tăng dần, chạy khi khởi động; có test tạo DB mới và nâng cấp từ bản trước.
 - Sao lưu: SQLite dùng backup API hoặc `VACUUM INTO` định kỳ; RAW gốc sao lưu cùng. Chi tiết ở `docs/ops/deployment.md`.
 - Đường nâng cấp lên Postgres: chỉ đổi lớp truy cập dữ liệu; schema giữ nguyên ý nghĩa.
+### 2.1a Thư viện hai tab (GĐ1d24, CR-009)
+
+Không thêm bảng hoặc migration. `GET /v1/library` chỉ đọc và gom dữ liệu từ `image`, `batch`, `batch_item` và `recipe_revision`, lọc theo `user_id`; `GET /v1/images/{id}` chỉ bổ sung tham chiếu `batch`.

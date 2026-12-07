@@ -26,6 +26,11 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ putImageData })) as unknown as HTMLCanvasElement['getContext'])
   vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })))
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'regions' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'regions')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -61,9 +66,10 @@ function fakeEngine(): FakeEngine {
     calls,
     setImage: vi.fn(),
     setMasks: vi.fn(),
+    setObjectMask: vi.fn(),
     setSourceSize: vi.fn(),
-    layerMask: () => new Float32Array(16),
-    maskGrid: () => [4, 4],
+    layerMask: vi.fn(() => new Float32Array(16)),
+    maskGrid: vi.fn(() => [4, 4]),
     render: async (json, half) => {
       calls.push({ recipe: JSON.parse(json) as Recipe, half })
       return new Uint8Array(half ? 4 * 3 * 4 : 8 * 6 * 4)
@@ -87,7 +93,7 @@ function fakeSave() {
 }
 
 /** Mặt nạ 4×4: `person` (và `skin`) là giá trị cố định cho mọi ô. */
-const masksOf = (person: number, skin = person): Masks => ({ width: 4, height: 4, skin: new Float32Array(16).fill(skin), person: new Float32Array(16).fill(person) })
+const masksOf = (person: number, skin = person): Masks => ({ width: 4, height: 4, skin: new Float32Array(16).fill(skin), person: new Float32Array(16).fill(person), clothes: new Float32Array(16) })
 
 function mount(opts: { recipe?: Recipe; masks?: Partial<MasksApi> } = {}) {
   const engine = fakeEngine()
@@ -121,7 +127,7 @@ describe('bộ chọn phạm vi', () => {
     mount()
     await advance(10)
     const group = screen.getByRole('radiogroup', { name: 'Area to adjust' })
-    expect(within(group).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['whole', 'skin', 'background', 'subject'])
+    expect(within(group).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['whole', 'skin', 'background', 'subject', 'clothes'])
     expect(scope('Whole photo').checked).toBe(true)
     expect(document.querySelector('details[data-group="basic"]')).not.toBeNull()
     expect(document.querySelector('.region-panel')).toBeNull()
@@ -161,6 +167,18 @@ describe('bộ chọn phạm vi', () => {
     m.setMasks({ status: 'ready', data: masksOf(1, 0.5), epoch: 1 })
     await advance(10)
     expect(screen.queryByText('Finding the region…')).toBeNull()
+    expect(range('Exposure')).toHaveValue('0')
+  })
+
+  it('lớp object mask của SAM 3 (CR-012) hiện như một vùng trong bộ chọn và chỉnh được', async () => {
+    const recipe: Recipe = { ...plain(), layers: [{ id: 'object-stone', name: 'Stone', enabled: true, opacity: 100, mask: { type: 'object', semantic: 'stone', ref: 'object:stone' }, adjust: {} }] }
+    mount({ recipe })
+    await advance(10)
+    const group = screen.getByRole('radiogroup', { name: 'Area to adjust' })
+    expect(within(group).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['whole', 'skin', 'background', 'subject', 'clothes', 'area:object-stone'])
+    choose(/^Stone/)
+    await advance(10)
+    expect(scope(/^Stone/).checked).toBe(true)
     expect(range('Exposure')).toHaveValue('0')
   })
 })
@@ -314,7 +332,7 @@ describe('lớp phủ vùng', () => {
   })
 
   it('vẽ mặt nạ vào canvas phụ: Da theo skin, Nền = 1 − person; alpha tối đa 0,45', async () => {
-    mount({ masks: { data: { width: 2, height: 1, skin: Float32Array.from([1, 0]), person: Float32Array.from([1, 0.5]) } } })
+    mount({ masks: { data: { width: 2, height: 1, skin: Float32Array.from([1, 0]), person: Float32Array.from([1, 0.5]), clothes: new Float32Array(2) } } })
     await advance(10)
     choose(/^Skin/)
     await advance(10)
@@ -350,7 +368,7 @@ describe('không có người và mặt nạ lỗi', () => {
     await advance(10)
     for (const n of [/^Skin/, /^Background/, /^Person/]) expect(scope(n)).toBeDisabled()
     expect(scope('Whole photo')).not.toBeDisabled()
-    expect(screen.getByText('No person found in this photo, so Skin, Background and Person are off. Use Whole photo or draw a new area.')).toBeInTheDocument()
+    expect(screen.getByText('No person found in this photo, so Skin, Background, Person and Clothes are off. Use Whole photo or draw a new area.')).toBeInTheDocument()
     expect(scope('Whole photo').checked).toBe(true)
   })
 
@@ -364,16 +382,16 @@ describe('không có người và mặt nạ lỗi', () => {
     await advance(10)
     expect(scope('Whole photo').checked).toBe(true)
     expect(document.querySelector('details[data-group="basic"]')).not.toBeNull()
-    expect(screen.getByText('No person found in this photo, so Skin, Background and Person are off. Use Whole photo or draw a new area.')).toBeInTheDocument()
+    expect(screen.getByText('No person found in this photo, so Skin, Background, Person and Clothes are off. Use Whole photo or draw a new area.')).toBeInTheDocument()
   })
 
   it('đúng 5% người thì không khóa; dưới 5% thì khóa', async () => {
-    const at = (n: number): Masks => ({ width: 20, height: 1, skin: new Float32Array(20), person: Float32Array.from({ length: 20 }, (_, i) => (i < n ? 1 : 0)) })
+    const at = (n: number): Masks => ({ width: 20, height: 1, skin: new Float32Array(20), person: Float32Array.from({ length: 20 }, (_, i) => (i < n ? 1 : 0)), clothes: new Float32Array(20) })
     const a = mount({ masks: { data: at(1) } })
     await advance(10)
     expect(scope(/^Skin/)).not.toBeDisabled()
     a.unmount()
-    mount({ masks: { data: { width: 40, height: 1, skin: new Float32Array(40), person: Float32Array.from({ length: 40 }, (_, i) => (i < 1 ? 1 : 0)) } } })
+    mount({ masks: { data: { width: 40, height: 1, skin: new Float32Array(40), person: Float32Array.from({ length: 40 }, (_, i) => (i < 1 ? 1 : 0)), clothes: new Float32Array(40) } } })
     await advance(10)
     expect(scope(/^Skin/)).toBeDisabled()
   })
@@ -382,7 +400,7 @@ describe('không có người và mặt nạ lỗi', () => {
     const a = mount({ recipe: plain(), masks: { status: 'failed', data: null } })
     await advance(10)
     expect(scope(/^Skin/)).toBeDisabled()
-    expect(screen.getByText('The areas could not be found, so Skin, Background and Person are unavailable. You can still draw a new area.')).toBeInTheDocument()
+    expect(screen.getByText('The areas could not be found, so Skin, Background, Person and Clothes are unavailable. You can still draw a new area.')).toBeInTheDocument()
     expect(screen.queryByText(/area layers could not be loaded/)).toBeNull()
     a.unmount()
     mount({ masks: { status: 'failed', data: null } })
@@ -448,11 +466,20 @@ function binaryProxy(w: number, h: number): ArrayBuffer {
 }
 function binaryMasks(w: number, h: number): ArrayBuffer {
   const n = w * h
-  const buf = new ArrayBuffer(32 + 2 * n * 2)
+  const buf = new ArrayBuffer(32 + 3 * n * 2)
   const dv = new DataView(buf)
   'EDPMASKS'.split('').forEach((c, i) => dv.setUint8(i, c.charCodeAt(0)))
-  ;[1, w, h, 2, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
-  for (let i = 0; i < 2 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
+  ;[2, w, h, 3, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
+  for (let i = 0; i < 3 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
+  return buf
+}
+function binaryObjectMask(w: number, h: number): ArrayBuffer {
+  const n = w * h
+  const buf = new ArrayBuffer(32 + n * 2)
+  const dv = new DataView(buf)
+  'EDPOBJMS'.split('').forEach((c, i) => dv.setUint8(i, c.charCodeAt(0)))
+  ;[1, w, h, 1, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
+  for (let i = 0; i < n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
   return buf
 }
 
@@ -564,5 +591,44 @@ describe('useEditorSession: mặt nạ theo yêu cầu', () => {
     const m = (result.current as Extract<typeof result.current, { status: 'ready' }>).masks
     expect(m.status).toBe('idle')
     expect(engine.setMasks).not.toHaveBeenCalled()
+  })
+})
+
+describe('useEditorSession: object mask thêm giữa phiên', () => {
+  const api = (result: { current: ReturnType<typeof useEditorSession> }) => (result.current as Extract<ReturnType<typeof useEditorSession>, { status: 'ready' }>).masks
+
+  it('loadObjects tải object mask còn thiếu vào động cơ, tăng epoch, không tải lại semantic đã có', async () => {
+    const urls = stubFetch((u) => (u.endsWith('/proxy') ? okBytes(binaryProxy(8, 6)) : u.includes('/object-masks') ? okBytes(binaryObjectMask(4, 4)) : new Response('[]')))
+    const engine = fakeEngine()
+    const factory = factoryOf(engine)
+    const { result } = renderHook(() => useEditorSession('i1', plain(), factory))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(api(result).epoch).toBe(0)
+    act(() => api(result).loadObjects?.(['flower_bouquet']))
+    await waitFor(() => expect(engine.setObjectMask).toHaveBeenCalledTimes(1))
+    const call = (engine.setObjectMask as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(call.slice(0, 3)).toEqual(['flower_bouquet', 4, 4])
+    await waitFor(() => expect(api(result).epoch).toBe(1))
+    act(() => api(result).loadObjects?.(['flower_bouquet']))
+    await advance(10)
+    expect(urls.filter((u) => u.includes('/object-masks'))).toHaveLength(1)
+  })
+
+  it('máy chủ trả 404 tạm thời (Editor chưa lưu revision): thử lại rồi thành công, không báo failed', async () => {
+    let calls = 0
+    stubFetch((u) => {
+      if (u.endsWith('/proxy')) return okBytes(binaryProxy(8, 6))
+      if (u.includes('/object-masks')) return ++calls < 3 ? new Response(JSON.stringify({ code: 'OBJECT_MASK_NOT_FOUND' }), { status: 404, headers: { 'Content-Type': 'application/json' } }) : okBytes(binaryObjectMask(4, 4))
+      return new Response('[]')
+    })
+    const engine = fakeEngine()
+    const factory = factoryOf(engine)
+    const { result } = renderHook(() => useEditorSession('i1', plain(), factory))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    act(() => api(result).loadObjects?.(['flower_bouquet']))
+    await advance(1500)
+    await advance(1500)
+    await waitFor(() => expect(engine.setObjectMask).toHaveBeenCalledTimes(1))
+    expect(api(result).status).not.toBe('failed')
   })
 })

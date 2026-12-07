@@ -28,6 +28,11 @@ beforeEach(() => {
   putImageData.mockClear()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({ putImageData })) as unknown as HTMLCanvasElement['getContext'])
 })
+// GĐ1d11b: Editor mở sẵn thẻ 'adjust' (điều khiển nằm trong thẻ ẩn bị loại khỏi truy vấn; khẳng định giữ nguyên)
+beforeEach(() => {
+  window.localStorage.setItem('edp.editor.tab', 'adjust')
+})
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -488,7 +493,8 @@ describe('Editor: cân bằng trắng, lớp vùng, Trước/Sau, lịch sử', 
     mountWorkspace()
     await advance(10)
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    await u.click(screen.getByRole('button', { name: 'History' }))
+    // GĐ1d11b vòng 2: nút Lịch sử trên thanh đã bỏ, lịch sử là thẻ History
+    await u.click(screen.getByRole('tab', { name: 'History' }))
     const list = await screen.findByRole('list', { name: 'History' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
     expect(within(list).getByText('Theme applied')).toBeInTheDocument()
@@ -518,11 +524,11 @@ function binaryProxy(w: number, h: number): ArrayBuffer {
 }
 function binaryMasks(w: number, h: number): ArrayBuffer {
   const n = w * h
-  const buf = new ArrayBuffer(32 + 2 * n * 2)
+  const buf = new ArrayBuffer(32 + 3 * n * 2)
   const dv = new DataView(buf)
   'EDPMASKS'.split('').forEach((c, i) => dv.setUint8(i, c.charCodeAt(0)))
-  ;[1, w, h, 2, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
-  for (let i = 0; i < 2 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
+  ;[2, w, h, 3, 1, 0].forEach((v, i) => dv.setUint32(8 + 4 * i, v, true))
+  for (let i = 0; i < 3 * n; i++) dv.setUint16(32 + 2 * i, 0x3800, true)
   return buf
 }
 

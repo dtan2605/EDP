@@ -9,9 +9,11 @@ macro_rules! img_cols {
         "id, user_id, filename, stored_name, sha256, size_bytes, make, model, width, height, status, error_code, error_detail, libraw_version, created_at, \
          COALESCE((SELECT MAX(r.revision) FROM recipe_revision r WHERE r.image_id = image.id), 0) AS revision, \
          (SELECT r.theme_id FROM recipe_revision r WHERE r.image_id = image.id ORDER BY r.revision DESC LIMIT 1) AS theme_id, \
-         (SELECT r.theme_version FROM recipe_revision r WHERE r.image_id = image.id ORDER BY r.revision DESC LIMIT 1) AS theme_version"
+         (SELECT r.theme_version FROM recipe_revision r WHERE r.image_id = image.id ORDER BY r.revision DESC LIMIT 1) AS theme_version,          (SELECT r.created_at FROM recipe_revision r WHERE r.image_id = image.id ORDER BY r.revision DESC LIMIT 1) AS edited_at,          (SELECT r.label FROM recipe_revision r WHERE r.image_id = image.id ORDER BY r.revision DESC LIMIT 1) AS edit_label"
     };
 }
+// GĐ1d24: `store_library` dùng chung danh sách cột và bộ đọc dòng để ảnh trả về giống hệt `GET /v1/images`.
+pub(crate) use img_cols;
 
 #[derive(Debug, Clone)]
 pub struct ImageRow {
@@ -34,6 +36,9 @@ pub struct ImageRow {
     pub revision: i64,
     pub theme_id: Option<String>,
     pub theme_version: Option<i64>,
+    /// Thời điểm và nhãn của revision mới nhất (`auto`, `manual`, `batch:<id>`, `restore:N`); `None` khi chưa có Recipe (GĐ1d21).
+    pub edited_at: Option<String>,
+    pub edit_label: Option<String>,
 }
 
 /// Một revision Recipe (GĐ1d5c).
@@ -83,7 +88,7 @@ pub struct JobRow {
     pub result_json: Option<String>,
 }
 
-fn image_from(r: &SqliteRow) -> ImageRow {
+pub(crate) fn image_from(r: &SqliteRow) -> ImageRow {
     ImageRow {
         id: r.get("id"),
         user_id: r.get("user_id"),
@@ -103,6 +108,8 @@ fn image_from(r: &SqliteRow) -> ImageRow {
         revision: r.get("revision"),
         theme_id: r.get("theme_id"),
         theme_version: r.get("theme_version"),
+        edited_at: r.get("edited_at"),
+        edit_label: r.get("edit_label"),
     }
 }
 
@@ -188,13 +195,13 @@ pub struct IngestDone<'a> {
     pub result_json: &'a str,
 }
 
-async fn begin_immediate(store: &Store) -> Result<PoolConnection<Sqlite>, sqlx::Error> {
+pub(crate) async fn begin_immediate(store: &Store) -> Result<PoolConnection<Sqlite>, sqlx::Error> {
     let mut conn = store.pool.acquire().await?;
     sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
     Ok(conn)
 }
 
-async fn end(mut conn: PoolConnection<Sqlite>, commit: bool) -> Result<(), sqlx::Error> {
+pub(crate) async fn end(mut conn: PoolConnection<Sqlite>, commit: bool) -> Result<(), sqlx::Error> {
     sqlx::query(if commit { "COMMIT" } else { "ROLLBACK" }).execute(&mut *conn).await.map(|_| ())
 }
 

@@ -1,0 +1,353 @@
+{
+ "_note": "GĐ1d14: kiểm mẫu dapple, window, shafts và không nhầm với sunlight/backlight. Báo cáo mô phỏng ảnh chân dung ngoài trời. Do trợ lý viết, không phải bộ mù.",
+ "cases": [
+  {
+   "id": "e1",
+   "group": "dapple",
+   "command": "thêm nắng xuyên qua tán lá",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "dapple",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "group": "dapple",
+   "command": "add dappled sunlight through the leaves",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "dapple",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "group": "window",
+   "command": "nắng chiếu qua cửa sổ từ bên trái",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "window",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "group": "window",
+   "command": "add sunlight coming through a window",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "window",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "group": "shafts",
+   "command": "thêm tia nắng xuyên qua cây",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "group": "shafts",
+   "command": "add god rays from the sun",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e7",
+   "group": "shafts",
+   "command": "tao tia sang nhu god rays",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e8",
+   "group": "sunlight",
+   "command": "thêm ánh nắng ấm từ bên phải",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "sunlight",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e9",
+   "group": "sunlight",
+   "command": "add a warm sunlight from the right",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "sunlight",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e10",
+   "group": "backlight",
+   "command": "tạo nắng và rim light tóc hoặc body",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "backlight",
+      "action": "add"
+     }
+    }
+   ]
+  },
+  {
+   "id": "e11",
+   "group": "negative",
+   "command": "make the background darker",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "scope": "background",
+     "param": "exposure",
+     "sign": -1
+    }
+   ],
+   "no_effects": true
+  },
+  {
+   "id": "e12",
+   "group": "remove",
+   "command": "bỏ tia nắng đi",
+   "report": {
+    "brightness": "normal",
+    "exposure_stops": 0.0,
+    "contrast": "normal",
+    "highlights_clipped_pct": 0,
+    "shadows_clipped_pct": 3,
+    "saturation": "normal",
+    "cast": "neutral",
+    "cast_strength": "none",
+    "people": {
+     "frame_pct": 14.0,
+     "skin_vs_frame_stops": 0.6,
+     "background_vs_frame_stops": -0.6
+    }
+   },
+   "current": {},
+   "expect": [
+    {
+     "effect": {
+      "preset": "shafts",
+      "action": "remove"
+     }
+    }
+   ]
+  }
+ ]
+}

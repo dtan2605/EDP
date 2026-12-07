@@ -212,7 +212,7 @@ describe('bước ② chọn chủ đề', () => {
       if (url.startsWith('/v1/images?')) return { status: 200, body: { items: [], next_cursor: null } }
     })
     mount('/images/i1/theme')
-    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your photos' })).toBeInTheDocument()
     expect(await screen.findByText('This photo is still being processed.')).toBeInTheDocument()
   })
 })
@@ -429,13 +429,17 @@ describe('Thư viện (d6b)', () => {
     const items = [photo({ id: 'a', filename: 'A.CR3' }), photo({ id: 'b', filename: 'B.NEF' })]
     mockFetch((url) => {
       if (url === '/v1/auth/me') return { status: 200, body: me }
-      if (url.startsWith('/v1/images?')) return { status: 200, body: { items, next_cursor: null } }
+      if (url.startsWith('/v1/library')) {
+        const wrapped = items.map((image) => ({ kind: 'image', image, image_ids: [image.id], batch: null }))
+        return { status: 200, body: { edited: { total_images: 0, total_items: 0, items: [], next_cursor: null }, fresh: { total_images: wrapped.length, total_items: wrapped.length, items: wrapped, next_cursor: null } } }
+      }
     })
-    mount('/library')
+    mount('/library/all')
     const u = user()
     await u.click(await screen.findByRole('checkbox', { name: 'Select A.CR3' }))
     await u.click(screen.getByRole('checkbox', { name: 'Select B.NEF' }))
     expect(screen.getByRole('link', { name: 'Export (2)' })).toHaveAttribute('href', '/export?image=a&image=b')
-    expect(screen.getByRole('link', { name: 'Open A.CR3' })).toHaveAttribute('href', '/images/a/theme')
+    // GĐ1d24: ảnh chưa chỉnh nằm ở /library/all, trong khu Not edited yet.
+    expect(screen.getAllByRole('link', { name: 'Choose theme' })[0]).toHaveAttribute('href', '/images/a/theme')
   })
 })

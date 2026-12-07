@@ -94,3 +94,13 @@ fn list_themes_and_theme_validation() {
     assert!(e.contains("khong-co") && e.contains("neutral-muse") && e.contains("studio-pro"), "{e}");
     assert!(USAGE.contains("--format") && USAGE.contains("mã thoát"));
 }
+
+#[test]
+fn no_adapt_turns_the_adaptive_step_off() {
+    let base = args(&["x.nef", "--theme", "neutral-muse", "--out", "out"]);
+    assert!(parse_args(&base).unwrap().use_adapt);
+    let mut off = base.clone();
+    off.push("--no-adapt".into());
+    assert!(!parse_args(&off).unwrap().use_adapt);
+    assert!(USAGE.contains("--no-adapt"));
+}

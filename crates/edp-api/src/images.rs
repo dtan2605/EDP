@@ -20,11 +20,14 @@ fn file_err(filename: &str, code: &str, message: &str) -> Value {
 }
 
 pub fn image_json(r: &ImageRow, job_id: Option<&str>) -> Value {
+    let source = r.stored_name.rsplit('.').next().unwrap_or("raw");
     let mut v = json!({
         "id": r.id, "status": r.status, "filename": r.filename, "make": r.make, "model": r.model,
+        "source": source,
         "width": r.width, "height": r.height, "size_bytes": r.size_bytes, "created_at": r.created_at,
         "revision": r.revision,
         "theme": r.theme_id.as_ref().map(|id| json!({"id": id, "version": r.theme_version})),
+        "edited_at": r.edited_at, "edit_label": r.edit_label,
     });
     if r.status == "failed" {
         v["error"] = json!({"code": r.error_code, "message": r.error_detail});
@@ -110,15 +113,12 @@ async fn receive_file(st: &AppState, user: &crate::store::UserRow, filename: &st
                 if family.is_none() {
                     let take = chunk.len().min(storage::HEAD_BYTES - head.len());
                     head.extend_from_slice(&chunk[..take]);
-                    if head.len() >= storage::HEAD_BYTES {
-                        match storage::raw_family(&head) {
-                            Some(f) => family = Some(f),
-                            None => {
-                                drop(file);
-                                discard(&tmp_path);
-                                return file_err(filename, "UPLOAD_NOT_RAW", "Không phải tệp RAW được hỗ trợ");
-                            }
-                        }
+                    if let Some(f) = storage::input_family(&head) {
+                        family = Some(f);
+                    } else if head.len() >= storage::HEAD_BYTES {
+                        drop(file);
+                        discard(&tmp_path);
+                        return file_err(filename, "UPLOAD_UNSUPPORTED_FORMAT", "Không phải tệp RAW, PNG hoặc JPEG được hỗ trợ");
                     }
                 }
                 hasher.update(&chunk);
@@ -140,7 +140,7 @@ async fn receive_file(st: &AppState, user: &crate::store::UserRow, filename: &st
     drop(file);
     let Some(family) = family.filter(|_| total > 0 && flushed) else {
         discard(&tmp_path);
-        return file_err(filename, "UPLOAD_NOT_RAW", "Không phải tệp RAW được hỗ trợ");
+        return file_err(filename, "UPLOAD_UNSUPPORTED_FORMAT", "Không phải tệp RAW, PNG hoặc JPEG được hỗ trợ");
     };
     let sha = hex(&hasher.finalize());
     let (image_id, job_id) = (uuid::Uuid::new_v4().to_string(), uuid::Uuid::new_v4().to_string());
@@ -170,9 +170,7 @@ async fn receive_file(st: &AppState, user: &crate::store::UserRow, filename: &st
             return file_err(filename, "INTERNAL", "Lỗi máy chủ");
         }
     }
-    if let Err(e) = st.store.add_audit(Some(&user.id), "upload", Some(&image_id), &now).await {
-        tracing::error!("không ghi được nhật ký upload: {e}");
-    }
+    crate::routes::audit(&st, Some(&user.id), "upload", Some(&image_id)).await;
     st.notify.notify_one();
     match st.store.get_image(&user.id, &image_id).await {
         Ok(Some(row)) => json!({"filename": filename, "image": image_json(&row, Some(&job_id))}),
@@ -207,7 +205,13 @@ pub async fn list(State(st): State<AppState>, ActiveUser(user): ActiveUser, Quer
 
 pub async fn get_one(State(st): State<AppState>, ActiveUser(user): ActiveUser, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
     let row = st.store.get_image(&user.id, &id).await?.ok_or_else(ApiError::not_found)?;
-    Ok(Json(image_json(&row, None)))
+    let mut v = image_json(&row, None);
+    // GĐ1d24 (CR-009 mục 2.5): lô mới nhất chứa ảnh, để giao diện có liên kết quay lại lô.
+    v["batch"] = match st.store.latest_batch_of_image(&user.id, &id).await? {
+        Some(b) => json!({"id": b.id, "total": b.total, "status": b.status}),
+        None => Value::Null,
+    };
+    Ok(Json(v))
 }
 
 // ----- thử lại, xóa -----
@@ -245,15 +249,13 @@ pub async fn delete(State(st): State<AppState>, ActiveUser(user): ActiveUser, Pa
         tracing::error!(image_id = %img.id, "không xóa hết thư mục của ảnh");
         return Err(ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "DELETE_INCOMPLETE", "Đã xóa bản ghi nhưng chưa xóa hết tệp"));
     }
-    if let Err(e) = st.store.add_audit(Some(&user.id), "delete", Some(&img.id), &fmt(st.now())).await {
-        tracing::error!("không ghi được nhật ký delete: {e}");
-    }
+    crate::routes::audit(&st, Some(&user.id), "delete", Some(&img.id)).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
 // ----- proxy, thumbnail, job -----
 
-async fn serve_file(st: &AppState, user_id: &str, id: &str, which: &str, content_type: &'static str) -> Result<Response, ApiError> {
+pub(crate) async fn serve_file(st: &AppState, user_id: &str, id: &str, which: &str, content_type: &'static str) -> Result<Response, ApiError> {
     let img = st.store.get_image(user_id, id).await?.ok_or_else(ApiError::not_found)?;
     if img.status != "ready" {
         return Err(ApiError::new(StatusCode::CONFLICT, "IMAGE_NOT_READY", "Ảnh chưa xử lý xong"));
@@ -266,7 +268,16 @@ async fn serve_file(st: &AppState, user_id: &str, id: &str, which: &str, content
     Ok(([(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, "private, no-store")], bytes).into_response())
 }
 
-pub async fn proxy(State(st): State<AppState>, ActiveUser(user): ActiveUser, Path(id): Path<String>) -> Result<Response, ApiError> {
+#[derive(Deserialize)]
+pub struct ProxyQuery {
+    /// `1`: proxy đã áp các thao tác xóa vật thể của Recipe mới nhất (GĐ1d15); vắng hoặc khác thì như cũ.
+    heal: Option<String>,
+}
+
+pub async fn proxy(State(st): State<AppState>, ActiveUser(user): ActiveUser, Path(id): Path<String>, Query(q): Query<ProxyQuery>, headers: axum::http::HeaderMap) -> Result<Response, ApiError> {
+    if q.heal.as_deref() == Some("1") {
+        return crate::heal::proxy_healed(&st, &user.id, &id, &headers).await;
+    }
     serve_file(&st, &user.id, &id, "proxy", "application/octet-stream").await
 }
 

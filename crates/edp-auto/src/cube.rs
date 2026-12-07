@@ -36,6 +36,9 @@ pub fn cube_groups(recipe: &Recipe) -> (Vec<String>, Vec<String>, Vec<(String, S
     if !recipe.layers.is_empty() {
         skipped.push(("layers".to_string(), "phụ thuộc vị trí (mặt nạ), không đại diện được bằng LUT".to_string()));
     }
+    if recipe.effects.iter().any(|e| e.is_active()) {
+        skipped.push(("effects".to_string(), "phụ thuộc vị trí (mặt nạ hiệu ứng), không đại diện được bằng LUT".to_string()));
+    }
     if recipe.lut.is_some() {
         skipped.push(("lut".to_string(), "LUT của Recipe chưa được đường auto-edit áp dụng".to_string()));
     }

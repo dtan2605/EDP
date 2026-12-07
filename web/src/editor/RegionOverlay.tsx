@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react'
 
 /** Màu lớp phủ từng vùng (RGB) và độ đậm tối đa: đề xuất của trợ lý, chủ dự án duyệt bằng mắt (spec GĐ1d6c3a mục 3, GĐ1d6c3b mục 6). Vùng tự vẽ dùng màu hổ phách. */
-export type OverlayTint = 'skin' | 'background' | 'subject' | 'area'
+export type OverlayTint = 'skin' | 'background' | 'subject' | 'clothes' | 'area'
 const TINT: Record<OverlayTint, [number, number, number]> = {
   skin: [233, 61, 130],
   background: [0, 145, 255],
   subject: [48, 164, 108],
+  clothes: [150, 90, 230],
   area: [245, 166, 35],
 }
 export const OVERLAY_ALPHA = 0.45
+/** Màu RGB của một vùng, để khung vẽ tay dùng cùng màu với lớp phủ (GĐ1d6c3b, 2026-12-07). */
+export const tintOf = (t: OverlayTint): [number, number, number] => TINT[t]
 
 interface Props {
   /** Mặt phẳng mặt nạ (`width × height`, hàng trước, giá trị [0, 1]) đã tính `invert` nếu có. */

@@ -11,6 +11,7 @@ edp-raw = { path = "../edp-raw" }
 edp-analyze = { path = "../edp-analyze" }
 edp-theme = { path = "../edp-theme" }
 edp-mask = { path = "../edp-mask" }
+edp-inpaint = { path = "../edp-inpaint" }
 edp-engine = { path = "../edp-engine" }
 edp-export = { path = "../edp-export" }
 serde_json = { workspace = true }

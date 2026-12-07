@@ -3,12 +3,13 @@
 use crate::cube::{clipped_fraction, cube_groups, cube_json, CubeInfo};
 use crate::options::{check_combo, extension, format_name, parse_formats, parse_space, DEFAULT_JPEG_QUALITY, DEFAULT_WEBP_QUALITY};
 use crate::session::{export_meta, read_f32_image, MODEL_FILE};
-use edp_core::{LayerMasks, Recipe};
+use edp_core::{HealMethod, ImageBuf, LayerMasks, Recipe};
 use edp_engine::bake::{bake_lut, MAX_LUT_SIZE, MIN_LUT_SIZE};
 use edp_engine::gpu::{AdapterSelector, Gpu};
 use edp_engine::reference::RenderOpts;
 use edp_engine::Renderer;
 use edp_export::{export, resize_linear, ColorSpace, ExportOptions, Format};
+use edp_inpaint::{heal_image, LamaModel};
 use edp_mask::SkinModel;
 use edp_raw::{decode_isolated, DecodeOptions, HighlightMode, Limits};
 use serde_json::{json, Value};
@@ -162,6 +163,7 @@ struct Rep {
     height: Option<u32>,
     bytes: Option<u64>,
     layers: Vec<String>,
+    effects: Vec<String>,
     masks_computed: bool,
     cube: Option<CubeInfo>,
     peak: Option<u64>,
@@ -169,6 +171,30 @@ struct Rep {
     mask_s: f64,
     render_s: f64,
     export_s: f64,
+    /// Thời gian xóa vật thể (GĐ1d15); `None` khi Recipe không có thao tác bật (report không đổi).
+    heal_s: Option<f64>,
+    /// Kích thước đầu ra sau cắt và xoay (GĐ1d22); `None` khi không áp hình học.
+    geometry: Option<(u32, u32)>,
+}
+
+/// Tệp mô hình LaMa trong `--models` (GĐ1d15; cùng tên với `edp-api`).
+const LAMA_FILE: &str = "lama_fp32.onnx";
+
+/// Xóa vật thể trên ảnh nguyên độ phân giải (GĐ1d15), trước mặt nạ và render, cùng EV với mặt nạ. Không có thao tác bật: `None`, ảnh không đổi.
+/// Thiếu mô hình LaMa (chỉ khi có thao tác `lama`) là lỗi môi trường (thoát mã 2).
+fn apply_heal(image: &mut ImageBuf, recipe: &Recipe, ev: f64, models_dir: &Path) -> Result<Option<f64>, RFail> {
+    if !recipe.has_heal() {
+        return Ok(None);
+    }
+    let t = Instant::now();
+    let model = if recipe.heal.iter().any(|o| o.is_active() && o.method == HealMethod::Lama) {
+        let p = models_dir.join(LAMA_FILE);
+        Some(LamaModel::load(&p).map_err(|e| env_fail("MODEL_UNAVAILABLE", format!("không nạp được mô hình xóa vật thể: {e}")))?)
+    } else {
+        None
+    };
+    heal_image(image, &recipe.heal, ev, model.as_ref()).map_err(|e| fail("EXPORT_INPAINT", e))?;
+    Ok(Some(t.elapsed().as_secs_f64()))
 }
 
 /// Mã lỗi cho lỗi dạng chuỗi của engine: hết bộ nhớ GPU hoặc lỗi render chung.
@@ -181,12 +207,13 @@ fn render_code(msg: &str) -> &'static str {
     }
 }
 
-/// Mặt nạ `skin`, `background` và `person` từ mặt nạ mềm của mô hình (cùng phép ánh xạ với `edp-theme::apply_subject`).
+/// Mặt nạ `skin`, `background`, `person` và `clothes` từ mặt nạ mềm của mô hình (cùng phép ánh xạ với `edp-theme::apply_subject`).
 fn layer_masks(m: edp_core::SubjectMasks) -> LayerMasks {
     let mut v = LayerMasks::new();
     v.insert("background".to_string(), m.person.inverted());
     v.insert("skin".to_string(), m.skin);
     v.insert("person".to_string(), m.person);
+    v.insert("clothes".to_string(), m.clothes);
     v
 }
 
@@ -199,10 +226,11 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
     let text = std::fs::read_to_string(&cli.recipe).map_err(|e| fail("EXPORT_RECIPE_INVALID", format!("không đọc được Recipe: {e}")))?;
     let recipe = Recipe::from_json(&text).map_err(|e| fail("EXPORT_RECIPE_INVALID", e))?;
     rep.layers = recipe.layers.iter().map(|l| l.id.clone()).collect();
+    rep.effects = recipe.effects.iter().map(|e| e.id.clone()).collect();
     let raw_cli = resolve_raw_cli(&cli.raw_cli).map_err(|m| env_fail("ENV_RAW_CLI", m))?;
     let mut renderer = pollster::block_on(Renderer::new(&AdapterSelector::nvidia_vulkan())).map_err(|e| env_fail("GPU_UNAVAILABLE", format!("không khởi tạo được GPU NVIDIA qua Vulkan: {e}")))?;
     // mô hình mặt nạ chỉ cần khi có lớp bật thuộc loại AI (GĐ1d6c3b): Recipe chỉ có vùng tự vẽ không cần mô hình
-    let skin = if edp_core::needs_ai_masks(&recipe.layers) {
+    let skin = if recipe.needs_ai_masks() {
         let p = cli.models_dir.join(MODEL_FILE);
         Some(SkinModel::load(&p).map_err(|e| env_fail("MODEL_UNAVAILABLE", format!("không nạp được mô hình mặt nạ: {e}")))?)
     } else {
@@ -219,13 +247,16 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
     let read = read_f32_image(&iso.f32_path, iso.info.width, iso.info.height);
     let _ = std::fs::remove_file(&iso.f32_path);
     let _ = std::fs::remove_file(&iso.json_path);
-    let image = read.map_err(|d| fail("EXPORT_IO", d))?;
+    let mut image = read.map_err(|d| fail("EXPORT_IO", d))?;
     let info = iso.info;
     rep.decode_s = t.elapsed().as_secs_f64();
 
+    // 1b. xóa vật thể (GĐ1d15): trên ảnh nguyên độ phân giải, EV như mặt nạ
+    rep.heal_s = apply_heal(&mut image, &recipe, cli.mask_ev.unwrap_or(recipe.base.exposure), &cli.models_dir)?;
+
     // 2. mặt nạ (chỉ khi Recipe có lớp vùng): EV đưa vào mô hình là base.exposure của Recipe (spec mục 6 điểm 3)
     let t = Instant::now();
-    let masks = if recipe.layers.is_empty() {
+    let masks = if !recipe.has_paint() {
         LayerMasks::new()
     } else {
         let base = match &skin {
@@ -250,6 +281,11 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
                 return Err(fail("EXPORT_MASK", format!("lớp {} cần mặt nạ \"{}\" mà chế độ render không tạo được", l.id, l.mask_key())));
             }
         }
+        for e in recipe.effects.iter().filter(|e| e.is_active()) {
+            if !lm.contains_key(&e.mask_key()) {
+                return Err(fail("EXPORT_MASK", format!("hiệu ứng {} cần mặt nạ \"{}\" mà chế độ render không tạo được", e.id, e.mask_key())));
+            }
+        }
         lm
     };
     rep.mask_s = t.elapsed().as_secs_f64();
@@ -266,6 +302,10 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
     };
     let t = Instant::now();
     let rendered = pollster::block_on(renderer.render_tiled_with_masks(&recipe, None, src, cli.tile, cli.tile, RenderOpts { scale, output: cli.space }, &masks)).map_err(|e| fail(render_code(&e), e))?;
+    // cắt và xoay (GĐ1d22) sau render, trước mã hóa. Lúc áp, bản gốc và bản mới cùng nằm trong bộ nhớ (đỉnh gấp đôi, ghi nhận trong báo cáo)
+    let geo = recipe.geometry.as_ref().filter(|g| !g.is_identity());
+    let rendered = edp_core::geometry::apply_recipe_geometry(rendered, geo);
+    rep.geometry = geo.map(|_| (rendered.width, rendered.height));
     rep.render_s = t.elapsed().as_secs_f64();
 
     // 4. xuất một định dạng
@@ -281,6 +321,8 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
     // 4b. .cube và ảnh nền (như `edp-auto --cube`; ảnh nền dùng cùng ảnh nguồn đã thu nhỏ)
     if let Some(size) = cli.cube {
         let base = pollster::block_on(renderer.render_tiled_with(&recipe.base_only(), None, src, cli.tile, cli.tile, RenderOpts { scale, output: ColorSpace::Srgb })).map_err(|e| fail("EXPORT_CUBE", e))?;
+        // ảnh nền cùng khung cắt với ảnh xuất (GĐ1d22), để Affinity áp LUT lên đúng vùng
+        let base = edp_core::geometry::apply_recipe_geometry(base, geo);
         let clipped = clipped_fraction(&base);
         let tif = export(&base, &meta, &ExportOptions { format: Format::tiff16(), color_space: ColorSpace::Srgb }).map_err(|e| fail(e.code(), e))?;
         drop(base);
@@ -299,7 +341,11 @@ fn render_inner(cli: &RenderCli, rep: &mut Rep) -> Result<(), RFail> {
 }
 
 fn report_json(cli: &RenderCli, rep: &Rep, res: &Result<(), RFail>) -> Value {
-    json!({
+    let mut timings = json!({"decode": rep.decode_s, "mask": rep.mask_s, "render": rep.render_s, "export": rep.export_s});
+    if let Some(h) = rep.heal_s {
+        timings["heal"] = json!(h);
+    }
+    let mut v = json!({
         "status": if res.is_ok() { "ok" } else { "failed" },
         "error": res.as_ref().err().map(|f| json!({"code": f.code, "detail": f.detail})),
         "format": format_name(&cli.format),
@@ -308,11 +354,78 @@ fn report_json(cli: &RenderCli, rep: &Rep, res: &Result<(), RFail>) -> Value {
         "height": rep.height,
         "bytes": rep.bytes,
         "layers": rep.layers,
+        "effects": rep.effects,
         "masks_computed": rep.masks_computed,
         "cube": rep.cube.as_ref().map(cube_json),
         "peak_memory_bytes": rep.peak,
-        "timings": {"decode": rep.decode_s, "mask": rep.mask_s, "render": rep.render_s, "export": rep.export_s},
-    })
+        "timings": timings,
+    });
+    // GĐ1d22: khóa `geometry` chỉ có khi đã áp cắt hoặc xoay
+    if let Some((w, h)) = rep.geometry {
+        v["geometry"] = json!({"output_width": w, "output_height": h, "applied": true});
+    }
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use edp_core::{HealOp, Stroke, StrokeMode};
+
+    fn op(id: &str, method: HealMethod) -> HealOp {
+        HealOp { id: id.into(), enabled: true, method, strokes: vec![Stroke { mode: StrokeMode::Add, radius: 400, hardness: 80.0, snap: 0.0, pts: vec![5000, 5000] }] }
+    }
+
+    fn recipe(ops: Vec<HealOp>) -> Recipe {
+        let mut r = Recipe::from_json("{}").unwrap();
+        r.heal = ops;
+        r
+    }
+
+    fn heal_ok(r: Result<Option<f64>, RFail>) -> Option<f64> {
+        r.unwrap_or_else(|e| panic!("{}", e.code))
+    }
+
+    /// Ảnh có kết cấu (không tuyến tính) để nội suy điều hòa đổi giá trị tâm.
+    fn textured(w: u32, h: u32) -> ImageBuf {
+        let mut img = ImageBuf::zeros(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let v = 0.2 + 0.5 * (((x * 7919 + y * 104729) % 97) as f32 / 97.0);
+                img.set_pixel(x, y, [v, v * 0.8, v * 0.6]);
+            }
+        }
+        img
+    }
+
+    #[test]
+    fn smooth_heal_changes_the_hole_and_keeps_the_rest_bit_for_bit() {
+        let src = textured(160, 100);
+        let mut img = src.clone();
+        let got = heal_ok(apply_heal(&mut img, &recipe(vec![op("h1", HealMethod::Smooth)]), 0.0, Path::new("khong-co-models")));
+        assert!(got.is_some());
+        assert_eq!(img.pixel(0, 0), src.pixel(0, 0), "ngoài vùng tô không đổi từng bit");
+        assert_ne!(img.pixel(80, 50), src.pixel(80, 50), "trong vùng tô có đổi");
+    }
+
+    #[test]
+    fn no_active_heal_leaves_the_image_alone() {
+        let src = textured(40, 30);
+        let mut img = src.clone();
+        assert_eq!(heal_ok(apply_heal(&mut img, &recipe(vec![]), 0.0, Path::new("x"))), None);
+        let mut off = op("h1", HealMethod::Lama);
+        off.enabled = false;
+        assert_eq!(heal_ok(apply_heal(&mut img, &recipe(vec![off]), 0.0, Path::new("x"))), None);
+        assert_eq!(img, src);
+    }
+
+    #[test]
+    fn lama_without_model_is_an_environment_failure() {
+        let mut img = textured(40, 30);
+        let err = apply_heal(&mut img, &recipe(vec![op("h1", HealMethod::Lama)]), 0.0, Path::new("khong-co-models")).err().unwrap();
+        assert_eq!(err.code, "MODEL_UNAVAILABLE");
+        assert!(err.env, "thoát mã 2 như lỗi môi trường");
+    }
 }
 
 /// Chạy `render`; luôn ghi `report.json`. Trả mã thoát: 0 đạt, 1 lỗi của ảnh, 2 lỗi môi trường.

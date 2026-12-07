@@ -87,4 +87,8 @@ Cập nhật GĐ2g:
 
 ## Cọ và tinh chỉnh mặt nạ (GĐ1d6c3b)
 
+GĐ1d9a (2026-11-23, `docs/gd1/GD1d9a-results.md`, spike `docs/spikes/S-13-results.md`): thêm vùng **Quần áo** = xác suất mềm **lớp 4** của cùng model (cùng lần chạy và softmax, không thêm model); IoU 0,916 trên 100 ảnh tổng hợp có nhãn (gộp lớp 5 còn 0,886; tóc lớp 1 là 0,81, chưa dùng); `EDPMASKS` version 2 có ba mặt phẳng `skin`, `person`, `clothes`; mỗi lần áp chủ đề (ảnh có người) Recipe có lớp `auto-clothes` trung tính. Chưa đo trên RAW thật.
+
+GĐ1d9b (2026-11-23, `docs/gd1/GD1d9b-results.md`): thêm vùng **Tóc** = xác suất mềm **lớp 1** của cùng model (IoU 0,81 ở S-13, thấp hơn Quần áo); `EDPMASKS` **version 3** có bốn mặt phẳng `skin`, `person`, `clothes`, `hair`; **không** có lớp `auto-hair` khi áp chủ đề (chỉ có khi người dùng chọn Hair).
+
 Spec `docs/superpowers/specs/2026-11-19-edp-gd1d6c3b-brush-design.md`. Mặt nạ AI 256×256 là mặt nạ gốc của lớp `skin`, `background`, `subject`; cọ (`add`, `erase`), Expand và Feather áp lên mặt nạ gốc đó (hoặc lên mặt nạ rỗng với vùng tự vẽ `brush`) ở lưới cố định cạnh dài 1024, rồi engine áp `invert` và `opacity`. Guided filter không cải thiện (S-8) nên sửa lỗi biên bằng cọ và Feather. Mô hình chỉ chạy khi có lớp bật thuộc loại AI; Recipe chỉ có vùng tự vẽ thì không chạy mô hình.

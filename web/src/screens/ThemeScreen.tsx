@@ -4,9 +4,12 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { apiErrorMessage, errorMessage } from '../api/errors'
 import { ApiError } from '../api/http'
 import { getJob, isJobFinished } from '../api/jobs'
+import { isPersonal, themeName, type PersonalSaved, type ThemeMatch } from '../api/themes'
 import { startAutoEdit } from '../api/recipes'
 import { AppShell } from '../components/AppShell'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { DescribeTheme } from '../components/DescribeTheme'
+import { PersonalThemeActions } from '../components/PersonalThemeActions'
 import { ThemeCard } from '../components/ThemeCard'
 import { stepsForImage } from '../components/WorkflowBar'
 import { useI18n } from '../i18n'
@@ -23,12 +26,13 @@ import { useToast } from '../state/Toast'
  */
 export function ThemeScreen() {
   const { id = '' } = useParams()
-  const { t, tk } = useI18n()
+  const { t, tk, lang } = useI18n()
   const { state: auth } = useAuth()
   const notify = useToast()
   const navigate = useNavigate()
   const { state: img } = useImage(id)
   const { themes, error: themesError, reload: reloadThemes } = useThemes()
+  const mine = themes ? themes.filter(isPersonal) : []
   usePageTitle(t('theme.page'))
 
   const [selected, setSelected] = useState<string | null>(null)
@@ -92,6 +96,19 @@ export function ThemeScreen() {
 
   const busy = starting || jobId !== null
 
+  // chủ đề vừa tạo từ mô tả: làm mới danh sách, chọn sẵn (chưa áp; người dùng bấm Apply)
+  const onDescribedSaved = (saved: PersonalSaved) => {
+    reloadThemes()
+    setSelected(saved.id)
+    notify(tk('describe.saved', { name: themeName(saved, lang) }), 'success')
+  }
+
+  // mô tả khớp chủ đề đã có: chọn sẵn thẻ đó (chưa áp; người dùng bấm Apply)
+  const onMatchedExisting = (m: ThemeMatch) => {
+    setSelected(m.id)
+    notify(tk('describe.matchSelected', { name: themeName(m, lang) }), 'success')
+  }
+
   return (
     <AppShell email={email} current={2} steps={stepsForImage(image)}>
       <div className="page-head">
@@ -129,11 +146,41 @@ export function ThemeScreen() {
           <fieldset className="theme-group" disabled={busy}>
             <legend className="section-title">{t('theme.group')}</legend>
             <ul className="theme-grid">
-              {themes.map((th) => (
+              {themes.filter((th) => !isPersonal(th)).map((th) => (
                 <ThemeCard key={th.id} imageId={image.id} imageName={image.filename} theme={th} selected={selected === th.id} current={currentThemeId === th.id} disabled={busy} onSelect={() => setSelected(th.id)} />
               ))}
             </ul>
           </fieldset>
+          {mine.length > 0 ? (
+            <fieldset className="theme-group" disabled={busy}>
+              <legend className="section-title">{t('theme.mine')}</legend>
+              <ul className="theme-grid">
+                {mine.map((th) => (
+                  <ThemeCard
+                    key={th.id}
+                    imageId={image.id}
+                    imageName={image.filename}
+                    theme={th}
+                    selected={selected === th.id}
+                    current={currentThemeId === th.id}
+                    disabled={busy}
+                    onSelect={() => setSelected(th.id)}
+                    lazy
+                    actions={
+                      <PersonalThemeActions
+                        theme={th}
+                        onChanged={reloadThemes}
+                        onDeleted={(id) => {
+                          reloadThemes()
+                          setSelected((cur) => (cur === id ? null : cur))
+                        }}
+                      />
+                    }
+                  />
+                ))}
+              </ul>
+            </fieldset>
+          ) : null}
           <div className="theme-actions">
             <button type="button" className="button button-primary" disabled={!selected || busy} onClick={() => void start(false)}>
               {t('theme.apply')}
@@ -143,6 +190,7 @@ export function ThemeScreen() {
               {t('theme.backLibrary')}
             </Link>
           </div>
+          <DescribeTheme lang={lang} onSaved={onDescribedSaved} onUseExisting={onMatchedExisting} />
         </>
       ) : null}
 

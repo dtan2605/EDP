@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["analysis", "edits", "effects", "unsupported"],
+  "properties": {
+    "analysis": { "type": "string", "maxLength": 200 },
+    "edits": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "param", "band", "channel", "direction", "amount"],
+        "properties": {
+          "scope": { "enum": ["whole", "skin", "background", "subject"] },
+          "param": { "enum": ["exposure", "temp", "tint", "contrast", "highlights", "shadows", "whites", "blacks", "vibrance", "saturation", "clarity", "hsl"] },
+          "band": { "enum": ["none", "red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"] },
+          "channel": { "enum": ["none", "hue", "sat", "lum"] },
+          "direction": { "enum": ["increase", "decrease"] },
+          "amount": { "enum": ["slight", "moderate", "strong"] }
+        }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["preset", "action", "color", "from", "amount"],
+        "properties": {
+          "preset": { "enum": ["sunlight", "rim", "halo", "spotlight", "leak", "flare", "vignette", "fade", "gradient", "grain", "glow", "soft", "halation", "bgblur", "rays", "chroma", "mist", "goldenhour", "moody", "bluehour"] },
+          "action": { "enum": ["add", "remove", "stronger", "weaker"] },
+          "color": { "enum": ["none", "warm", "cool", "yellow", "orange", "pink", "blue", "green", "red", "purple"] },
+          "from": { "enum": ["none", "top", "top_right", "right", "bottom_right", "bottom", "bottom_left", "left", "top_left"] },
+          "amount": { "enum": ["slight", "moderate", "strong"] }
+        }
+      }
+    },
+    "unsupported": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 80 } }
+  }
+}

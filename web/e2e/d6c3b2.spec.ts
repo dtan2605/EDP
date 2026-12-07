@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
+import { expect, openAllPhotos, openTab, expectNoSeriousA11y, rawFiles, readyUser, test } from './helpers'
 
 // GĐ1d6c3b2: cọ thông minh (cắt nét theo biên vật thể) và kéo chuột phải để dịch ảnh, trên RAW thật, máy chủ thật, chuột thật
 // (spec docs/superpowers/specs/2026-11-19-edp-gd1d6c3b2-smart-brush-design.md). RAW thứ nhất (có người).
@@ -100,14 +100,16 @@ async function dragSlider(page: Page, label: string, to: number, frames: number)
 async function openEditor(page: Page, index: number) {
   await readyUser(page)
   await page.getByTestId('file-input').setInputFiles([rawFiles()[index]])
+  await openAllPhotos(page)
   await expect(page.locator('.card[data-status="ready"]')).toHaveCount(1, { timeout: 300_000 })
-  await page.locator('.card').first().getByRole('link', { name: /^Open / }).click()
+  await page.locator('.card').first().getByRole('link', { name: 'Choose theme' }).click()
   await expect(page).toHaveURL(/\/images\/[^/]+\/theme$/)
   await page.locator('li[data-theme-id="neutral-muse"] input').check()
   await page.getByRole('button', { name: 'Apply theme' }).click()
   await expect(page).toHaveURL(/\/result$/, { timeout: 240_000 })
   await expect(toolbarOf(page)).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.editor-stage')).toHaveAttribute('data-drawn', 'full', { timeout: 120_000 })
+  await openTab(page, 'Regions') // (GĐ1d11b) bộ chọn phạm vi, cọ và thanh vùng nằm ở thẻ Regions
 }
 
 const settled = async (page: Page) => {

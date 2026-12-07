@@ -1,4 +1,4 @@
-import { ChevronDown, KeyRound, LogOut } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useI18n } from '../i18n'
@@ -7,7 +7,8 @@ import { useAuth } from '../state/AuthContext'
 /** Menu tài khoản: nút mở có `aria-expanded`; Esc hoặc bấm ra ngoài thì đóng và trả focus về nút. */
 export function UserMenu({ email }: { email: string }) {
   const { t } = useI18n()
-  const { signOut } = useAuth()
+  const { state, signOut } = useAuth()
+  const isAdmin = state.status === 'authed' && state.user.is_admin
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -41,6 +42,34 @@ export function UserMenu({ email }: { email: string }) {
       </button>
       {open ? (
         <ul id={menuId} className="menu">
+          <li>
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                setOpen(false)
+                navigate('/account')
+              }}
+            >
+              <ShieldCheck aria-hidden="true" size={16} />
+              {t('user.account')}
+            </button>
+          </li>
+          {isAdmin ? (
+            <li>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  setOpen(false)
+                  navigate('/admin')
+                }}
+              >
+                <Users aria-hidden="true" size={16} />
+                {t('user.admin')}
+              </button>
+            </li>
+          ) : null}
           <li>
             <button
               type="button"

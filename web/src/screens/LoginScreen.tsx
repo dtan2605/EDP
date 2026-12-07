@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../api/errors'
 import { AuthLayout } from '../components/AuthLayout'
 import { useI18n } from '../i18n'
 import { useAuth } from '../state/AuthContext'
+import { savePendingMfa } from '../state/mfaTicket'
 import { usePageTitle } from '../state/usePageTitle'
 
 /** Đăng nhập (UC-001): một thông điệp lỗi chung gần ô nhập (`AUTH_INVALID`), không tiết lộ tài khoản có tồn tại hay đang bị khóa. */
@@ -27,8 +28,13 @@ export function LoginScreen() {
     setBusy(true)
     setError(null)
     try {
-      const user = await signIn(email.trim(), password)
-      navigate(user.must_change_password ? '/change-password' : from, { replace: true })
+      const result = await signIn(email.trim(), password)
+      if (result.kind === 'mfa') {
+        savePendingMfa({ ticket: result.ticket, setup: result.setup })
+        navigate('/mfa', { replace: true })
+        return
+      }
+      navigate(result.user.must_change_password ? '/change-password' : from, { replace: true })
     } catch (err) {
       setError(apiErrorMessage(tk, err))
       setPassword('')

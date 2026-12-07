@@ -2,11 +2,13 @@
 //! Chạy đồng bộ (gọi trong `spawn_blocking`). CPU thuần, không dùng GPU. Không bao giờ để đường dẫn tệp lọt vào thông điệp lỗi.
 use crate::config::Config;
 use crate::{proxy, storage};
+use crate::raster;
 use edp_analyze::{analyze, NormalizeParams};
 use edp_core::{ImageBuf, OutputSpace, Recipe};
 use edp_engine::reference::{render_with, RenderOpts};
 use edp_export::{export, resize_linear, ColorSpace, ExportMeta, ExportOptions, Format};
 use edp_raw::{decode_isolated_cancellable, DecodeOptions, Limits, RawError, RawInfo};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -22,6 +24,11 @@ pub struct Done {
     pub proxy_height: u32,
     pub decode_ms: u128,
     pub elapsed_ms: u128,
+    pub peak_memory_bytes: u64,
+}
+
+pub(crate) struct DecodedSource {
+    pub image: ImageBuf,
     pub peak_memory_bytes: u64,
 }
 
@@ -84,6 +91,22 @@ pub(crate) fn read_f32(path: &Path, width: u32, height: u32) -> Result<ImageBuf,
     ImageBuf::new(width, height, data).map_err(|_| Failure::io("Kết quả giải mã có kích thước không khớp"))
 }
 
+pub(crate) fn decode_source(cfg: &Config, path: &Path, tmp: &Path, cancel: &AtomicBool) -> Result<DecodedSource, Failure> {
+    let mut file = std::fs::File::open(path).map_err(|_| Failure::io("source open failed"))?;
+    let mut head = [0u8; 16];
+    let n = file.read(&mut head).map_err(|_| Failure::io("source read failed"))?;
+    if matches!(storage::input_family(&head[..n]), Some("png" | "jpg")) {
+        let bytes = std::fs::read(path).map_err(|_| Failure::io("raster read failed"))?;
+        let image = raster::decode(&bytes, cfg.decode_mem_limit_bytes).map_err(|e| Failure { code: "RASTER_DECODE_FAILED", make: None, model: None, detail: e, cancelled: false })?;
+        let peak_memory_bytes = bytes.len() as u64 + image.data.len() as u64 * 4;
+        return Ok(DecodedSource { image, peak_memory_bytes });
+    }
+    let limits = Limits { timeout: Duration::from_secs(cfg.decode_timeout_seconds), max_memory: Some(cfg.decode_mem_limit_bytes) };
+    let iso = decode_isolated_cancellable(&cfg.raw_cli, path, tmp, &DecodeOptions::default(), &limits, cancel).map_err(|e| from_raw(e, cfg))?;
+    let image = read_f32(&iso.f32_path, iso.info.width, iso.info.height)?;
+    Ok(DecodedSource { image, peak_memory_bytes: iso.peak_memory_bytes })
+}
+
 fn long_edge(img: &ImageBuf) -> u32 {
     img.width.max(img.height)
 }
@@ -116,13 +139,22 @@ pub fn process(cfg: &Config, user_id: &str, image_id: &str, stored_name: &str, j
     let limits = Limits { timeout: Duration::from_secs(cfg.decode_timeout_seconds), max_memory: Some(cfg.decode_mem_limit_bytes) };
 
     let t = Instant::now();
-    let iso = decode_isolated_cancellable(&cfg.raw_cli, &raw, &tmp, &DecodeOptions::default(), &limits, cancel).map_err(|e| from_raw(e, cfg))?;
+    let is_raster = matches!(Path::new(stored_name).extension().and_then(|x| x.to_str()), Some("png" | "jpg"));
+    let (full, info, peak_memory_bytes) = if is_raster {
+        let bytes = std::fs::read(&raw).map_err(|_| Failure::io("Không đọc được tệp raster"))?;
+        let image = raster::decode(&bytes, cfg.decode_mem_limit_bytes).map_err(|e| Failure { code: "RASTER_DECODE_FAILED", make: None, model: None, detail: e, cancelled: false })?;
+        let info = edp_raw::RawInfo { make: String::new(), model: String::new(), iso: 0.0, shutter_s: 0.0, aperture: 0.0, focal_length_mm: 0.0, capture_time_unix: None, gps: None, width: image.width, height: image.height, orientation_flip: 0, wb_camera_mul: [1.0; 4], black_level: 0, white_level_data_max: 65535, white_level_max: 65535, cam_xyz: [[0.0; 3]; 4], decoder: stored_name.rsplit('.').next().unwrap_or("raster").to_string(), libraw_version: String::new(), saturated_fraction: 0.0, decode_params: String::new(), highlight_mode: String::new(), highlight_gain: 1.0 };
+        (image, info, 0)
+    } else {
+        let iso = decode_isolated_cancellable(&cfg.raw_cli, &raw, &tmp, &DecodeOptions::default(), &limits, cancel).map_err(|e| from_raw(e, cfg))?;
+        let image = read_f32(&iso.f32_path, iso.info.width, iso.info.height)?;
+        (image, iso.info, iso.peak_memory_bytes)
+    };
     let decode_ms = t.elapsed().as_millis();
     if cancel.load(Ordering::Relaxed) {
         return Err(Failure::cancelled());
     }
 
-    let full = read_f32(&iso.f32_path, iso.info.width, iso.info.height)?;
     let proxy_img = shrink(&full, PROXY_LONG_EDGE)?;
     drop(full);
     if cancel.load(Ordering::Relaxed) {
@@ -142,11 +174,11 @@ pub fn process(cfg: &Config, user_id: &str, image_id: &str, stored_name: &str, j
     write_atomic(&dir.join("thumb.webp"), &webp)?;
 
     Ok(Done {
-        info: iso.info,
+        info,
         proxy_width: proxy_img.width,
         proxy_height: proxy_img.height,
         decode_ms,
         elapsed_ms: start.elapsed().as_millis(),
-        peak_memory_bytes: iso.peak_memory_bytes,
+        peak_memory_bytes,
     })
 }

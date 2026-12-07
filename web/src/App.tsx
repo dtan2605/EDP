@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useI18n } from './i18n'
+import { BatchScreen } from './batch/BatchScreen'
+import { AccountScreen } from './screens/AccountScreen'
+import { AdminScreen } from './screens/AdminScreen'
 import { ChangePasswordScreen } from './screens/ChangePasswordScreen'
 import { ExportScreen } from './screens/ExportScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { LoginScreen } from './screens/LoginScreen'
+import { MfaScreen } from './screens/MfaScreen'
+import { RegisterScreen } from './screens/RegisterScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import { ThemeScreen } from './screens/ThemeScreen'
 import { AuthProvider, useAuth } from './state/AuthContext'
@@ -33,6 +38,24 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginScreen />} />
+      <Route path="/register" element={<RegisterScreen />} />
+      <Route path="/mfa" element={<MfaScreen />} />
+      <Route
+        path="/account"
+        element={
+          <RequireAuth>
+            <AccountScreen />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth>
+            <AdminScreen />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/change-password"
         element={
@@ -45,10 +68,11 @@ export function AppRoutes() {
         path="/library"
         element={
           <RequireAuth>
-            <LibraryScreen />
+            <LibraryScreen tab="editing" />
           </RequireAuth>
         }
       />
+      <Route path="/library/all" element={<RequireAuth><LibraryScreen tab="all" /></RequireAuth>} />
       <Route
         path="/images/:id/theme"
         element={
@@ -62,6 +86,14 @@ export function AppRoutes() {
         element={
           <RequireAuth>
             <ResultScreen />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/batches/:id"
+        element={
+          <RequireAuth>
+            <BatchScreen />
           </RequireAuth>
         }
       />

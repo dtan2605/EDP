@@ -14,6 +14,12 @@ export interface ImageItem {
   created_at: string
   revision: number
   theme: { id: string; version: number } | null
+  /** Thời điểm chỉnh gần nhất (máy chủ trả trong `GET /v1/images`); tùy chọn để fixture cũ vẫn hợp kiểu. */
+  edited_at?: string | null
+  /** Cách chỉnh gần nhất: `auto`, `manual`, `batch:<id>`, `restore:<n>`. */
+  edit_label?: string | null
+  /** Lô mới nhất chứa ảnh (`GET /v1/images/{id}`; GĐ1d24 mục 2.5). Danh sách và Thư viện không trả. */
+  batch?: { id: string; total: number; status: string } | null
   error?: { code: string | null; message: string | null }
   job_id?: string
 }
